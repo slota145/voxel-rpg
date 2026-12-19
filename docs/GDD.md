@@ -1,0 +1,135 @@
+# Voxel RPG: dokument projektowy (GDD)
+
+> Roboczy tytuł: **voxel-rpg**. Ostateczna nazwa gry i świata: do ustalenia.
+> Ten dokument opisuje wizję. Zmieniamy go tylko po decyzji autora.
+> Punkty oznaczone **[DO USTALENIA]** rozstrzyga autor, nie agent.
+
+## 1. W jednym zdaniu
+
+Voxelowe RPG akcji z trzeciej osoby w nieskończonym, proceduralnym świecie fantasy: zwiedzamy regiony
+o rosnących poziomach, walczymy zręcznościowo, czyścimy lochy z drużyną udawanych graczy, zbieramy łup
+z rzadkościami i legendami. Czuć się ma jak **MMO dla jednej osoby**, z naciskiem na walkę, poziomy
+i rozwój postaci.
+
+## 2. Filary
+
+1. **Zwiedzanie.** Nieskończony świat z ziarna, regiony z własnym biomem, klimatem, stolicą, lochami i surowcami.
+2. **Walka zręcznościowa.** Uniki, kombinacje, wyczucie czasu. Liczy się ręka gracza, nie tylko statystyki.
+3. **Rozwój.** Poziomy, drzewko rozwoju z odnogami archetypów, łup z rzadkościami i legendami.
+4. **Żywy świat.** Udawani gracze podróżują, walczą, zapraszają do drużyny, chodzą z nami do lochów.
+
+## 3. Platformy
+
+- **PC (Windows/Linux) i Android** od startu. **Sterowanie dotykiem od pierwszego etapu.**
+- Silnik: **Godot 4.7** (GDScript).
+- Budżet wydajności: telefon ze średniej/wyższej półki. Zasięg widzenia i gęstość szczegółów zależą od ustawień jakości.
+
+## 4. Wygląd i klimat
+
+- **Ogólne fantasy** (nie słowiańskie). Nazwy, rasy i historia świata: własne.
+- **Styl voxelowy w duchu gatunku** (referencja autora: Cube World): jasne, nasycone kolory, bloczkowy teren
+  z tarasami, okrągłe bloczkowe drzewa, postacie „chibi” z dużą głową, kamera za plecami postaci,
+  minimapa/mapa jako bryła terenu.
+- **Własna tożsamość:** nie kopiujemy konkretnej gry (jej postaci, modeli, interfejsu, nazw, muzyki).
+  Własne postacie, potwory, paleta, HUD i nazwy. Zrzuty referencyjne nie trafiają do repozytorium (jest publiczne).
+- Teren **nie jest niszczalny**: świat w całości wynika z ziarna, zapis trzyma tylko stan gracza i świata (odkrycia, czyszczone lochy…).
+
+## 5. Świat
+
+### 5.1 Światy i postacie (jak w Terrarii)
+
+- Gracz tworzy **dowolnie wiele światów** (nazwa + ziarno, losowe albo wpisane).
+- **Każdą postacią można wejść do każdego świata**, także wysokopoziomową.
+- Postać (poziom, drzewko, ekwipunek, wierzchowce) należy do postaci. Stan świata (odkryte miejsca,
+  kapliczki, stan lochów, udawani gracze) należy do świata.
+- **[DO USTALENIA]** Czy postać pamięta postęp per świat (np. odkryte kapliczki), czy odkrycia są wspólne?
+  Propozycja: odkrycia są per świat i per postać.
+
+### 5.2 Regiony
+
+- Świat dzieli się na **regiony** (nieregularne obszary). Każdy region ma:
+  biom i klimat, **przedział poziomów**, **stolicę (wioskę/miasto)**, kilka **kapliczek szybkiej podróży**
+  do odkrycia, **lochy i rajdy**, własne **surowce**.
+- **Poziom regionu rośnie z odległością od startu.** Przedziały na początku szerokie, potem węższe:
+  1–10, 10–20, 20–30, 30–40, 40–50, 50–55, 55–60, dalej **regiony końcowe 60+**.
+- **Regiony końcowe (60+)**: poziom rośnie dalej powoli, losowe modyfikatory regionu, lepszy łup.
+  Dzięki temu świat jest nieskończony, a dalsza podróż dalej ma sens.
+- **Biomy** (lista na start, do rozbudowy): polany/łąki, las, góry, bagna, pustynia, śnieg, biom lawowy.
+  Biom zależy od „klimatu” (np. zimno na północy, gorąco na południu) i od poziomu (lawa tylko wysoko).
+- **[DO USTALENIA]** Woda i morza: czy są oceany i wyspy, czy świat to głównie ląd z jeziorami i rzekami?
+
+### 5.3 Miejsca
+
+- **Stolica regionu:** handlarze, rzemieślnicy, zadania, tablica ogłoszeń, kapliczka.
+- **Kapliczki szybkiej podróży:** trzeba je odkryć; podróż między odkrytymi.
+- **Lochy (dungeony):** nie tylko pod ziemią. Także obóz bandytów, mroczny gaj, ruiny wieży, krypta,
+  gniazdo pająków, jaskinia lawowa. Każdy typ lochu to szablon wypełniany przez generator.
+- **Rajdy:** większe lochy dla pełnej drużyny, z bossem i lepszym łupem.
+- **Wywoływanie lochów:** lochy można odpalać na wyższym poziomie trudności (np. bardzo silną postacią) – **[DO USTALENIA]** jak dokładnie (klucze, stopnie trudności, modyfikatory).
+
+## 6. Postać i rozwój
+
+- **Bez klas.** Jedna postać może używać każdej broni.
+- **Drzewko rozwoju z odnogami archetypów:** wspólny środek, odnogi prowadzą w stronę archetypów
+  (np. wojownik, łowca, mag, łotrzyk – nazwy i liczba **[DO USTALENIA]**). Można mieszać.
+- **Poziomy bez limitu, miękki próg na 60:** do 60 normalne tempo, potem bardzo wolne wbijanie
+  (dalej dają punkty, ale rzadko).
+- **Śmierć łagodna:** powrót przy ostatniej kapliczce, drobna kara **[DO USTALENIA]** (np. chwilowe osłabienie).
+
+## 7. Walka
+
+- **Zręcznościowa, z trzeciej osoby:** atak lekki/ciężki, kombinacje, unik (przewrót), blok/parada,
+  umiejętności z drzewka, wytrzymałość lub mana **[DO USTALENIA]**.
+- Wrogowie z czytelnymi zapowiedziami ataków (telegrafy), bossowie z fazami.
+- Sterowanie dotykiem od razu: gałka ruchu, przeciąganie kamery, przyciski ataku, uniku i umiejętności.
+
+## 8. Łup i przedmioty
+
+- **Rzadkości** (propozycja): zwykły, niezwykły, rzadki, epicki, legendarny.
+- **Legendy z unikalnymi efektami** (np. strzały odbijające się między wrogami, ogień przy uniku).
+- Losowe cechy przedmiotów zależne od rzadkości i poziomu.
+- **Plecaki i torby** (z tkanin) powiększają ekwipunek.
+
+## 9. Surowce, crafting i handel
+
+- **Crafting nie jest obowiązkowy:** wszystko da się zdobyć z łupu. Crafting to skrót, kontrola i droga do części legend.
+- Surowce można też **sprzedać/wymienić** (handlarze, udawani gracze – **[DO USTALENIA]** czy jest rynek).
+- **Drabinka surowców** (szkic, nazwy robocze):
+
+| Poziomy | Ruda | Skóra (zwierzyna) | Drewno (kostury, łuki) | Tkanina (z humanoidów) | Zioła (eliksiry) |
+|---|---|---|---|---|---|
+| 1–10 | miedź | cienka skóra | brzoza | len | zioła łąkowe |
+| 10–20 | żelazo | zwykła skóra | dąb | wełna | zioła leśne |
+| 20–30 | srebro | gruba skóra | sosna górska | płótno | zioła górskie |
+| 30–40 | ciemne żelazo | twarda skóra | cis bagienny | jedwab | zioła bagienne |
+| 40–50 | szkarłatny kruszec | łuska | drewno pustynne | runiczna tkanina | zioła pustynne i śnieżne |
+| 50–60 | żarowiec | smocza skóra | drewno żarowe | tkanina cienia | zioła lawowe |
+
+- Do tego: **kamienie szlachetne** (z rud), **części potworów** (kły, rdzenie) na ulepszenia i legendy.
+
+## 10. Udawani gracze (symulowany świat MMO)
+
+- Spotykamy ich losowo: podróżują, walczą z potworami, zbierają surowce, odpoczywają w stolicach.
+- **Drużyna:** możemy ich zaprosić albo oni zapraszają nas.
+- **Wyszukiwarka drużyn do lochów (dungeon finder):** dobiera losową drużynę i przenosi do lochu.
+- **[DO USTALENIA]** Czy udawani gracze handlują, piszą na czacie, mają gildie?
+
+## 11. Wierzchowce
+
+- **Naziemne** wcześniej, **latające** później (zasięg widzenia na telefonie mniejszy).
+- **[DO USTALENIA]** Skąd się biorą: oswajanie w biomie, drop z bossów, zakup w stolicy?
+
+## 12. Meta i interfejs (od startu)
+
+- **Menu główne:** graj, opcje, „Co nowego”, „Plan prac”, wyjście.
+- **Lista postaci i lista światów;** zapisy przypisane do postaci (postać = osobny plik), światy osobno.
+- **Automatyczne aktualizacje przez GitHub** (repo publiczne): gra pobiera samą paczkę z grą (`.pck`),
+  a nie całe APK. Pełna instalacja tylko przy zmianach silnika/ustawień projektu.
+- **„Co nowego” (changelog):** lista wersji z opisem zmian, czytana z pliku w grze.
+- **„Plan prac” (roadmap):** co jest zaplanowane, czytane z pliku w grze.
+
+## 13. Czego nie będzie (na razie)
+
+- Niszczenia i budowania terenu.
+- Prawdziwego trybu sieciowego (gra jest dla jednej osoby).
+- Klas postaci.
