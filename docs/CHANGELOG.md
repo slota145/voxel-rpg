@@ -9,6 +9,8 @@ Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
   Przy wejściu do regionu na chwilę pojawia się jego nazwa.
 - **Biomy**: łąki (start zawsze na łące), lasy i góry. Teren łagodnie przechodzi z jednego w drugi.
 - **Drzewa**: okrągłe korony z bloczków, gęste w lasach, rzadkie na łąkach. Pnie są twarde, pod koronami można przejść.
+- **Wysoki las**: drzewa w lasach mają 6–9 m wysokości, a co kilkanaście rośnie olbrzym (12–15 m) z grubym pniem
+  i koroną z kilku kul. Korony łączą się w dach lasu.
 - Na mapie 3D widać granice regionów, ich nazwy i poziomy oraz drzewka w lasach; na minimapie korony drzew.
 - **Minimapa** w prawym górnym rogu: północ zawsze u góry, strzałka pokazuje, gdzie patrzy postać.
   Dotknij jej, żeby otworzyć mapę.

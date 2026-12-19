@@ -3,7 +3,9 @@ extends RefCounted
 ## Trees (GDD 4: round block trees), a pure function of the seed like the terrain, so nothing is saved.
 ## The world is split into tree spots of SPOT x SPOT columns; in each spot a tree may grow (chance = the biome's
 ## tree density) on gentle grass. Pure data, safe on worker threads.
-## Meshes: near chunks get full block trees (a block ball on a trunk), farther ones simple box trees.
+## Some biomes grow giants: a thick trunk and a crown of several block balls.
+## Meshes: near chunks get full block trees, farther ones simple box trees. In near chunks all crowns are first
+## put into one block grid, so where crowns grow into each other the hidden faces are left out (a forest roof).
 
 ## Columns per side of one tree spot.
 const SPOT := 7
@@ -22,16 +24,22 @@ class Plant:
 	## Height of the ground the trunk stands on.
 	var ground: int
 	var trunk_height: int
+	## Radius of the main ball of the crown.
 	var radius: int
+	## Trunk width in columns (1-3).
+	var width := 1
+	var giant := false
+	## Crown balls: x, y, z offset from the trunk's first column and the ground (blocks), radius; 4 numbers per ball.
+	var balls := PackedInt32Array()
 	var canopy: Color
 	var canopy_alt: Color
 	var trunk: Color
 	## Random number for this tree (shape details).
 	var hash: int
 
-	## Centre of the canopy ball, in blocks above the ground.
-	func canopy_center() -> float:
-		return trunk_height + radius - 1.0
+	## Centre of the main crown ball, in blocks above the ground.
+	func canopy_center() -> int:
+		return trunk_height + radius - 1
 
 
 ## Trees whose trunk stands inside a rectangle of columns.
@@ -67,10 +75,24 @@ static func tree_in_spot(gen: TerrainGenerator, spot: Vector2i) -> Plant:
 	tree.column = column
 	tree.ground = ground
 	tree.hash = h
-	var heights := biome.trunk_height
-	var radii := biome.canopy_radius
+	tree.giant = _hash(h, 7, 7) % 1000 < int(biome.giant_chance * 1000.0)
+	var heights := biome.giant_trunk_height if tree.giant else biome.trunk_height
+	var radii := biome.giant_canopy_radius if tree.giant else biome.canopy_radius
 	tree.trunk_height = heights.x + (h >> 26) % (heights.y - heights.x + 1)
 	tree.radius = radii.x + (h >> 30) % (radii.y - radii.x + 1)
+	tree.width = 3 if tree.giant else (2 if tree.radius >= 5 else 1)
+	# the main ball sits over the middle of the trunk
+	var mid := (tree.width - 1) / 2
+	tree.balls = PackedInt32Array([mid, tree.canopy_center(), mid, tree.radius])
+	if tree.giant:
+		# smaller balls around and a bit below the main one: a cloud-like crown
+		var count := 3 + (h >> 34) % 2
+		for k in count:
+			var angle := TAU * (k + float((h >> (36 + k * 3)) % 8) / 16.0) / count
+			var r := roundi(tree.radius * 0.6)
+			var away := tree.radius * 0.75
+			tree.balls.append_array([mid + roundi(cos(angle) * away), tree.canopy_center() - roundi(tree.radius * 0.35),
+				mid + roundi(sin(angle) * away), r])
 	tree.canopy = biome.canopy_color
 	tree.canopy_alt = biome.canopy_alt_color
 	tree.trunk = biome.trunk_color
@@ -78,80 +100,92 @@ static func tree_in_spot(gen: TerrainGenerator, spot: Vector2i) -> Plant:
 
 
 ## Adds trees to mesh arrays. origin: the chunk's first column (vertices are relative to it).
-## detailed: block-ball canopies; otherwise two boxes. Returns nothing; trunks are added before canopies
-## so a caller can tell them apart by index count (see trunk_indices).
+## detailed: block crowns; otherwise boxes. Trunks are added before crowns: returns the index count after the
+## trunks, so a caller can give only trunks collision.
 static func add_trees(trees: Array[Plant], origin: Vector2i, bs: float, detailed: bool,
 		verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array) -> int:
 	for tree in trees:
 		var x := (tree.column.x - origin.x) * bs
 		var z := (tree.column.y - origin.y) * bs
-		var width := 2 if tree.radius >= 5 else 1
 		var y0 := tree.ground * bs
 		var y1 := (tree.ground + tree.canopy_center()) * bs
-		add_box(verts, normals, colors, indices, Vector3(x, y0, z), Vector3(x + width * bs, y1, z + width * bs),
+		add_box(verts, normals, colors, indices, Vector3(x, y0, z), Vector3(x + tree.width * bs, y1, z + tree.width * bs),
 			tree.trunk, false)
 	var trunk_indices := indices.size()
-	var shapes := {}  # radius -> visible faces of the ball
-	for tree in trees:
-		if detailed:
-			if not shapes.has(tree.radius):
-				shapes[tree.radius] = _ball_faces(tree.radius)
-			_add_ball(tree, shapes[tree.radius], origin, bs, verts, normals, colors, indices)
-		else:
+	if detailed:
+		_add_crowns(trees, origin, bs, verts, normals, colors, indices)
+	else:
+		for tree in trees:
 			_add_simple_canopy(tree, origin, bs, verts, normals, colors, indices)
 	return trunk_indices
 
 
-## Visible faces of a block ball of radius r: pairs [block offset, face normal]. Slightly flattened on top.
-static func _ball_faces(r: int) -> Array:
-	var limit := r * r + r * 0.6
-	var side := 2 * r + 3
-	var solid := PackedByteArray()
-	solid.resize(side * side * side)
-	for dy in range(-r, r + 1):
-		for dz in range(-r, r + 1):
-			for dx in range(-r, r + 1):
-				var squash := dy * 1.25 if dy > 0 else float(dy)
-				if dx * dx + squash * squash + dz * dz <= limit:
-					solid[((dy + r + 1) * side + dz + r + 1) * side + dx + r + 1] = 1
-	var faces := []
-	for dy in range(-r, r + 1):
-		for dz in range(-r, r + 1):
-			for dx in range(-r, r + 1):
-				if not solid[((dy + r + 1) * side + dz + r + 1) * side + dx + r + 1]:
-					continue
-				for n: Vector3i in [Vector3i.UP, Vector3i.DOWN, Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK]:
-					if not solid[((dy + n.y + r + 1) * side + dz + n.z + r + 1) * side + dx + n.x + r + 1]:
-						faces.append([Vector3i(dx, dy, dz), n])
-	return faces
-
-
-static func _add_ball(tree: Plant, faces: Array, origin: Vector2i, bs: float, verts: PackedVector3Array,
+## All block crowns of a chunk, through one grid: a face is drawn only where no crown block is next to it.
+static func _add_crowns(trees: Array[Plant], origin: Vector2i, bs: float, verts: PackedVector3Array,
 		normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array) -> void:
-	var width := 2 if tree.radius >= 5 else 1
-	# block (0, 0, 0) of the ball sits right above the trunk
-	var base := Vector3(tree.column.x - origin.x + (width - 1) * 0.5, tree.ground + tree.canopy_center(),
-		tree.column.y - origin.y + (width - 1) * 0.5)
-	for face: Array in faces:
-		var d: Vector3i = face[0]
-		var vh := _hash(tree.hash, d.x * 31 + d.z, d.y)
-		var color := tree.canopy if vh % 3 else tree.canopy_alt
-		var j := (float(vh % 100) / 100.0 - 0.5) * 0.06
-		color = Color(color.r + j, color.g + j, color.b + j)
-		var p := (base + Vector3(d)) * bs
-		_add_face(verts, normals, colors, indices, p, p + Vector3(bs, bs, bs), face[1], color)
+	if trees.is_empty():
+		return
+	# grid bounds in blocks, relative to the chunk origin (x, z) and absolute (y)
+	var lo := Vector3i(1 << 30, 1 << 30, 1 << 30)
+	var hi := -lo
+	for tree in trees:
+		var base := Vector3i(tree.column.x - origin.x, tree.ground, tree.column.y - origin.y)
+		for k in range(0, tree.balls.size(), 4):
+			var c := base + Vector3i(tree.balls[k], tree.balls[k + 1], tree.balls[k + 2])
+			var r := tree.balls[k + 3]
+			lo = Vector3i(mini(lo.x, c.x - r), mini(lo.y, c.y - r), mini(lo.z, c.z - r))
+			hi = Vector3i(maxi(hi.x, c.x + r), maxi(hi.y, c.y + r), maxi(hi.z, c.z + r))
+	lo -= Vector3i.ONE  # an empty border, so neighbours of edge blocks are always inside the grid
+	hi += Vector3i.ONE
+	var size := hi - lo + Vector3i.ONE
+	var grid := PackedByteArray()  # 0 = air, otherwise the number of the tree (1-based) whose crown it is
+	grid.resize(size.x * size.y * size.z)
+	for t in trees.size():
+		var tree := trees[t]
+		var base := Vector3i(tree.column.x - origin.x, tree.ground, tree.column.y - origin.y)
+		for k in range(0, tree.balls.size(), 4):
+			var c := base + Vector3i(tree.balls[k], tree.balls[k + 1], tree.balls[k + 2]) - lo
+			var r := tree.balls[k + 3]
+			var limit := r * r + r * 0.6
+			for dy in range(-r, r + 1):
+				var squash := dy * 1.25 if dy > 0 else float(dy)
+				for dz in range(-r, r + 1):
+					var row := ((c.y + dy) * size.z + c.z + dz) * size.x + c.x
+					for dx in range(-r, r + 1):
+						if dx * dx + squash * squash + dz * dz <= limit and grid[row + dx] == 0:
+							grid[row + dx] = mini(t + 1, 255)
+	var step_y := size.x * size.z
+	var dirs: Array[Vector3i] = [Vector3i.UP, Vector3i.DOWN, Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK]
+	var offsets := PackedInt32Array([step_y, -step_y, -1, 1, -size.x, size.x])
+	for y in range(1, size.y - 1):
+		for z in range(1, size.z - 1):
+			for x in range(1, size.x - 1):
+				var i := (y * size.z + z) * size.x + x
+				var t := grid[i]
+				if t == 0:
+					continue
+				var tree := trees[t - 1]
+				var vh := _hash(tree.hash, (x + lo.x) * 31 + z + lo.z, y + lo.y)
+				var color := tree.canopy if vh % 3 else tree.canopy_alt
+				var j := (float(vh % 100) / 100.0 - 0.5) * 0.06
+				color = Color(color.r + j, color.g + j, color.b + j)
+				var p := Vector3(x + lo.x, y + lo.y, z + lo.z) * bs
+				for k in 6:
+					if grid[i + offsets[k]] == 0:
+						_add_face(verts, normals, colors, indices, p, p + Vector3(bs, bs, bs), dirs[k], color)
 
 
 static func _add_simple_canopy(tree: Plant, origin: Vector2i, bs: float, verts: PackedVector3Array,
 		normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array) -> void:
-	var r := float(tree.radius)
-	var width := 2 if tree.radius >= 5 else 1
-	var c := Vector3((tree.column.x - origin.x + width * 0.5) * bs, (tree.ground + tree.canopy_center() + 0.5) * bs,
-		(tree.column.y - origin.y + width * 0.5) * bs)
-	var wide := Vector3(r + 0.5, r - 1.0, r + 0.5) * bs
-	var tall := Vector3(r - 1.0, r + 0.3, r - 1.0) * bs
-	add_box(verts, normals, colors, indices, c - wide, c + wide, tree.canopy, true)
-	add_box(verts, normals, colors, indices, c - tall, c + tall, tree.canopy_alt, true)
+	for k in range(0, tree.balls.size(), 4):
+		var r := float(tree.balls[k + 3])
+		var c := Vector3((tree.column.x - origin.x + tree.balls[k] + 0.5) * bs,
+			(tree.ground + tree.balls[k + 1] + 0.5) * bs, (tree.column.y - origin.y + tree.balls[k + 2] + 0.5) * bs)
+		var wide := Vector3(r + 0.5, r - 1.0, r + 0.5) * bs
+		var tall := Vector3(r - 1.0, r + 0.3, r - 1.0) * bs
+		add_box(verts, normals, colors, indices, c - wide, c + wide, tree.canopy, true)
+		if k == 0:
+			add_box(verts, normals, colors, indices, c - tall, c + tall, tree.canopy_alt, true)
 
 
 ## A box; bottom: whether its bottom face is drawn.

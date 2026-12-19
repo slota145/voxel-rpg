@@ -49,20 +49,21 @@ static func paint_tile(gen: TerrainGenerator, tile: Vector2i) -> Image:
 				var shade := clampf(1.0 + (h - nw) * SHADE, 0.72, 1.3)
 				color = Color(color.r * shade, color.g * shade, color.b * shade)
 			img.set_pixel(i, j, color)
-	# tree tops as round blobs (trees standing just outside the tile can reach in)
-	var reach := 6
+	# tree tops as round blobs (crowns of trees standing just outside the tile can reach in)
+	var reach := 18
 	for tree in TreePlanter.trees_in(gen, Rect2i(origin - Vector2i(reach, reach), Vector2i.ONE * (tile_columns() + 2 * reach))):
-		var c := (Vector2(tree.column - origin) + Vector2(0.5, 0.5)) / PIXEL
-		var r := (tree.radius + 0.5) / PIXEL
-		for j in range(maxi(0, floori(c.y - r)), mini(TILE_PX, ceili(c.y + r) + 1)):
-			for i in range(maxi(0, floori(c.x - r)), mini(TILE_PX, ceili(c.x + r) + 1)):
-				var d := Vector2(i + 0.5, j + 0.5) - c
-				if d.length() > r:
-					continue
-				# lit from the north-west: brighter on that side
-				var light := clampf(1.0 - (d.x + d.y) / (r * 2.5), 0.75, 1.25)
-				var leaf := tree.canopy
-				img.set_pixel(i, j, Color(leaf.r * light, leaf.g * light, leaf.b * light))
+		for k in range(0, tree.balls.size(), 4):
+			var c := (Vector2(tree.column - origin) + Vector2(tree.balls[k] + 0.5, tree.balls[k + 2] + 0.5)) / PIXEL
+			var r := (tree.balls[k + 3] + 0.5) / PIXEL
+			for j in range(maxi(0, floori(c.y - r)), mini(TILE_PX, ceili(c.y + r) + 1)):
+				for i in range(maxi(0, floori(c.x - r)), mini(TILE_PX, ceili(c.x + r) + 1)):
+					var d := Vector2(i + 0.5, j + 0.5) - c
+					if d.length() > r:
+						continue
+					# lit from the north-west: brighter on that side
+					var light := clampf(1.0 - (d.x + d.y) / (r * 2.5), 0.75, 1.25)
+					var leaf := tree.canopy
+					img.set_pixel(i, j, Color(leaf.r * light, leaf.g * light, leaf.b * light))
 	return img
 
 
