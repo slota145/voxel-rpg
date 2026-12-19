@@ -32,6 +32,16 @@ extends Resource
 @export var giant_trunk_height := Vector2i(24, 30)
 @export var giant_canopy_radius := Vector2i(9, 11)
 
+@export_group("Plants")
+## Chance (0..1) that a grass column near the player has a grass tuft or a flower on it.
+@export_range(0.0, 1.0) var flora_density := 0.0
+## Part (0..1) of those plants that are flowers.
+@export_range(0.0, 1.0) var flower_chance := 0.0
+@export var flower_colors: Array[Color] = []
+## Butterflies and glowing motes flying around the player here (Critters).
+@export_range(0, 20) var butterflies := 0
+@export_range(0, 20) var motes := 0
+
 @export_group("Enemies")
 ## Enemy kinds living here (EnemyCamps picks one per camp; a kind listed twice comes twice as often).
 @export var enemies: Array[EnemyType] = []

@@ -90,6 +90,8 @@ func _run() -> void:
 	current_scene.set_paused(true)
 	await _save(out + "/14_pause.png")
 	current_scene.set_paused(false)
+	# nothing should kill the hero while the tour teleports through enemy camps
+	player.combat.invulnerable = true
 	# walk around (teleporting) so there is something on the map
 	var start := player.global_position
 	var gen: TerrainGenerator = current_scene.generator
@@ -209,6 +211,7 @@ func _run() -> void:
 		await _save(out + "/%d_map_shrines.png" % (n + 2))
 	map.close()
 	await _place(player, gen, Vector2i(int(start.x * 2), int(start.z * 2)))
+	player.combat.invulnerable = false
 	await _fight_shots(out, n + 3)
 	current_scene.respawn()
 	await _wait_loaded()

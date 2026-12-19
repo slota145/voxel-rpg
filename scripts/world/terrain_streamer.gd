@@ -31,9 +31,8 @@ var _last_center := Vector2(INF, INF)
 
 func _ready() -> void:
 	if material == null:
-		var m := StandardMaterial3D.new()
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = true
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/terrain.gdshader")
 		material = m
 
 

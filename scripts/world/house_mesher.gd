@@ -1,12 +1,25 @@
 class_name HouseMesher
 extends RefCounted
-## Village houses as block meshes (pure data, safe on worker threads): a stone foundation, walls with a door
-## and windows, and a stepped roof along the longer side. Houses are solid (they get collision).
+## Village houses and the small things around them as block meshes (pure data, safe on worker threads).
+## Houses: a stone foundation, walls with a dark timber frame, a stepped roof with a ridge beam along the
+## longer side, a framed door with a step, windows with frames, shutters and flower boxes, a chimney.
+## Townhouses have a stone ground floor and an overhanging upper storey; halls are long with a wide door.
+## Props: a well, a market stall, street lamps, barrels, crates, garden fences. Everything is solid (collides).
+## Colours with alpha GLOW_ALPHA shine (lamps), see the terrain shader.
 
-const DOOR := Color(0.36, 0.24, 0.16)
-const WINDOW := Color(0.2, 0.28, 0.4)
-const CHIMNEY := Color(0.5, 0.45, 0.42)
-## How far doors and windows stick out of the wall (blocks).
+const DOOR := Color(0.42, 0.27, 0.16)
+const WINDOW := Color(0.2, 0.3, 0.46)
+const FRAME := Color(0.92, 0.88, 0.8)
+const TIMBER := Color(0.33, 0.22, 0.14)
+const CHIMNEY := Color(0.55, 0.47, 0.42)
+const STONE := Color(0.62, 0.6, 0.58)
+const WOOD := Color(0.6, 0.42, 0.24)
+const WATER := Color(0.22, 0.45, 0.75)
+const FLOWERS: Array[Color] = [Color(0.95, 0.3, 0.35), Color(1.0, 0.85, 0.3), Color(0.85, 0.45, 0.95), Color(1, 1, 1)]
+## Alpha that marks glowing colours for the terrain shader.
+const GLOW_ALPHA := 0.02
+const LAMP_LIGHT := Color(1.0, 0.85, 0.45, GLOW_ALPHA)
+## How far details stick out of a wall (blocks).
 const RELIEF := 0.15
 
 
@@ -21,9 +34,21 @@ static func houses_in(gen: TerrainGenerator, rect: Rect2i) -> Array[RegionPlaces
 	return result
 
 
+## Props standing in a rectangle of columns.
+static func props_in(gen: TerrainGenerator, rect: Rect2i) -> Array[RegionPlaces.Prop]:
+	var result: Array[RegionPlaces.Prop] = []
+	for s in gen.places.sites_around(gen, rect.get_center()):
+		for prop in s.props:
+			if rect.has_point(prop.column):
+				result.append(prop)
+	return result
+
+
 ## Adds houses to mesh arrays; origin: the chunk's first column (vertices are relative to it).
 static func add_houses(houses: Array[RegionPlaces.House], origin: Vector2i, bs: float, foundation: Color,
 		verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array) -> void:
+	var box := func(a: Vector3, b: Vector3, color: Color, bottom := false) -> void:
+		TreePlanter.add_box(verts, normals, colors, indices, a * bs, b * bs, color, bottom)
 	for house in houses:
 		var r := house.rect
 		var x0 := float(r.position.x - origin.x)
@@ -31,47 +56,189 @@ static func add_houses(houses: Array[RegionPlaces.House], origin: Vector2i, bs: 
 		var x1 := x0 + r.size.x
 		var z1 := z0 + r.size.y
 		var floor_y := float(house.floor_height)
-		var wall_top := floor_y + 1 + house.wall_height
-		var box := func(a: Vector3, b: Vector3, color: Color, bottom := false) -> void:
-			TreePlanter.add_box(verts, normals, colors, indices, a * bs, b * bs, color, bottom)
-		box.call(Vector3(x0 - 0.5, floor_y - 3, z0 - 0.5), Vector3(x1 + 0.5, floor_y + 1, z1 + 0.5), foundation)
-		box.call(Vector3(x0, floor_y + 1, z0), Vector3(x1, wall_top, z1), house.wall)
-		# the roof: layers stepping in along the shorter side, overhanging by one block
-		var along_x := r.size.x >= r.size.y
-		var short := float(mini(r.size.x, r.size.y))
-		var layer := 0
-		while short + 2 - layer * 2 > 0:
-			var inset := layer - 1.0
-			var a := Vector3(x0 - 1, wall_top + layer, z0 + inset) if along_x else Vector3(x0 + inset, wall_top + layer, z0 - 1)
-			var b := Vector3(x1 + 1, wall_top + layer + 1, z1 - inset) if along_x else Vector3(x1 - inset, wall_top + layer + 1, z1 + 1)
-			var shade := house.roof if layer % 2 == 0 else house.roof.darkened(0.12)
-			box.call(a, b, shade, layer == 0)
-			layer += 1
-		if house.chimney:
-			var cx := x0 + 2.0 if along_x else x1 - 3.0
-			var cz := z1 - 3.0 if along_x else z0 + 2.0
-			box.call(Vector3(cx, wall_top, cz), Vector3(cx + 1, wall_top + short / 2 + 2, cz + 1), CHIMNEY)
-		# door (towards the square) and windows on the other walls
-		var mid := Vector2((x0 + x1) / 2.0, (z0 + z1) / 2.0)
-		for side: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var is_door := side == house.door
-			var length := float(r.size.y if side.x != 0 else r.size.x)
-			var spots: Array[float] = [0.0]
-			if not is_door and length >= 10:
+		var ground_top := floor_y + 1
+		var wall_top := ground_top + house.wall_height
+		box.call(Vector3(x0 - 0.5, floor_y - 3, z0 - 0.5), Vector3(x1 + 0.5, ground_top, z1 + 0.5), foundation)
+		var storey_top := wall_top
+		var upper := 0.0  # overhang of the upper storey
+		if house.kind == RegionPlaces.TOWNHOUSE:
+			storey_top = ground_top + 5
+			upper = 0.5
+			box.call(Vector3(x0, ground_top, z0), Vector3(x1, storey_top, z1), STONE.lerp(house.wall, 0.25))
+			box.call(Vector3(x0 - upper, storey_top, z0 - upper), Vector3(x1 + upper, wall_top, z1 + upper), house.wall, true)
+			# the floor beam under the overhang
+			box.call(Vector3(x0 - upper - 0.1, storey_top - 0.4, z0 - upper - 0.1),
+				Vector3(x1 + upper + 0.1, storey_top + 0.4, z1 + upper + 0.1), TIMBER, true)
+		else:
+			box.call(Vector3(x0, ground_top, z0), Vector3(x1, wall_top, z1), house.wall)
+		_frame(box, x0 - upper, z0 - upper, x1 + upper, z1 + upper, storey_top if upper > 0.0 else ground_top, wall_top)
+		_roof(box, house, x0 - upper, z0 - upper, x1 + upper, z1 + upper, wall_top)
+		_openings(box, house, x0, z0, x1, z1, ground_top, storey_top, wall_top, upper)
+
+
+## Dark beams: corner posts, a sill and a top band, and posts along long walls (half-timbering).
+static func _frame(box: Callable, x0: float, z0: float, x1: float, z1: float, bottom: float, top: float) -> void:
+	var e := RELIEF
+	for corner: Vector2 in [Vector2(x0, z0), Vector2(x1, z0), Vector2(x0, z1), Vector2(x1, z1)]:
+		box.call(Vector3(corner.x - 0.5 - e, bottom, corner.y - 0.5 - e), Vector3(corner.x + 0.5 + e, top, corner.y + 0.5 + e), TIMBER)
+	box.call(Vector3(x0 - e, top - 0.7, z0 - e), Vector3(x1 + e, top, z1 + e), TIMBER)
+	# posts along the walls, about every 4 blocks
+	for side in 2:
+		var length := (x1 - x0) if side == 0 else (z1 - z0)
+		var posts := int(length / 4.0)
+		for i in range(1, posts):
+			var at := (x0 if side == 0 else z0) + length * i / posts
+			if side == 0:
+				box.call(Vector3(at - 0.3, bottom, z0 - e), Vector3(at + 0.3, top, z0 + 0.01), TIMBER)
+				box.call(Vector3(at - 0.3, bottom, z1 - 0.01), Vector3(at + 0.3, top, z1 + e), TIMBER)
+			else:
+				box.call(Vector3(x0 - e, bottom, at - 0.3), Vector3(x0 + 0.01, top, at + 0.3), TIMBER)
+				box.call(Vector3(x1 - 0.01, bottom, at - 0.3), Vector3(x1 + e, top, at + 0.3), TIMBER)
+
+
+## Layers stepping in along the shorter side, overhanging by one block, with a dark ridge beam on top.
+static func _roof(box: Callable, house: RegionPlaces.House, x0: float, z0: float, x1: float, z1: float, wall_top: float) -> void:
+	var along_x := (x1 - x0) >= (z1 - z0)
+	var short := minf(x1 - x0, z1 - z0)
+	var layer := 0
+	while short + 2 - layer * 2 > 0:
+		var inset := layer - 1.0
+		var a := Vector3(x0 - 1, wall_top + layer, z0 + inset) if along_x else Vector3(x0 + inset, wall_top + layer, z0 - 1)
+		var b := Vector3(x1 + 1, wall_top + layer + 1, z1 - inset) if along_x else Vector3(x1 - inset, wall_top + layer + 1, z1 + 1)
+		var shade: Color = house.roof if layer % 2 == 0 else house.roof.darkened(0.14)
+		box.call(a, b, shade, layer == 0)
+		layer += 1
+	var ridge_y := wall_top + layer
+	var mid := (z0 + z1) / 2.0 if along_x else (x0 + x1) / 2.0
+	if along_x:
+		box.call(Vector3(x0 - 1.2, ridge_y - 0.6, mid - 0.6), Vector3(x1 + 1.2, ridge_y + 0.3, mid + 0.6), house.roof.darkened(0.35))
+	else:
+		box.call(Vector3(mid - 0.6, ridge_y - 0.6, z0 - 1.2), Vector3(mid + 0.6, ridge_y + 0.3, z1 + 1.2), house.roof.darkened(0.35))
+	if house.chimney:
+		var cx := x0 + 2.0 if along_x else x1 - 3.0
+		var cz := z1 - 3.0 if along_x else z0 + 2.0
+		var top := wall_top + short / 2 + 3
+		box.call(Vector3(cx, wall_top, cz), Vector3(cx + 1.4, top, cz + 1.4), CHIMNEY)
+		box.call(Vector3(cx - 0.2, top, cz - 0.2), Vector3(cx + 1.6, top + 0.5, cz + 1.6), CHIMNEY.darkened(0.25))
+
+
+## The door (towards the street) with a frame, a step and maybe a little roof; windows with frames, shutters
+## and flower boxes on every wall, on both storeys of a townhouse.
+static func _openings(box: Callable, house: RegionPlaces.House, x0: float, z0: float, x1: float, z1: float,
+		ground_top: float, storey_top: float, wall_top: float, upper: float) -> void:
+	var r := house.rect
+	var mid := Vector2((x0 + x1) / 2.0, (z0 + z1) / 2.0)
+	var wide := house.kind == RegionPlaces.HALL
+	for side: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var is_door := side == house.door
+		var length := float(r.size.y if side.x != 0 else r.size.x)
+		var floors: Array[float] = [ground_top]
+		if house.kind == RegionPlaces.TOWNHOUSE:
+			floors.append(storey_top)
+		for level in floors.size():
+			var base := floors[level]
+			var lift := upper if level > 0 else 0.0
+			var spots: Array[float] = []
+			if is_door and level == 0:
+				spots = [0.0]
+			elif length >= 9:
 				spots = [-length / 4.0, length / 4.0]
+			else:
+				spots = [0.0]
 			for offset in spots:
-				var w := 2.0 if is_door else 1.5
-				var y0 := floor_y + 1 if is_door else floor_y + 3
-				var y1 := floor_y + 5 if is_door else floor_y + 5
-				var color := DOOR if is_door else WINDOW
-				var a: Vector3
-				var b: Vector3
-				if side.x != 0:
-					var x := x1 if side.x > 0 else x0
-					a = Vector3(x - RELIEF, y0, mid.y + offset - w / 2.0)
-					b = Vector3(x + RELIEF, y1, mid.y + offset + w / 2.0)
+				var door := is_door and level == 0
+				var w := (3.0 if wide else 2.0) if door else 1.6
+				var y0 := base if door else base + 2.0
+				var y1 := base + (5.0 if wide else 4.2) if door else base + 4.0
+				_on_wall(box, side, x0 - lift, z0 - lift, x1 + lift, z1 + lift, mid, offset, w + 0.8, y0 - (0.0 if door else 0.4),
+					y1 + 0.4, RELIEF, TIMBER if door else FRAME)
+				_on_wall(box, side, x0 - lift, z0 - lift, x1 + lift, z1 + lift, mid, offset, w, y0, y1, RELIEF * 2.0, DOOR if door else WINDOW)
+				if door:
+					# a stone step and, now and then, a little roof over the door
+					_on_wall(box, side, x0, z0, x1, z1, mid, offset, w + 1.0, base - 1.0, base, 1.2, STONE)
+					if house.chimney or wide:
+						_on_wall(box, side, x0, z0, x1, z1, mid, offset, w + 1.6, y1 + 0.5, y1 + 1.0, 1.4, house.roof)
 				else:
-					var z := z1 if side.y > 0 else z0
-					a = Vector3(mid.x + offset - w / 2.0, y0, z - RELIEF)
-					b = Vector3(mid.x + offset + w / 2.0, y1, z + RELIEF)
-				box.call(a, b, color)
+					for s in [-1.0, 1.0]:
+						_on_wall(box, side, x0 - lift, z0 - lift, x1 + lift, z1 + lift, mid, offset + s * (w / 2.0 + 0.55), 0.7,
+							y0, y1, RELIEF * 1.5, house.shutters)
+					if house.flowers:
+						_on_wall(box, side, x0 - lift, z0 - lift, x1 + lift, z1 + lift, mid, offset, w + 0.4, y0 - 0.9, y0 - 0.3, 0.7, WOOD)
+						var bloom: Color = FLOWERS[(r.position.x + r.position.y + int(offset)) % FLOWERS.size()]
+						for f in 3:
+							_on_wall(box, side, x0 - lift, z0 - lift, x1 + lift, z1 + lift, mid, offset + (f - 1) * w / 3.0, 0.35,
+								y0 - 0.3, y0 + 0.1, 0.55, bloom if f != 1 else Color(0.35, 0.65, 0.3))
+
+
+## A box on the outside of a wall: centred `offset` along it, `width` wide, from y0 to y1, sticking out `out`.
+static func _on_wall(box: Callable, side: Vector2i, x0: float, z0: float, x1: float, z1: float, mid: Vector2,
+		offset: float, width: float, y0: float, y1: float, out: float, color: Color) -> void:
+	if side.x != 0:
+		var x := x1 if side.x > 0 else x0
+		var near := x - 0.01 * side.x
+		var far := x + out * side.x
+		box.call(Vector3(minf(near, far), y0, mid.y + offset - width / 2.0), Vector3(maxf(near, far), y1, mid.y + offset + width / 2.0), color)
+	else:
+		var z := z1 if side.y > 0 else z0
+		var near := z - 0.01 * side.y
+		var far := z + out * side.y
+		box.call(Vector3(mid.x + offset - width / 2.0, y0, minf(near, far)), Vector3(mid.x + offset + width / 2.0, y1, maxf(near, far)), color)
+
+
+## Adds the small things of villages; origin: the chunk's first column.
+static func add_props(props: Array[RegionPlaces.Prop], origin: Vector2i, bs: float,
+		verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array) -> void:
+	var box := func(a: Vector3, b: Vector3, color: Color, bottom := false) -> void:
+		TreePlanter.add_box(verts, normals, colors, indices, a * bs, b * bs, color, bottom)
+	for prop in props:
+		var x := float(prop.column.x - origin.x) + 0.5
+		var z := float(prop.column.y - origin.y) + 0.5
+		var y := float(prop.height + 1)
+		match prop.kind:
+			"well":
+				box.call(Vector3(x - 2, y, z - 2), Vector3(x + 2, y + 2, z + 2), STONE)
+				box.call(Vector3(x - 1.4, y + 1.6, z - 1.4), Vector3(x + 1.4, y + 1.8, z + 1.4), WATER)
+				for s in [-1.0, 1.0]:
+					box.call(Vector3(x + s * 1.8 - 0.25, y + 2, z - 0.25), Vector3(x + s * 1.8 + 0.25, y + 6, z + 0.25), WOOD)
+				box.call(Vector3(x - 2.1, y + 5.4, z - 0.2), Vector3(x + 2.1, y + 5.8, z + 0.2), TIMBER)
+				box.call(Vector3(x - 2.5, y + 6, z - 1.6), Vector3(x + 2.5, y + 6.6, z + 1.6), Color(0.7, 0.3, 0.22), true)
+				box.call(Vector3(x - 0.3, y + 3.4, z - 0.3), Vector3(x + 0.3, y + 4.2, z + 0.3), WOOD.darkened(0.2))
+			"lamp":
+				box.call(Vector3(x - 0.2, y, z - 0.2), Vector3(x + 0.2, y + 6, z + 0.2), TIMBER)
+				box.call(Vector3(x - 0.45, y + 6, z - 0.45), Vector3(x + 0.45, y + 7, z + 0.45), LAMP_LIGHT, true)
+				box.call(Vector3(x - 0.55, y + 7, z - 0.55), Vector3(x + 0.55, y + 7.3, z + 0.55), TIMBER)
+			"barrel":
+				box.call(Vector3(x - 0.6, y, z - 0.6), Vector3(x + 0.6, y + 1.6, z + 0.6), WOOD)
+				box.call(Vector3(x - 0.65, y + 0.3, z - 0.65), Vector3(x + 0.65, y + 0.45, z + 0.65), TIMBER)
+				box.call(Vector3(x - 0.65, y + 1.15, z - 0.65), Vector3(x + 0.65, y + 1.3, z + 0.65), TIMBER)
+			"crate":
+				box.call(Vector3(x - 0.6, y, z - 0.6), Vector3(x + 0.6, y + 1.2, z + 0.6), WOOD.lightened(0.15))
+				box.call(Vector3(x - 0.65, y, z - 0.65), Vector3(x + 0.65, y + 0.2, z + 0.65), WOOD.darkened(0.2))
+				box.call(Vector3(x - 0.65, y + 1.0, z - 0.65), Vector3(x + 0.65, y + 1.2, z + 0.65), WOOD.darkened(0.2))
+			"stall":
+				for c: Vector2 in [Vector2(-2, -1.5), Vector2(2, -1.5), Vector2(-2, 1.5), Vector2(2, 1.5)]:
+					box.call(Vector3(x + c.x - 0.2, y, z + c.y - 0.2), Vector3(x + c.x + 0.2, y + 5, z + c.y + 0.2), WOOD)
+				box.call(Vector3(x - 2.2, y + 1.8, z - 1.7), Vector3(x + 2.2, y + 2.3, z + 1.7), WOOD.lightened(0.1))
+				for i in 6:
+					var stripe := prop.color if i % 2 == 0 else Color(0.97, 0.95, 0.9)
+					box.call(Vector3(x - 2.6 + i * 0.87, y + 5, z - 2.2), Vector3(x - 2.6 + (i + 1) * 0.87, y + 5.5, z + 2.2), stripe, true)
+				for i in 3:
+					box.call(Vector3(x - 1.5 + i, y + 2.3, z - 0.4), Vector3(x - 0.9 + i, y + 2.8, z + 0.2), FLOWERS[i])
+			"fence":
+				var rx0 := float(prop.rect.position.x - origin.x)
+				var rz0 := float(prop.rect.position.y - origin.y)
+				var rx1 := rx0 + prop.rect.size.x
+				var rz1 := rz0 + prop.rect.size.y
+				var cx := float(prop.rect.size.x)
+				var cz := float(prop.rect.size.y)
+				for i in range(0, int(cx) + 1, 2):
+					for zz: float in [rz0, rz1]:
+						box.call(Vector3(rx0 + i - 0.15, y, zz - 0.15), Vector3(rx0 + i + 0.15, y + 2, zz + 0.15), WOOD)
+				for i in range(0, int(cz) + 1, 2):
+					for xx: float in [rx0, rx1]:
+						box.call(Vector3(xx - 0.15, y, rz0 + i - 0.15), Vector3(xx + 0.15, y + 2, rz0 + i + 0.15), WOOD)
+				for rail: float in [0.8, 1.6]:
+					box.call(Vector3(rx0, y + rail, rz0 - 0.08), Vector3(rx1, y + rail + 0.2, rz0 + 0.08), WOOD.lightened(0.1))
+					box.call(Vector3(rx0, y + rail, rz1 - 0.08), Vector3(rx1, y + rail + 0.2, rz1 + 0.08), WOOD.lightened(0.1))
+					box.call(Vector3(rx0 - 0.08, y + rail, rz0), Vector3(rx0 + 0.08, y + rail + 0.2, rz1), WOOD.lightened(0.1))
+					box.call(Vector3(rx1 - 0.08, y + rail, rz0), Vector3(rx1 + 0.08, y + rail + 0.2, rz1), WOOD.lightened(0.1))

@@ -105,11 +105,23 @@ func top_color(x: int, z: int, height: int, max_drop: int, mix: WorldRegions.Mix
 	else:
 		if mix == null:
 			mix = regions.mix_at(x, z)
+		var rc := regions.config
 		match places.ground_at(self, mix.region, x, z):
 			"square", "pad":
-				return _jitter(regions.config.square_color, x, z)
-			"path":
-				return _jitter(regions.config.path_color, x, z)
+				# cobbles: stones of 2x2 columns in two shades
+				var stone := rc.square_color.darkened(0.07) if ((x >> 1) + (z >> 1)) % 2 == 0 else rc.square_color
+				return _jitter(stone, x, z)
+			"street", "street_mid":
+				var cobble := rc.street_color.darkened(0.08) if (x + z * 3) % 4 == 0 else rc.street_color
+				return _jitter(cobble, x, z)
+			"road":
+				return _jitter(rc.road_color.darkened(0.06), x, z)
+			"road_mid":
+				return _jitter(rc.road_color.lightened(0.05), x, z)
+			"path", "path_mid":
+				return _jitter(rc.path_color, x, z)
+			"garden":
+				return _jitter(rc.crop_color if x % 2 == 0 else rc.garden_color, x, z)
 		var patch := smoothstep(-0.2, 0.3, _patches.get_noise_2d(x, z))
 		color = mix.grass_color.lerp(mix.grass_alt_color, patch)
 	return _jitter(color, x, z)

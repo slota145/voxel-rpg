@@ -1,12 +1,16 @@
 class_name RegionPlaces
 extends RefCounted
 ## Places of each region (GDD 5.3), a pure function of the seed like the terrain: the capital village
-## (a stone square with a shrine, houses around it, paths) and fast travel shrines.
+## (a stone square with a shrine and a well, winding streets with houses along them, gardens, lamps, barrels)
+## and fast travel shrines. Roads (RoadNet) link each capital with the capitals of the neighbouring regions,
+## and paths lead from the shrines to the capital.
 ## Places are found on the raw land (TerrainGenerator.raw_height_at); the generator then flattens the ground
 ## under them. Worked out once per region and kept (with a lock: worker threads build terrain at the same time).
 ## Positions in columns, heights in blocks.
 
-## A house of a village: a box of walls on a stone foundation with a stepped roof along its longer side.
+## A house of a village: walls on a stone foundation with a stepped roof along its longer side.
+## Kinds: COTTAGE (one storey, timber frame), TOWNHOUSE (stone ground floor, an overhanging upper storey),
+## HALL (long and low, a wide door).
 class House:
 	extends RefCounted
 	## Footprint in columns.
@@ -19,12 +23,25 @@ class House:
 	var wall: Color
 	var roof: Color
 	var chimney: bool
+	var kind := 0
+	var shutters: Color
+	var flowers := false
 
 	## Column in front of the door (where the path starts).
 	func door_column() -> Vector2i:
 		var c := rect.get_center()
 		var half := rect.size / 2
 		return c + Vector2i(door.x * (half.x + 1), door.y * (half.y + 1))
+
+
+## Something small standing in a village: "well", "lamp", "barrel", "crate", "stall", "fence" (around rect).
+class Prop:
+	extends RefCounted
+	var kind: String
+	var column: Vector2i
+	var height: int
+	var rect: Rect2i
+	var color: Color
 
 
 ## A fast travel shrine.
@@ -55,13 +72,26 @@ class Sites:
 	var capital_height := 0
 	var houses: Array[House] = []
 	var shrines: Array[Shrine] = []
+	## Village streets (centre lines, columns), gardens (tilled ground) and small things.
+	var streets: Array[PackedVector2Array] = []
+	var gardens: Array[Rect2i] = []
+	var props: Array[Prop] = []
 
 	func has_capital() -> bool:
 		return capital != Vector2i.MAX
 
 
+const COTTAGE := 0
+const TOWNHOUSE := 1
+const HALL := 2
+## Half widths (columns) of streets, roads and paths.
+const STREET_HALF := 2.3
+const ROAD_HALF := 2.0
+const PATH_HALF := 1.1
+
 var config: RegionConfig
 var _sites: Dictionary = {}
+var _nets: Dictionary = {}
 var _mutex := Mutex.new()
 
 
@@ -136,7 +166,8 @@ func flatten(gen: TerrainGenerator, region: Vector2i, x: int, z: int, raw: float
 	return raw
 
 
-## What covers the ground of a column: "square", "path", "pad" or "" (plain land). Used for top colours.
+## What covers the ground of a column: "square", "garden", "street", "road", "path" (the last three also with
+## "_mid": their middle), "pad" or "" (plain land). Used for top colours.
 func ground_at(gen: TerrainGenerator, region: Vector2i, x: int, z: int) -> String:
 	var s := sites(gen, region)
 	var p := Vector2(x, z)
@@ -145,14 +176,13 @@ func ground_at(gen: TerrainGenerator, region: Vector2i, x: int, z: int) -> Strin
 		if d < config.square_radius:
 			return "square"
 		if d < config.village_radius:
-			var square := Vector2(s.capital)
-			for house in s.houses:
-				if _segment_distance(p, square, Vector2(house.door_column())) < 1.6:
-					return "path"
+			for g in s.gardens:
+				if g.has_point(Vector2i(x, z)):
+					return "garden"
 	for shrine in s.shrines:
 		if not shrine.capital and p.distance_to(Vector2(shrine.column)) < config.shrine_pad:
 			return "pad"
-	return ""
+	return net(gen, region).way_at(x, z)
 
 
 ## True when a tree must not grow at a column (in a village or on a shrine's pad).
@@ -164,11 +194,94 @@ func keeps_clear(gen: TerrainGenerator, region: Vector2i, column: Vector2i) -> b
 	for shrine in s.shrines:
 		if p.distance_to(Vector2(shrine.column)) < config.shrine_pad + 6:
 			return true
-	return false
+	return net(gen, region).distance(column) < 3.0
 
 
-static func _segment_distance(p: Vector2, a: Vector2, b: Vector2) -> float:
-	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
+## The roads and paths touching a region (worked out the first time they are asked for).
+func net(gen: TerrainGenerator, region: Vector2i) -> RoadNet:
+	_mutex.lock()
+	var known: RoadNet = _nets.get(region)
+	_mutex.unlock()
+	if known:
+		return known
+	var made := _make_net(gen, region)
+	_mutex.lock()
+	if _nets.has(region):
+		made = _nets[region]
+	else:
+		_nets[region] = made
+	_mutex.unlock()
+	return made
+
+
+func _make_net(gen: TerrainGenerator, region: Vector2i) -> RoadNet:
+	var n := RoadNet.new()
+	var s := sites(gen, region)
+	if s.has_capital():
+		for street in s.streets:
+			n.add(_way(street, STREET_HALF, "street"))
+		# a short path from every door to the nearest street
+		for house in s.houses:
+			var door := Vector2(house.door_column()) + Vector2(0.5, 0.5)
+			var near := _nearest_on(s.streets, door)
+			if door.distance_to(near) < 30.0:
+				n.add(_way(PackedVector2Array([door, near]), PATH_HALF, "path"))
+	# roads to the capitals of the four neighbours (the same line from both sides)
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var other := region + d
+		var first := region if (region.x < other.x or region.y < other.y) else other
+		var second := other if first == region else region
+		var a := sites(gen, first)
+		var b := sites(gen, second)
+		if not a.has_capital() or not b.has_capital():
+			continue
+		var start := _street_end_towards(a, Vector2(b.capital))
+		var end := _street_end_towards(b, Vector2(a.capital))
+		var h := gen.regions.hash_of(first.x, first.y, 70 + (0 if second.x != first.x else 1))
+		n.add(_way(RoadNet.winding(start, end, h, 110.0, 80.0), ROAD_HALF, "road"))
+	# paths from the shrines to the village
+	if s.has_capital():
+		for shrine in s.shrines:
+			if shrine.capital:
+				continue
+			var from := Vector2(shrine.column) + Vector2(0.5, 0.5)
+			var to := _street_end_towards(s, from)
+			var h := gen.regions.hash_of(region.x, region.y, 80 + shrine.id.hash() % 50)
+			n.add(_way(RoadNet.winding(from, to, h, 70.0, 35.0), PATH_HALF + 0.3, "path"))
+	return n
+
+
+static func _way(points: PackedVector2Array, half: float, kind: String) -> RoadNet.Way:
+	var w := RoadNet.Way.new()
+	w.points = points
+	w.half_width = half
+	w.kind = kind
+	return w
+
+
+## The outer end of the street that points most towards a place (the capital itself if there are none).
+static func _street_end_towards(s: Sites, target: Vector2) -> Vector2:
+	var best := Vector2(s.capital)
+	var best_d := INF
+	for street in s.streets:
+		var end := street[street.size() - 1]
+		var d := end.distance_to(target)
+		if d < best_d:
+			best_d = d
+			best = end
+	return best
+
+
+static func _nearest_on(lines: Array[PackedVector2Array], p: Vector2) -> Vector2:
+	var best := p
+	var best_d := INF
+	for line in lines:
+		for i in line.size() - 1:
+			var q := Geometry2D.get_closest_point_to_segment(p, line[i], line[i + 1])
+			if q.distance_to(p) < best_d:
+				best_d = q.distance_to(p)
+				best = q
+	return best
 
 
 # --- finding places ---
@@ -264,36 +377,177 @@ func _build_village(gen: TerrainGenerator, s: Sites) -> void:
 	var r := s.region
 	var count := config.house_count.x + regions.hash_of(r.x, r.y, 60) % (config.house_count.y - config.house_count.x + 1)
 	var roof := config.roof_colors[regions.hash_of(r.x, r.y, 61) % config.roof_colors.size()]
+	var square := Vector2(s.capital) + Vector2(0.5, 0.5)
+	# streets: 3 or 4 winding lanes out of the square
+	var lanes := 3 + regions.hash_of(r.x, r.y, 62) % 2
+	var turn := float(regions.hash_of(r.x, r.y, 63) % 1000) / 1000.0 * TAU
+	for k in lanes:
+		var jitter := (float(regions.hash_of(r.x, r.y, 64 + k) % 1000) / 1000.0 - 0.5) * 0.7
+		var dir := Vector2.from_angle(turn + TAU * k / lanes + jitter)
+		var a := square + dir * (config.square_radius - 2)
+		var b := square + dir * (config.village_radius + 30)
+		s.streets.append(RoadNet.winding(a, b, regions.hash_of(r.x, r.y, 66 + k), 26.0, 9.0))
 	var taken: Array[Rect2i] = []
 	var tries := 0
-	while s.houses.size() < count and tries < count * 12:
+	# houses along the streets, facing them
+	for k in s.streets.size():
+		var street := s.streets[k]
+		var along := float(config.square_radius + 6)
+		var side := 1.0
+		while along < config.village_radius - 8 and s.houses.size() < count:
+			tries += 1
+			var h := regions.hash_of(r.x, r.y, 100 + tries)
+			var size := _house_size(h)
+			var at := _point_along(street, along)
+			var tangent := (_point_along(street, along + 2.0) - at).normalized()
+			var normal := tangent.orthogonal() * side
+			var reach := (absf(normal.x) * size.x + absf(normal.y) * size.y) * 0.5
+			var center := at + normal * (STREET_HALF + 2.5 + reach + float(h % 3))
+			var rect := Rect2i(Vector2i(center) - size / 2, size)
+			if _fits(s, rect, taken):
+				var door := Vector2i(roundi(-normal.x), 0) if absf(normal.x) > absf(normal.y) else Vector2i(0, roundi(-normal.y))
+				_add_house(s, rect, door, h, roof)
+				taken.append(rect)
+				if (h >> 44) % 3 == 0:
+					_add_garden(s, rect, door, taken)
+			side = -side
+			along += float(mini(size.x, size.y)) * 0.6 + 4.0
+	# not enough room along the streets: fill in around the square
+	while s.houses.size() < count and tries < count * 30:
 		tries += 1
 		var h := regions.hash_of(r.x, r.y, 100 + tries)
 		var angle := TAU * float(h % 1000) / 1000.0
 		var away := config.square_radius + 10 + float((h >> 10) % 1000) / 1000.0 * (config.village_radius - config.square_radius - 22)
-		var size_range := config.house_size.y - config.house_size.x + 1
-		var size := Vector2i(config.house_size.x + (h >> 20) % size_range, config.house_size.x + (h >> 25) % size_range)
+		var size := _house_size(h)
 		var center := s.capital + Vector2i(Vector2.from_angle(angle) * away)
 		var rect := Rect2i(center - size / 2, size)
-		var fits := true
-		for other in taken:
-			fits = fits and not other.grow(3).intersects(rect)
-		for corner: Vector2i in [rect.position, rect.end, Vector2i(rect.position.x, rect.end.y), Vector2i(rect.end.x, rect.position.y)]:
-			fits = fits and Vector2(corner - s.capital).length() < config.village_radius - 4
-		if not fits:
+		if not _fits(s, rect, taken):
 			continue
 		taken.append(rect)
-		var house := House.new()
-		house.rect = rect
-		house.floor_height = s.capital_height
-		house.wall_height = config.wall_height.x + (h >> 30) % (config.wall_height.y - config.wall_height.x + 1)
 		var to_square := s.capital - center
-		if absi(to_square.x) > absi(to_square.y):
-			house.door = Vector2i(signi(to_square.x), 0)
-		else:
-			house.door = Vector2i(0, signi(to_square.y))
-		house.wall = config.wall_colors[(h >> 34) % config.wall_colors.size()]
-		# most roofs of a village share a colour, some differ
-		house.roof = roof if (h >> 37) % 4 else config.roof_colors[(h >> 39) % config.roof_colors.size()]
-		house.chimney = (h >> 42) % 3 == 0
-		s.houses.append(house)
+		var door := Vector2i(signi(to_square.x), 0) if absi(to_square.x) > absi(to_square.y) else Vector2i(0, signi(to_square.y))
+		_add_house(s, rect, door, h, roof)
+	_add_props(gen, s, taken)
+
+
+func _house_size(h: int) -> Vector2i:
+	var size_range := config.house_size.y - config.house_size.x + 1
+	return Vector2i(config.house_size.x + (h >> 20) % size_range, config.house_size.x + (h >> 25) % size_range)
+
+
+## A house may stand here: inside the village, off the square and the streets, apart from other houses.
+func _fits(s: Sites, rect: Rect2i, taken: Array[Rect2i]) -> bool:
+	for other in taken:
+		if other.grow(3).intersects(rect):
+			return false
+	var corners: Array[Vector2i] = [rect.position, rect.end, Vector2i(rect.position.x, rect.end.y), Vector2i(rect.end.x, rect.position.y)]
+	for corner in corners:
+		var d := Vector2(corner - s.capital).length()
+		if d >= config.village_radius - 4 or d < config.square_radius + 3:
+			return false
+	var points: Array[Vector2] = [Vector2(rect.get_center())]
+	for corner in corners:
+		points.append(Vector2(corner))
+	for p in points:
+		if p.distance_to(_nearest_on(s.streets, p)) < STREET_HALF + 1.5:
+			return false
+	return true
+
+
+func _add_house(s: Sites, rect: Rect2i, door: Vector2i, h: int, roof: Color) -> void:
+	var house := House.new()
+	house.rect = rect
+	house.floor_height = s.capital_height
+	house.door = door
+	house.kind = HALL if maxi(rect.size.x, rect.size.y) >= config.house_size.y - 1 and (h >> 31) % 3 == 0 \
+		else (TOWNHOUSE if (h >> 33) % 3 == 0 else COTTAGE)
+	house.wall_height = config.wall_height.x + (h >> 30) % (config.wall_height.y - config.wall_height.x + 1)
+	if house.kind == TOWNHOUSE:
+		house.wall_height += 4
+	elif house.kind == HALL:
+		house.wall_height -= 1
+	house.wall = config.wall_colors[(h >> 34) % config.wall_colors.size()]
+	# most roofs of a village share a colour, some differ
+	house.roof = roof if (h >> 37) % 4 else config.roof_colors[(h >> 39) % config.roof_colors.size()]
+	house.chimney = (h >> 42) % 3 == 0 or house.kind == TOWNHOUSE
+	house.shutters = config.shutter_colors[(h >> 45) % config.shutter_colors.size()]
+	house.flowers = (h >> 40) % 2 == 0
+	s.houses.append(house)
+
+
+## A fenced garden beside a house (on the side away from the door), when there is room.
+func _add_garden(s: Sites, rect: Rect2i, door: Vector2i, taken: Array[Rect2i]) -> void:
+	var size := Vector2i(7, 7)
+	var side := Vector2i(door.y, door.x)  # beside the house, along the street
+	var at := rect.get_center() + Vector2i(side.x * (rect.size.x / 2 + 5), side.y * (rect.size.y / 2 + 5))
+	var garden := Rect2i(at - size / 2, size)
+	if not _fits(s, garden, taken):
+		return
+	taken.append(garden)
+	s.gardens.append(garden)
+	var fence := Prop.new()
+	fence.kind = "fence"
+	fence.rect = garden.grow(1)
+	fence.column = fence.rect.position
+	fence.height = s.capital_height
+	s.props.append(fence)
+
+
+## A well and a market stall by the square, lamps along the streets, barrels and crates by some doors.
+func _add_props(gen: TerrainGenerator, s: Sites, taken: Array[Rect2i]) -> void:
+	var r := s.region
+	var regions := gen.regions
+	var angle := float(regions.hash_of(r.x, r.y, 90) % 1000) / 1000.0 * TAU
+	var well := Prop.new()
+	well.kind = "well"
+	well.column = s.capital + Vector2i(Vector2.from_angle(angle) * (config.square_radius * 0.55))
+	well.height = s.capital_height
+	s.props.append(well)
+	var stall := Prop.new()
+	stall.kind = "stall"
+	stall.column = s.capital + Vector2i(Vector2.from_angle(angle + PI * 0.8) * (config.square_radius * 0.6))
+	stall.height = s.capital_height
+	stall.color = config.roof_colors[regions.hash_of(r.x, r.y, 91) % config.roof_colors.size()]
+	s.props.append(stall)
+	for k in s.streets.size():
+		var street := s.streets[k]
+		var along := float(config.square_radius + 4)
+		var side := 1.0
+		while along < config.village_radius - 6:
+			var at := _point_along(street, along)
+			var tangent := (_point_along(street, along + 2.0) - at).normalized()
+			var spot := Vector2i(at + tangent.orthogonal() * side * (STREET_HALF + 1.0))
+			var clear := true
+			for rect in taken:
+				clear = clear and not rect.grow(1).has_point(spot)
+			if clear:
+				var lamp := Prop.new()
+				lamp.kind = "lamp"
+				lamp.column = spot
+				lamp.height = s.capital_height
+				s.props.append(lamp)
+			side = -side
+			along += 17.0
+	for i in s.houses.size():
+		var house := s.houses[i]
+		var h := regions.hash_of(r.x, r.y, 200 + i)
+		if h % 2 != 0:
+			continue
+		var door := house.door_column()
+		var beside := Vector2i(house.door.y, house.door.x) * (3 + h % 2)
+		var thing := Prop.new()
+		thing.kind = "barrel" if (h >> 3) % 2 == 0 else "crate"
+		thing.column = door - house.door + beside
+		thing.height = s.capital_height
+		s.props.append(thing)
+
+
+## The point a distance along a line (columns), clamped to its ends.
+static func _point_along(line: PackedVector2Array, distance: float) -> Vector2:
+	var left := distance
+	for i in line.size() - 1:
+		var piece := line[i].distance_to(line[i + 1])
+		if left <= piece:
+			return line[i].lerp(line[i + 1], left / maxf(piece, 0.001))
+		left -= piece
+	return line[line.size() - 1]

@@ -32,14 +32,19 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
-	var bands := 24
-	for i in bands:
-		var a := float(i) / bands
-		draw_rect(Rect2(0, h * a, w, h / bands + 1.0), TOP.lerp(BOTTOM, a))
-	# a warm glow rising from the bottom
-	for i in 8:
-		var r := h * (0.25 + i * 0.09)
-		draw_circle(Vector2(w * 0.5, h * 1.15), r, Color(GLOW, GLOW.a * (1.0 - i / 8.0) * 0.5))
+	# smooth gradients: colours blended between polygon corners (no visible bands)
+	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, h), Vector2(0, h)]),
+		PackedColorArray([TOP, TOP, BOTTOM, BOTTOM]))
+	# a warm glow rising from the bottom: a fan, bright in the middle, clear at the rim
+	var centre := Vector2(w * 0.5, h * 1.15)
+	var radius := h * 0.95
+	var rim := Color(GLOW, 0.0)
+	var steps := 48
+	for i in steps:
+		var a0 := TAU * i / steps
+		var a1 := TAU * (i + 1) / steps
+		draw_polygon(PackedVector2Array([centre, centre + Vector2(cos(a0), sin(a0)) * radius,
+			centre + Vector2(cos(a1), sin(a1)) * radius]), PackedColorArray([Color(GLOW, GLOW.a * 2.2), rim, rim]))
 	for b: Dictionary in _blocks:
 		var y := fposmod(float(b.y) - _t * float(b.speed), 1.0)
 		var x := float(b.x) + sin(_t * 0.3 + float(b.phase)) * 0.01

@@ -2,6 +2,33 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Szlif – więcej soczystości
+
+- **Ataki na nowo**: każda broń bije inaczej. **Miecz** tnie szerokimi łukami i kończy pchnięciem (dwuręczny –
+  cięciem z góry), a mocny cios to obrót; **topór** rąbie zamaszyście z boku i z góry, **młot** wznosi się
+  wysoko i wali w ziemię, **pięści** to szybkie proste i cios od dołu, a **dwie bronie** tną na zmianę.
+  Postać pochyla się, robi krok i podskakuje w ciosie.
+- **Odczucie trafienia**: krótkie „zamrożenie” chwili przy trafieniu, drżenie kamery (mocniejsze przy ciężkich
+  ciosach i krytykach), iskry przy trafieniu i bloku.
+- **Smugi broni** w kolorze legendy, **kurz** spod stóp przy biegu, uniku i lądowaniu.
+- Pokonany wróg **rozpada się w klocki**, które odbijają się od ziemi i znikają.
+- **Efekty legend** ładniejsze: fala uderzeniowa ma jasny pierścień, poświatę i kurz, piorun jest jaśniejszy
+  i sypie iskrami, widmowy topór zostawia za sobą duchy.
+- **Proste dźwięki**: ciosy, trafienia, krytyki, blok, ból, rozpad wroga, kroki, unik, zbieranie, podniesienie
+  łupu, nowy poziom, kapliczka, kliknięcia. Można je wyłączyć w **Opcjach** („Dźwięki”).
+- **Wioski na nowo**: kręte uliczki z bruku rozchodzą się od placu, domy stoją wzdłuż nich frontem do ulicy,
+  przy niektórych są ogródki z płotkiem. Na placu studnia i stragan, wzdłuż ulic **latarnie, które świecą**,
+  przy drzwiach beczki i skrzynie.
+- **Ładniejsze domy**: kamienne podmurówki, belki szachulca, okiennice, skrzynki z kwiatami, daszki nad drzwiami,
+  kominy; większe **kamienice z piętrem** i duże **hale**.
+- **Drogi między stolicami** sąsiednich regionów i ścieżki od wioski do kapliczek – kręte, jak wydeptane.
+- **Żywe kolory i światło**: błękitne niebo, ciepłe słońce, miękka poświata, soczystsza trawa, cienie
+  w zagłębieniach terenu, **woda z falami i błyskami**.
+- **Żywa przyroda**: kępki trawy i kwiaty przy postaci, liście i trawa kołyszą się na wietrze,
+  **motyle** nad łąkami i **świetliki** w lasach.
+- **Ładniejszy wygląd menu**: nowe przyciski i okna ze złotą ramką, ruchome tło w menu, nowe paski zdrowia
+  i wytrzymałości, ramka minimapy.
+
 ## Tryb deweloperski
 
 - **Tryb deweloperski** do testowania gry: włącz go w **Opcjach**, a w menu pauzy pojawi się przycisk

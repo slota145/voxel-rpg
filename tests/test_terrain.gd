@@ -49,7 +49,11 @@ func run() -> void:
 	var verts: PackedVector3Array = near.arrays[Mesh.ARRAY_VERTEX]
 	var indices: PackedInt32Array = near.arrays[Mesh.ARRAY_INDEX]
 	check(verts.size() > 4 * 32 * 32 - 1, "detailed chunk has a top for every column")
-	check(near.faces.size() == indices.size(), "detailed chunk has collision")
+	# ground (and trunks, houses) collide; grass tufts and flowers come last and don't
+	var solid_ok: bool = near.faces.size() > 4 * 32 * 32 and near.faces.size() <= indices.size()
+	for k in mini(near.faces.size(), 3000):
+		solid_ok = solid_ok and near.faces[k] == verts[indices[k]]
+	check(solid_ok, "detailed chunk has collision")
 	var bs := gen.config.block_size
 	var inside := true
 	for v in verts:
@@ -58,7 +62,8 @@ func run() -> void:
 	var top_ok := true
 	for k in range(0, verts.size(), 4):
 		var n: Vector3 = near.arrays[Mesh.ARRAY_NORMAL][k]
-		if n == Vector3.UP:
+		var on_grid := is_equal_approx(verts[k].x / bs, roundf(verts[k].x / bs)) and is_equal_approx(verts[k].z / bs, roundf(verts[k].z / bs))
+		if n == Vector3.UP and on_grid:  # plants are off the column grid
 			var col := Vector2i(floori(verts[k].x / bs + 0.01), floori(verts[k].z / bs + 0.01))
 			top_ok = top_ok and is_equal_approx(verts[k].y, gen.height_at(col.x, col.y) * bs)
 	check(top_ok, "top faces at the generator's heights")

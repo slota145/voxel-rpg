@@ -15,7 +15,6 @@ extends Node3D
 ## button (E) next to one gives materials. Animals (hares) run around and leave materials when caught.
 ## Developer mode (Options): the pause menu gets a Developer button opening the DevMenu (DevTools).
 
-const WATER_COLOR := Color(0.18, 0.45, 0.78, 0.78)
 ## Sky colour at the horizon: distant terrain fades into it.
 const HORIZON_COLOR := Color(0.68, 0.86, 1.0)
 ## Columns around the player that get discovered (120 columns = 60 m).
@@ -154,6 +153,11 @@ func _ready() -> void:
 	gathering.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(gathering)
 	gathering.setup(generator, loot_config, progress, _player)
+	var critters := Critters.new()
+	critters.name = "Critters"
+	critters.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(critters)
+	critters.setup(generator, _player)
 	_gather_prompt.use_touch(Game.touch_controls())
 	_minimap.generator = generator
 	_minimap.exploration = exploration
@@ -202,11 +206,8 @@ func _apply_quality() -> void:
 	env.glow_enabled = preset.get("glow", true)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(view * 2.5, view * 2.5)
-	var water := StandardMaterial3D.new()
-	water.albedo_color = WATER_COLOR
-	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water.roughness = 0.15
-	water.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var water := ShaderMaterial.new()
+	water.shader = preload("res://shaders/water.gdshader")
 	plane.material = water
 	_water.mesh = plane
 	(_player.camera_rig.get_node("%Camera") as Camera3D).far = view + 100.0
