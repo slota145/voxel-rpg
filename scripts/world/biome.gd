@@ -27,3 +27,7 @@ extends Resource
 ## Tree size range: trunk height and canopy radius in blocks.
 @export var trunk_height := Vector2i(5, 8)
 @export var canopy_radius := Vector2i(3, 4)
+## Chance (0..1) that a tree is a giant: a thick trunk and a crown of several block balls.
+@export_range(0.0, 1.0) var giant_chance := 0.0
+@export var giant_trunk_height := Vector2i(24, 30)
+@export var giant_canopy_radius := Vector2i(9, 11)

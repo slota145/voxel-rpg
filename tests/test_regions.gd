@@ -115,6 +115,13 @@ func _test_trees(gen: TerrainGenerator, regions: WorldRegions) -> void:
 	var in_meadow := TreePlanter.trees_in(gen, Rect2i(meadow - area / 2, area))
 	check(in_forest.size() > 200, "forests are thick (%d trees on 100 x 100 m)" % in_forest.size())
 	check(in_meadow.size() < in_forest.size() / 5, "meadows have few trees (%d)" % in_meadow.size())
+	var giants := in_forest.filter(func(t: TreePlanter.Plant) -> bool: return t.giant)
+	check(giants.size() > 0 and giants.size() < in_forest.size() / 5, "forests have a few giants (%d)" % giants.size())
+	check(giants.all(func(t: TreePlanter.Plant) -> bool: return t.trunk_height >= 24 and t.width == 3 and t.balls.size() >= 16),
+		"giants: tall thick trunk, crown of several balls")
+	check(in_forest.all(func(t: TreePlanter.Plant) -> bool: return t.trunk_height >= 12),
+		"forest trees are tall (trunks 6 m and more)")
+	check(not in_meadow.any(func(t: TreePlanter.Plant) -> bool: return t.giant), "no giants on meadows")
 	var on_land := true
 	for tree in in_forest:
 		on_land = on_land and tree.ground > gen.config.sea_level + 2 and tree.ground == gen.height_at(tree.column.x, tree.column.y)

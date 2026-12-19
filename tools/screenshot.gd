@@ -102,6 +102,15 @@ func _run() -> void:
 		if spot == Vector2i.MAX:
 			print("no ", biome, " found")
 			continue
+		var giant := Vector2i.MAX
+		if biome == "forest":
+			# stand on the forest floor a few steps from a giant tree, looking at it
+			var center := Vector2i(gen.regions.center_of(gen.regions.region_at(spot.x, spot.y)))
+			for tree in TreePlanter.trees_in(gen, Rect2i(center - Vector2i(500, 500), Vector2i(1000, 1000))):
+				if tree.giant:
+					giant = tree.column
+					spot = tree.column + Vector2i(14, 10)
+					break
 		var top := -1000
 		for dz in range(-2, 3):
 			for dx in range(-2, 3):
@@ -120,12 +129,16 @@ func _run() -> void:
 		player.camera_rig.yaw = 0.6
 		player.camera_rig.pitch = -0.3
 		player.get_node("%Arm").spring_length = 9.0
+		if giant != Vector2i.MAX:
+			var to := Vector2(giant - spot)
+			player.camera_rig.yaw = atan2(-to.x, -to.y)
+			player.camera_rig.pitch = 0.25
 		current_scene.current_region = Vector2i(1 << 30, 0)  # announce the region again
 		current_scene.reveal_around_player()
 		await create_timer(0.8).timeout  # frames are slow without a GPU: wait by the clock
 		await _save(out + "/%d_%s_banner.png" % [n, biome])
-		player.camera_rig.pitch = -0.5
-		player.get_node("%Arm").spring_length = 30.0
+		player.camera_rig.pitch = -0.9  # steep, over the tree tops
+		player.get_node("%Arm").spring_length = 35.0
 		for i in 240:  # let the banner fade
 			await process_frame
 		await _save(out + "/%d_%s.png" % [n + 1, biome])
