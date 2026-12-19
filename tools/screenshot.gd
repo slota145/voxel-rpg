@@ -73,6 +73,28 @@ func _run() -> void:
 	current_scene.set_paused(true)
 	await _save(out + "/14_pause.png")
 	current_scene.set_paused(false)
+	# walk around (teleporting) so there is something on the map
+	var start := player.global_position
+	var gen: TerrainGenerator = current_scene.generator
+	for k in 24:
+		var p := start + Vector3(cos(k * 0.5) * k * 9.0, 0, sin(k * 0.5) * k * 9.0)
+		player.global_position = Vector3(p.x, gen.height_at(int(p.x * 2), int(p.z * 2)) * 0.5 + 0.5, p.z)
+		current_scene.reveal_around_player()
+	player.global_position = start
+	for i in 60:
+		await process_frame
+	await _save(out + "/15_minimap.png")
+	current_scene.open_map()
+	var map: WorldMap = current_scene.get_node("%WorldMap")
+	for i in 300:
+		await process_frame
+		if map.is_built():
+			break
+	await _save(out + "/16_map.png")
+	map.turn(-0.7)
+	map.zoom(0.45)
+	await _save(out + "/17_map_close.png")
+	map.close()
 	quit()
 
 

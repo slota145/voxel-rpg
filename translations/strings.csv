@@ -55,9 +55,18 @@ PAUSE_MENU,Menu,Menu
 PAUSE_TITLE,Pauza,Paused
 PAUSE_RESUME,Wróć do gry,Resume
 PAUSE_QUIT,Wyjdź do menu,Quit to menu
-CONTROLS_PC,"WASD – ruch, Shift – bieg, Spacja – skok, mysz – kamera, Esc – pauza","WASD – move, Shift – run, Space – jump, mouse – camera, Esc – pause"
-CONTROLS_TOUCH,"Lewa strona ekranu – ruch (mocno wychyl, by biec), prawa – kamera, strzałka – skok","Left side of the screen – move (push far to run), right side – camera, arrow – jump"
+CONTROLS_PC,"WASD – ruch, Shift – bieg, Spacja – skok, mysz – kamera, M – mapa, Esc – pauza","WASD – move, Shift – run, Space – jump, mouse – camera, M – map, Esc – pause"
+CONTROLS_TOUCH,"Lewa strona ekranu – ruch (mocno wychyl, by biec), prawa – kamera, strzałka – skok, minimapa – mapa","Left side of the screen – move (push far to run), right side – camera, arrow – jump, minimap – map"
 OPTIONS_QUALITY,Grafika,Graphics
 QUALITY_LOW,Niska (zasięg 160 m),Low (160 m view)
 QUALITY_MEDIUM,Średnia (zasięg 320 m),Medium (320 m view)
 QUALITY_HIGH,Wysoka (zasięg 640 m),High (640 m view)
+COMPASS_NORTH,N,N
+MAP_TITLE,Mapa świata,World map
+MAP_LOADING,Rysowanie mapy...,Drawing the map...
+MAP_TURN_LEFT,Obróć w lewo,Turn left
+MAP_TURN_RIGHT,Obróć w prawo,Turn right
+MAP_CENTER,Pokaż mnie,Show me
+MAP_CLOSE,Zamknij,Close
+MAP_HINT_PC,"Przeciągnij – przesuń, kółko – przybliż, prawy przycisk – obróć, M – zamknij","Drag – move, wheel – zoom, right button – turn, M – close"
+MAP_HINT_TOUCH,"Jeden palec – przesuń, dwa palce – przybliż i obróć","One finger – move, two fingers – zoom and turn"

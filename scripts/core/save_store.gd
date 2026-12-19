@@ -2,6 +2,8 @@ class_name SaveStore
 extends RefCounted
 ## Characters and worlds on disk. Every character is its own file (characters/<id>.json) and every world
 ## is its own file (worlds/<id>.json), so a character can enter any world (GDD 5.1).
+## Progress of one character in one world (discovered map, later shrines...) is its own file too:
+## progress/<world id>_<character id>.json; deleting a world or a character deletes its progress.
 ## Pure logic: no nodes, testable headless (tests pass their own root folder).
 ##
 ## Rules for the save format:
@@ -13,6 +15,7 @@ const FORMAT := 1
 const MAX_NAME_LENGTH := 24
 const CHARACTERS := "characters"
 const WORLDS := "worlds"
+const PROGRESS := "progress"
 
 var root: String
 
@@ -52,6 +55,7 @@ func save_character(data: Dictionary) -> bool:
 
 
 func delete_character(id: String) -> bool:
+	_delete_progress(func(file: String) -> bool: return file.ends_with("_%s.json" % id))
 	return _delete(CHARACTERS, id)
 
 
@@ -87,7 +91,48 @@ func save_world(data: Dictionary) -> bool:
 
 
 func delete_world(id: String) -> bool:
+	_delete_progress(func(file: String) -> bool: return file.begins_with("%s_" % id))
 	return _delete(WORLDS, id)
+
+
+# --- progress of a character in a world ---
+
+## The map a character discovered in a world (empty when none yet).
+func load_exploration(world_id: String, character_id: String) -> ExplorationMap:
+	var path := _progress_path(world_id, character_id)
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return ExplorationMap.new()
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not data is Dictionary:
+		push_warning("Broken progress file: %s" % path)
+		return ExplorationMap.new()
+	return ExplorationMap.from_dict(data.get("exploration", {}))
+
+
+func save_exploration(world_id: String, character_id: String, map: ExplorationMap) -> bool:
+	var path := _progress_path(world_id, character_id)
+	if path.is_empty():
+		return false
+	DirAccess.make_dir_recursive_absolute(root.path_join(PROGRESS))
+	if not _write_file(path, {"format": FORMAT, "exploration": map.to_dict()}):
+		return false
+	map.dirty = false
+	return true
+
+
+func _progress_path(world_id: String, character_id: String) -> String:
+	if not _valid_id(world_id) or not _valid_id(character_id):
+		return ""
+	return root.path_join(PROGRESS).path_join("%s_%s.json" % [world_id, character_id])
+
+
+func _delete_progress(matches: Callable) -> void:
+	var dir := root.path_join(PROGRESS)
+	if not DirAccess.dir_exists_absolute(dir):
+		return
+	for file in DirAccess.get_files_at(dir):
+		if matches.call(file):
+			DirAccess.remove_absolute(dir.path_join(file))
 
 
 ## World seed as a number (stored as a string, see the header).
@@ -162,13 +207,16 @@ func _read(kind: String, id: String) -> Dictionary:
 	return _migrate(data)
 
 
-## Writes through a temporary file, so a crash mid-write never leaves a half-written save.
 func _write(kind: String, data: Dictionary) -> bool:
 	var id := str(data.get("id", ""))
 	if not _valid_id(id):
 		return false
 	DirAccess.make_dir_recursive_absolute(_dir(kind))
-	var path := _path(kind, id)
+	return _write_file(_path(kind, id), data)
+
+
+## Writes through a temporary file, so a crash mid-write never leaves a half-written save.
+func _write_file(path: String, data: Dictionary) -> bool:
 	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:

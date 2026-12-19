@@ -2,6 +2,14 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## W przygotowaniu – Regiony i biomy (M2)
+
+- **Minimapa** w prawym górnym rogu: północ zawsze u góry, strzałka pokazuje, gdzie patrzy postać.
+  Dotknij jej, żeby otworzyć mapę.
+- **Mapa świata 3D** (klawisz M, przycisk Back na padzie albo dotknięcie minimapy): odkryty teren jako makieta
+  z bloczków. Przesuwanie, przybliżanie, obracanie, przycisk „Pokaż mnie”. Gra stoi, gdy mapa jest otwarta.
+- Na obu mapach widać tylko to, co postać już odkryła. Odkrycia zapisują się osobno dla każdego świata i każdej postaci.
+
 ## 0.2.0 – Teren i postać (M1)
 
 - Prawdziwy świat z ziarna: wzgórza z tarasami, góry ze skałami i śniegiem, plaże, **morza i wyspy**.
