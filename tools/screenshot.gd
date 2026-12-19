@@ -2,7 +2,7 @@ extends SceneTree
 ## Screenshots of every menu screen with sample data (for checking the look without a phone).
 ## Needs a window: tools/screenshot.sh (Linux, also in the cloud) or
 ## godot --path . --resolution 1280x720 -s res://tools/screenshot.gd -- <output folder> [language] [fight]
-## With "fight" only the fighting shots are taken (quicker).
+## With "fight" only the fighting shots are taken, with "loot" only the loot shots (quicker).
 
 const SAVES := "user://screenshot_saves"
 
@@ -29,13 +29,13 @@ func _run() -> void:
 	game.saves.create_world("Wyspy Mgły", "")
 	game.character_id = aria.id
 	game.world_id = vale.id
-	if args.size() > 2 and args[2] == "fight":
+	if args.size() > 2 and (args[2] == "fight" or args[2] == "loot"):
 		change_scene_to_file(game.WORLD)
-		for i in 1200:
-			await process_frame
-			if current_scene and current_scene.get("loading") == false:
-				break
-		await _fight_shots(out, 28)
+		await _wait_loaded()
+		if args[2] == "fight":
+			await _fight_shots(out, 28)
+		else:
+			await _loot_shots(out, 34)
 		quit()
 		return
 
@@ -203,6 +203,9 @@ func _run() -> void:
 	map.close()
 	await _place(player, gen, Vector2i(int(start.x * 2), int(start.z * 2)))
 	await _fight_shots(out, n + 3)
+	current_scene.respawn()
+	await _wait_loaded()
+	await _loot_shots(out, n + 9)
 	quit()
 
 
@@ -278,6 +281,139 @@ func _fight_shots(out: String, n: int) -> void:
 	player.combat.receive_hit(10000.0, here + Vector3(0, 0, -2))
 	await create_timer(world.DEATH_PANEL_DELAY + 0.6).timeout
 	await _save(out + "/%d_death.png" % (n + 5))
+
+
+func _wait_loaded() -> void:
+	for i in 1500:
+		await process_frame
+		if current_scene and current_scene.get("loading") == false:
+			break
+
+
+## Loot: bags on the ground, worn armour and weapons, the three legends' effects, the bag screen.
+func _loot_shots(out: String, n: int) -> void:
+	var world: Node = current_scene
+	var player: Player = world.get_node("%Player")
+	var spawner: EnemySpawner = world.spawner
+	var loot: LootConfig = world.loot_config
+	var combat: CombatConfig = world.combat_config
+	var inv: Inventory = world.inventory
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var roller := LootRoller.new(loot, combat)
+	spawner.active = false
+	spawner.clear_all()
+	var arm: SpringArm3D = player.get_node("%Arm")
+	arm.spring_length = 6.0
+	player.camera_rig.yaw = 0.4
+	player.camera_rig.pitch = -0.35
+	player.visual.rotation.y = 0.0
+	var here := player.global_position
+	var wear := func(base: String, level: int, rarity: String, to_offhand := false) -> Item:
+		var item := Item.new(loot.base(base), loot.rarity(rarity), level)
+		inv.add(item)
+		inv.equip(inv.bag.find(item), 999, to_offhand)
+		return item
+	wear.call("plate", 12, "rare")
+	wear.call("helmet", 12, "uncommon")
+	wear.call("gauntlets", 12, "common")
+	wear.call("greaves", 12, "common")
+	wear.call("shield_iron", 12, "rare", true)
+	# bags of every rarity on the ground
+	var bags: Array[LootBag] = []
+	for i in loot.rarities.size():
+		var item := roller.make(5, rng, loot.rarities[i])
+		var at := here + Vector3(-3.0 + i * 1.6, 0, -4.5 - (i % 2) * 1.2)
+		at.y = world.generator.height_at(floori(at.x * 2), floori(at.z * 2)) * 0.5
+		bags.append(world.drop_bag([item] as Array[Item], at))
+	await create_timer(0.5).timeout
+	await _save(out + "/%d_loot_bags.png" % n)
+	for bag in bags:
+		bag.queue_free()
+	# legends
+	player.camera_rig.yaw = 0.9
+	player.camera_rig.pitch = -0.45
+	arm.spring_length = 8.0
+	var gloop: EnemyType = load("res://data/enemies/gloop.tres")
+	var targets: Array[Enemy] = []
+	for at: Vector3 in [Vector3(0, 0, -2.0), Vector3(2.5, 0, -3.0), Vector3(-2.5, 0, -3.0), Vector3(0.5, 0, -6.0)]:
+		var e := spawner.spawn_enemy(gloop, 1, here + at)
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+		e.vitals.max_health = 100000.0
+		e.vitals.heal_full()
+		targets.append(e)
+	player.combat.forced_legend_chance = 1.0
+	var k := 1
+	for id in ["earthshaker", "stormwhisper", "phantom_whirl"]:
+		var legend := loot.legend(id)
+		var item := Item.new(legend.base, loot.rarity("legendary"), 12)
+		item.legend = legend
+		inv.add(item)
+		inv.equip(inv.bag.find(item), 999)
+		player.visual.rotation.y = 0.0
+		for i in 30:
+			await physics_frame
+		var effects: Array[LegendEffect] = []
+		var on_add := func(node: Node) -> void:
+			if node is LegendEffect:
+				effects.append(node)
+		node_added.connect(on_add)
+		player.input.attack = true
+		for i in 240:
+			await process_frame
+			if not effects.is_empty():
+				break
+		player.input.attack = false
+		node_added.disconnect(on_add)
+		for e in effects:
+			e.freeze_at({"earthshaker": 0.55, "stormwhisper": 0.6}.get(id, 0.3))
+		player.process_mode = Node.PROCESS_MODE_DISABLED
+		await _save(out + "/%d_legend_%s.png" % [n + k, id])
+		player.process_mode = Node.PROCESS_MODE_INHERIT
+		for e in effects:
+			e.queue_free()
+		k += 1
+		await create_timer(1.0).timeout
+	player.combat.forced_legend_chance = -1.0
+	for e in targets:
+		e.queue_free()
+	# a dual-wielder in leather and a hood, seen from the front
+	wear.call("jerkin", 20, "epic")
+	wear.call("hood", 20, "common")
+	wear.call("gloves", 20, "common")
+	wear.call("boots", 20, "common")
+	wear.call("axe", 20, "epic")
+	wear.call("sword", 20, "rare", true)
+	wear.call("amulet", 20, "rare")
+	player.visual.rotation.y = PI
+	player.camera_rig.yaw = 0.3
+	player.camera_rig.pitch = -0.2
+	arm.spring_length = 3.5
+	await create_timer(0.4).timeout
+	await _save(out + "/%d_loot_dual.png" % (n + 4))
+	# the bag screen, full of things
+	for i in 16:
+		inv.add(roller.make(6 + i, rng, loot.rarities[[0, 0, 1, 2, 0, 3, 1, 4][i % 8]]))
+	inv.materials = {"ore_1": 14, "ore_2": 5, "leather_1": 8, "wood_1": 3, "gem_1": 2, "cloth_2": 4, "essence_rare": 2,
+		"essence_uncommon": 6}
+	var screen: InventoryScreen = world.get_node("%InventoryScreen")
+	world.open_inventory()
+	var legendary := -1
+	for i in inv.bag.size():
+		if inv.bag[i] != null and inv.bag[i].legend != null:
+			legendary = i
+	screen.select_bag(legendary)
+	await _save(out + "/%d_bag.png" % (n + 5))
+	var rare := -1
+	for i in inv.bag.size():
+		if inv.bag[i] != null and inv.bag[i].rarity.id == "epic" and not inv.bag[i].base.is_weapon():
+			rare = i
+	if rare >= 0:
+		screen.select_bag(rare)
+		await _save(out + "/%d_bag_compare.png" % (n + 6))
+	screen.show_page(true)
+	await _save(out + "/%d_bag_materials.png" % (n + 7))
+	screen.close()
 
 
 ## Waits until the enemies wind up an attack, then stops them with their warnings this full.

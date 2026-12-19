@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemBase" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/item_base.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "greataxe"
+name_key = "ITEM_GREATAXE"
+slot = 0
+kind = "axe"
+two_handed = true
+weight = 1.2
+damage = 21
+speed = 0.72
+reach = 0.45
+materials = PackedStringArray("ore", "wood")

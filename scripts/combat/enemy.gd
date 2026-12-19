@@ -91,14 +91,14 @@ func title() -> String:
 	return tr("ENEMY_LABEL") % [tr(type.name_key), level]
 
 
-## A sword hit from the player.
-func take_hit(amount: float, heavy: bool, from: Vector3) -> void:
+## A hit from the player (critical hits show bigger numbers).
+func take_hit(amount: float, heavy: bool, from: Vector3, crit := false) -> void:
 	if is_dead():
 		return
 	var taken := vitals.damage(amount)
 	_flash = FLASH_TIME
-	FloatingText.spawn(get_parent(), global_position + Vector3(0, type.size + 1.0, 0), str(int(taken)),
-		Color(1.0, 0.95, 0.6) if heavy else Color.WHITE, 1.15 if heavy else 1.0)
+	FloatingText.spawn(get_parent(), global_position + Vector3(0, type.size + 1.0, 0), str(int(taken)) + ("!" if crit else ""),
+		Color(1.0, 0.75, 0.2) if crit else (Color(1.0, 0.95, 0.6) if heavy else Color.WHITE), 1.4 if crit else (1.15 if heavy else 1.0))
 	var away := global_position - from
 	away.y = 0.0
 	if away.length() > 0.01:
@@ -270,7 +270,7 @@ func _hit_player_within(center: Vector3, reach: float) -> void:
 func _hit_player() -> void:
 	if target.frozen:
 		return
-	var result := target.combat.receive_hit(config.enemy_hit(type, level, target.combat.level), global_position)
+	var result := target.combat.receive_hit(config.enemy_hit(type, level, target.combat.level), global_position, level)
 	if result == "parried":
 		stagger()
 

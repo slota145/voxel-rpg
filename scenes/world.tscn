@@ -18,6 +18,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/touch_block.png" id="16"]
 [ext_resource type="Texture2D" path="res://assets/ui/touch_block_pressed.png" id="17"]
 [ext_resource type="Script" path="res://scripts/ui/player_hud.gd" id="18"]
+[ext_resource type="Script" path="res://scripts/ui/inventory_screen.gd" id="19"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.3, 0.52, 0.9, 1)
@@ -112,6 +113,14 @@ offset_right = 184.0
 offset_bottom = 88.0
 text = "PAUSE_MENU"
 
+[node name="BagButton" type="Button" parent="Hud"]
+unique_name_in_owner = true
+offset_left = 24.0
+offset_top = 100.0
+offset_right = 184.0
+offset_bottom = 164.0
+text = "HUD_BAG"
+
 [node name="PlayerHud" type="Control" parent="Hud"]
 unique_name_in_owner = true
 layout_mode = 3
@@ -159,6 +168,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("8")
+
+[node name="InventoryScreen" type="Control" parent="Hud"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("19")
 
 [node name="Loading" type="Control" parent="Hud"]
 unique_name_in_owner = true

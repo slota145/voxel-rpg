@@ -77,7 +77,7 @@ func _check_translations() -> void:
 	check(complete, "every key translated to every language")
 	var used := {}
 	var key_pattern := RegEx.create_from_string("\"([A-Z][A-Z0-9]*_[A-Z0-9_]+)\"")
-	for path in _files("res://scenes", "tscn") + _files("res://scripts", "gd"):
+	for path in _files("res://scenes", "tscn") + _files("res://scripts", "gd") + _files("res://data", "tres"):
 		for m in key_pattern.search_all(FileAccess.get_file_as_string(path)):
 			used[m.get_string(1)] = path
 	var missing: Array = used.keys().filter(func(k: String) -> bool: return not keys.has(k) and not k in _not_keys())

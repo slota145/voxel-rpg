@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemAffix" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/item_affix.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "stamina_regen"
+name_key = "AFFIX_STAMINA_REGEN"
+stat = &"stamina_regen"
+value = 12
+percent = true
+slots = PackedInt32Array(3, 5, 7)

@@ -29,7 +29,7 @@ func _test_numbers() -> void:
 	check(config.kill_xp(gloop, 8, 5) > config.kill_xp(gloop, 8, 8), "stronger enemies give a bonus")
 	var kills := ceili(config.xp_to_next(1) / float(config.kill_xp(gloop, 1, 1)))
 	check(kills >= 4 and kills <= 15, "level 2 takes a handful of fights (%d gloops)" % kills)
-	var hits := ceili(config.enemy_max_health(gloop, 1) / config.player_hit(1, 1, 1.0))
+	var hits := ceili(config.enemy_max_health(gloop, 1) / config.player_hit(10.0, 1, 1, 1.0))
 	check(hits >= 3 and hits <= 6, "a gloop takes a few sword hits (%d)" % hits)
 	var taken := ceili(config.player_max_health(1) / config.enemy_hit(golem, 1, 1))
 	check(taken >= 3 and taken <= 8, "a boulderkin's slam is dangerous but not deadly (%d hits)" % taken)
@@ -195,7 +195,7 @@ func _test_world() -> void:
 	var full := dummy.vitals.health
 	player.input.attack = true
 	await physics(25)
-	check(dummy.vitals.health == full - config.player_hit(1, 1, 1.0), "a sword hit (%d of %d)" % [full - dummy.vitals.health, full])
+	check(dummy.vitals.health == full - config.player_hit(10.0, 1, 1, 1.0), "a sword hit (%d of %d)" % [full - dummy.vitals.health, full])
 	check(combat.state == PlayerCombat.State.READY, "the swing ends")
 	dummy.vitals.heal_full()
 	await physics(30)
@@ -206,7 +206,7 @@ func _test_world() -> void:
 	check(combat.combo == 3, "pressing three times makes a combo")
 	var combo_damage := 0.0
 	for m in config.combo_multipliers:
-		combo_damage += config.player_hit(1, 1, m)
+		combo_damage += config.player_hit(10.0, 1, 1, m)
 	check(is_equal_approx(full - dummy.vitals.health, combo_damage), "the combo's last hit is stronger (%d)" % (full - dummy.vitals.health))
 	await physics(40)
 	dummy.vitals.heal_full()
@@ -215,7 +215,7 @@ func _test_world() -> void:
 	await physics(3)
 	check(combat.state == PlayerCombat.State.HEAVY and combat.vitals.stamina < stamina, "a heavy attack costs stamina")
 	await physics(60)
-	check(is_equal_approx(full - dummy.vitals.health, config.player_hit(1, 1, config.heavy_multiplier)), "and hits hard (%d)" % (full - dummy.vitals.health))
+	check(is_equal_approx(full - dummy.vitals.health, config.player_hit(10.0, 1, 1, config.heavy_multiplier)), "and hits hard (%d)" % (full - dummy.vitals.health))
 	dummy.vitals.max_health = config.enemy_max_health(gloop, 1)
 	dummy.vitals.heal_full()
 	var xp_before: int = world.level.xp

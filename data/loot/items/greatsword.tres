@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemBase" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/item_base.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "greatsword"
+name_key = "ITEM_GREATSWORD"
+slot = 0
+kind = "sword"
+two_handed = true
+weight = 1.2
+damage = 19
+speed = 0.78
+reach = 0.5
+materials = PackedStringArray("ore", "leather")
