@@ -1,0 +1,92 @@
+extends Node
+## Game-wide state (autoload "Game"): saves, settings, the chosen character and world, screen changes.
+
+const MAIN_MENU := "res://scenes/main_menu.tscn"
+const CHARACTERS := "res://scenes/character_select.tscn"
+const WORLDS := "res://scenes/world_select.tscn"
+const OPTIONS := "res://scenes/options.tscn"
+const INFO := "res://scenes/info_screen.tscn"
+const WORLD := "res://scenes/world.tscn"
+
+## Documents shown in the "What's new" and "Roadmap" windows (packed into exports, see export_presets.cfg).
+const CHANGELOG_PATH := "res://docs/CHANGELOG.md"
+const ROADMAP_PATH := "res://docs/ROADMAP.md"
+
+## Languages in Options (code: name in that language, deliberately not translated).
+const LANGUAGES := {"pl": "Polski", "en": "English"}
+
+var saves := SaveStore.new()
+var settings_path := "user://settings.cfg"
+var settings := ConfigFile.new()
+## Chosen character and world ids ("" = none).
+var character_id := ""
+var world_id := ""
+## Which document the info screen shows: "changelog" or "roadmap".
+var info_doc := "changelog"
+
+
+func _ready() -> void:
+	load_settings()
+
+
+func version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
+
+
+## "0.1.0 (build 42)" in the current language.
+func version_label() -> String:
+	if Updater.build > 0:
+		return tr("VERSION_BUILD") % [version(), Updater.build]
+	return tr("VERSION") % version()
+
+
+func change_scene(path: String) -> void:
+	get_tree().change_scene_to_file.call_deferred(path)
+
+
+# --- settings ---
+
+func load_settings() -> void:
+	settings = ConfigFile.new()
+	settings.load(settings_path)  # a missing file just means defaults
+	set_language(str(settings.get_value("game", "language", default_language())))
+
+
+func save_settings() -> void:
+	settings.save(settings_path)
+
+
+func language() -> String:
+	return TranslationServer.get_locale().substr(0, 2)
+
+
+func set_language(code: String) -> void:
+	if not LANGUAGES.has(code):
+		code = default_language()
+	TranslationServer.set_locale(code)
+	settings.set_value("game", "language", code)
+
+
+## The system language if the game has it, otherwise English.
+static func default_language() -> String:
+	var system := OS.get_locale_language()
+	return system if LANGUAGES.has(system) else "en"
+
+
+# --- chosen character and world ---
+
+func character() -> Dictionary:
+	return saves.load_character(character_id) if not character_id.is_empty() else {}
+
+
+func world() -> Dictionary:
+	return saves.load_world(world_id) if not world_id.is_empty() else {}
+
+
+## Enters the chosen world with the chosen character.
+func enter_world() -> void:
+	if character().is_empty() or world().is_empty():
+		return
+	saves.touch(SaveStore.CHARACTERS, character_id)
+	saves.touch(SaveStore.WORLDS, world_id)
+	change_scene(WORLD)

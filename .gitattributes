@@ -5,3 +5,6 @@
 *.vox binary
 *.wav binary
 *.ogg binary
+*.keystore binary
+*.pck binary
+*.apk binary

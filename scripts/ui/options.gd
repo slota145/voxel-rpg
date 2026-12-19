@@ -1,0 +1,60 @@
+extends Screen
+## Options: language and updates. Graphics quality arrives with the terrain (M1).
+
+@onready var _language: OptionButton = %Language
+@onready var _update_note: Label = %UpdateNote
+@onready var _check: Button = %CheckUpdates
+@onready var _version: Label = %Version
+@onready var _back: Button = %Back
+
+
+func _ready() -> void:
+	var codes: Array = Game.LANGUAGES.keys()
+	for i in codes.size():
+		_language.add_item(Game.LANGUAGES[codes[i]], i)
+		_language.set_item_metadata(i, codes[i])
+		if codes[i] == Game.language():
+			_language.select(i)
+	_language.item_selected.connect(_on_language_selected)
+	_check.pressed.connect(Updater.check)
+	_check.visible = Updater.enabled
+	_back.pressed.connect(go_back)
+	Updater.state_changed.connect(_on_update_state)
+	_refresh_texts()
+	_back.grab_focus.call_deferred()
+
+
+func go_back() -> void:
+	Game.save_settings()
+	Game.change_scene(Game.MAIN_MENU)
+
+
+func _on_language_selected(index: int) -> void:
+	Game.set_language(str(_language.get_item_metadata(index)))
+	Game.save_settings()
+	_refresh_texts()
+
+
+## Texts built from parts are not re-translated by Godot on a language change, so they are refreshed here.
+func _refresh_texts() -> void:
+	_version.text = Game.version_label()
+	if Updater.commit:
+		_version.text += " · " + Updater.commit
+	_on_update_state(Updater.state)
+
+
+func _on_update_state(state: String) -> void:
+	if not Updater.enabled:
+		_update_note.text = tr("UPDATE_ONLY_EXPORTED")
+		return
+	match state:
+		"checking":
+			_update_note.text = tr("UPDATE_CHECKING")
+		"up_to_date":
+			_update_note.text = tr("UPDATE_UP_TO_DATE")
+		"available", "downloading", "ready", "need_full":
+			_update_note.text = tr("UPDATE_SEE_MENU")
+		"error":
+			_update_note.text = tr("UPDATE_ERROR")
+		_:
+			_update_note.text = ""
