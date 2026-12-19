@@ -132,7 +132,8 @@ func _test_world() -> void:
 	var player: Player = world.get_node("%Player")
 	player.global_position += Vector3(80, 0, 0)
 	player.global_position.y = player.ground_height(player.global_position) + 0.5
-	await wait_frames(30)
+	await create_timer(world.REVEAL_INTERVAL * 2.0).timeout  # headless frames are fast: wait by the clock
+	await wait_frames(2)
 	check(world.exploration.discovered_count() > before, "walking discovers more")
 
 	var key := InputEventAction.new()
