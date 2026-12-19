@@ -3,7 +3,7 @@ extends SceneTree
 ## Needs a window: tools/screenshot.sh (Linux, also in the cloud) or
 ## godot --path . --resolution 1280x720 -s res://tools/screenshot.gd -- <output folder> [language] [fight]
 ## With "fight" only the fighting shots are taken, with "loot" only the loot shots, with "gather" only gathering,
-## hares and goblins (quicker).
+## hares and goblins, with "dev" only the developer menu (quicker).
 
 const SAVES := "user://screenshot_saves"
 
@@ -30,13 +30,17 @@ func _run() -> void:
 	game.saves.create_world("Wyspy Mgły", "")
 	game.character_id = aria.id
 	game.world_id = vale.id
-	if args.size() > 2 and (args[2] == "fight" or args[2] == "loot" or args[2] == "gather"):
+	game.set_dev_mode(false)
+	if args.size() > 2 and args[2] in ["fight", "loot", "gather", "dev"]:
+		game.set_dev_mode(args[2] == "dev")
 		change_scene_to_file(game.WORLD)
 		await _wait_loaded()
 		if args[2] == "fight":
 			await _fight_shots(out, 28)
 		elif args[2] == "gather":
 			await _gather_shots(out, 42)
+		elif args[2] == "dev":
+			await _dev_shots(out, 48)
 		else:
 			await _loot_shots(out, 34)
 		quit()
@@ -111,7 +115,7 @@ func _run() -> void:
 	# the other biomes: go to the nearest forest and mountain region
 	var n := 18
 	for biome in ["forest", "mountains"]:
-		var spot := _find_biome(gen, biome)
+		var spot := gen.find_biome(biome)
 		if spot == Vector2i.MAX:
 			print("no ", biome, " found")
 			continue
@@ -210,6 +214,7 @@ func _run() -> void:
 	await _wait_loaded()
 	await _loot_shots(out, n + 9)
 	await _gather_shots(out, n + 17)
+	await _dev_shots(out, n + 23)
 	quit()
 
 
@@ -369,6 +374,36 @@ func _gather_shots(out: String, n: int) -> void:
 	arm.spring_length = 16.0
 	await create_timer(0.6).timeout
 	await _save(out + "/%d_gather_land.png" % (n + 5))
+
+
+## Developer mode: the pause menu with the Developer button and every tab of the developer menu.
+func _dev_shots(out: String, n: int) -> void:
+	var game: Node = root.get_node("Game")
+	game.set_dev_mode(true)
+	var world: Node = current_scene
+	world.get_node("%Developer").show()
+	world.set_paused(true)
+	await create_timer(0.3).timeout
+	await _save(out + "/%d_dev_pause.png" % n)
+	world.open_dev_menu()
+	var menu: Node = world.get_node("%DevMenu")
+	menu.set_item_choice("greatsword", "epic", "", 14)
+	menu.create_item()
+	await _save(out + "/%d_dev_items.png" % (n + 1))
+	menu.show_tab(1)
+	await _save(out + "/%d_dev_character.png" % (n + 2))
+	menu.show_tab(2)
+	menu.set_enemy_choice("goblin", 5, 3)
+	await _save(out + "/%d_dev_enemies.png" % (n + 3))
+	menu.show_tab(3)
+	menu.select_material("ore_1")
+	menu.add_material(10)
+	await _save(out + "/%d_dev_materials.png" % (n + 4))
+	menu.show_tab(4)
+	await _save(out + "/%d_dev_world.png" % (n + 5))
+	menu.close()
+	world.set_paused(false)
+	game.set_dev_mode(false)
 
 
 func _wait_loaded() -> void:
@@ -537,30 +572,6 @@ func _place(player: Player, gen: TerrainGenerator, column: Vector2i) -> void:
 
 
 ## The highest land column (below snow) near the centre of the nearest region of a biome.
-func _find_biome(gen: TerrainGenerator, biome: String) -> Vector2i:
-	var best_id := Vector2i.MAX
-	for z in range(-4, 5):
-		for x in range(-4, 5):
-			var id := Vector2i(x, z)
-			var c := gen.regions.center_of(id)
-			if gen.regions.biome_of(id).id == biome and gen.continent_at(int(c.x), int(c.y)) > 0.3:
-				if best_id == Vector2i.MAX or c.length() < gen.regions.center_of(best_id).length():
-					best_id = id
-	if best_id == Vector2i.MAX:
-		return best_id
-	var center := Vector2i(gen.regions.center_of(best_id))
-	var best := center
-	var best_h := -1000
-	for z in range(-600, 601, 40):
-		for x in range(-600, 601, 40):
-			var p := center + Vector2i(x, z)
-			var h := gen.height_at(p.x, p.y)
-			if h > best_h and h < gen.config.sea_level + gen.config.snow_height - 8:
-				best_h = h
-				best = p
-	return best
-
-
 func _shot(scene: String, path: String, frames := 6) -> void:
 	change_scene_to_file(scene)
 	for i in frames:

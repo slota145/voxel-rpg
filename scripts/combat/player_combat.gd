@@ -48,6 +48,9 @@ var rng := RandomNumberGenerator.new()
 ## Tests: a fixed chance of legend effects and critical hits (negative: the real ones).
 var forced_legend_chance := -1.0
 var forced_crit_chance := -1.0
+## Developer mode: takes no damage; stamina never runs out.
+var invulnerable := false
+var endless_stamina := false
 ## Pose while gathering (gather_ore, gather_wood, gather_herb; "" = none), set by the world.
 var gather_action := ""
 
@@ -128,6 +131,8 @@ func _unhandled_input(event: InputEvent) -> void:
 ## One physics frame; move_dir: where the player steers (world, flat, length 0..1).
 func step(delta: float, move_dir: Vector3) -> void:
 	vitals.tick(delta, state != State.BLOCK)
+	if endless_stamina:
+		vitals.stamina = vitals.max_stamina
 	stamina_short += delta
 	_t += delta
 	var input := _player.input
@@ -271,6 +276,8 @@ func receive_hit(amount: float, from: Vector3, enemy_level := 1) -> String:
 			result = "parried" if _t <= PARRY_WINDOW else "blocked"
 	var taken := 0.0
 	amount = roundf(amount * (1.0 - stats.reduction(config, enemy_level)))
+	if invulnerable:
+		amount = 0.0
 	match result:
 		"hit":
 			taken = vitals.damage(amount)
