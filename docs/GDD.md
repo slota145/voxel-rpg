@@ -135,6 +135,10 @@ i rozwój postaci.
 | 50–60 | żarowiec | smocza skóra | drewno żarowe | tkanina cienia | zioła lawowe |
 
 - Do tego: **kamienie szlachetne** (z rud), **części potworów** (kły, rdzenie) na ulepszenia i legendy.
+- **Zbieranie** (ustalone): złoża w świecie (skała z rudą, młode drzewko do ścięcia, roślinka); przytrzymanie
+  przycisku „Zbierz”, zebrane złoże odrasta po czasie (10 minut). Skóra – z **zajęcy** (uciekają, padają od 1–2
+  ciosów), tkanina (len) – z **goblinów** (mieszane obozy: dźgacze i miotacze oszczepów).
+- Pierwsze zioło (propozycja): **słoneczny dzwonek** – zioła łąkowe z poziomów 1–10.
 
 ## 10. Udawani gracze (symulowany świat MMO)
 

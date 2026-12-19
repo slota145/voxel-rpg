@@ -1,0 +1,68 @@
+class_name Projectile
+extends Node3D
+## A thrown spear (EnemyType.Attack.THROW): flies along the warned line and hurts the player once if it
+## passes close enough. Blocking or a parry stops it like a blow; a roll or a step aside avoids it.
+
+var direction := Vector3.FORWARD
+var length := 10.0
+var speed := 18.0
+var radius := 0.6
+var damage := 10.0
+var level := 1
+var target: Player
+
+var _from := Vector3.ZERO
+var _done := false
+
+
+static func spawn(parent: Node, at: Vector3, dir: Vector3, flight: float, fly_speed: float, hit_radius: float,
+		amount: float, enemy_level: int, player: Player) -> Projectile:
+	var p := Projectile.new()
+	p.direction = Vector3(dir.x, 0, dir.z).normalized()
+	p.length = flight
+	p.speed = fly_speed
+	p.radius = hit_radius
+	p.damage = amount
+	p.level = enemy_level
+	p.target = player
+	p.name = "Spear"
+	parent.add_child(p)
+	p.global_position = at
+	p._from = at
+	p.rotation.y = atan2(-p.direction.x, -p.direction.z)
+	p._build()
+	return p
+
+
+func _build() -> void:
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.5, 0.35, 0.2)
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.75, 0.77, 0.8)
+	_box(Vector3(0.06, 0.06, 1.4), Vector3.ZERO, wood)
+	_box(Vector3(0.1, 0.06, 0.22), Vector3(0, 0, -0.78), metal)
+
+
+func _box(size: Vector3, at: Vector3, material: Material) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = material
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.position = at
+	m.layers = Enemy.CHARACTER_LAYER
+	add_child(m)
+
+
+func _physics_process(delta: float) -> void:
+	global_position += direction * speed * delta
+	if not _done and is_instance_valid(target) and not target.frozen and not target.combat.is_dead():
+		var to := target.global_position - global_position
+		var flat := Vector2(to.x, to.z).length()
+		if flat <= radius + 0.35 and to.y > -2.0 and to.y < 1.0:
+			_done = true
+			target.combat.receive_hit(damage, global_position - direction, level)
+			queue_free()
+			return
+	if global_position.distance_to(_from) >= length:
+		queue_free()

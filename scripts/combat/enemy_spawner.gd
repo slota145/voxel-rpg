@@ -28,11 +28,12 @@ var _clock := 0.0
 var _timer := 0.0
 
 
-func setup(gen: TerrainGenerator, combat_config: CombatConfig, player: Player, start: Vector2i) -> void:
+## animals: brings groups of animals to life instead of enemy camps.
+func setup(gen: TerrainGenerator, combat_config: CombatConfig, player: Player, start: Vector2i, animals := false) -> void:
 	generator = gen
 	config = combat_config
 	target = player
-	camps = EnemyCamps.new(gen, combat_config, start)
+	camps = EnemyCamps.new(gen, combat_config, start, animals)
 
 
 func _process(delta: float) -> void:
@@ -73,12 +74,15 @@ func _spawn_camp(camp: EnemyCamps.Camp) -> void:
 	var list: Array[Enemy] = []
 	_camps[camp.cell] = list
 	var turn := float(generator.regions.hash_of(camp.cell.x, camp.cell.y, 77) % 628) / 100.0
+	var kinds: Array[EnemyType] = [camp.type]
+	for other in camp.type.camp_mix:
+		kinds.append(other as EnemyType)
 	for i in camp.count:
 		var at := center
 		if camp.count > 1:
 			var a := turn + TAU * i / camp.count
 			at += Vector3(cos(a), 0, sin(a)) * CAMP_SPREAD
-		list.append(spawn_enemy(camp.type, camp.level, at, camp.cell))
+		list.append(spawn_enemy(kinds[i % kinds.size()], camp.level, at, camp.cell))
 
 
 ## Puts one enemy on the ground at a place (also used by tests).

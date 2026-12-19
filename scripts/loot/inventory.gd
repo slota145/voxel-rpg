@@ -111,6 +111,13 @@ func salvage_yield(item: Item) -> Dictionary:
 	return result
 
 
+## Adds materials (from gathering or animals): material id -> count.
+func add_materials(gained: Dictionary) -> void:
+	for id: String in gained:
+		materials[id] = int(materials.get(id, 0)) + int(gained[id])
+	changed.emit()
+
+
 ## Salvages the item in a bag place into materials; returns what it gave ({} when the place is empty).
 func salvage(index: int) -> Dictionary:
 	var item: Item = bag[index]

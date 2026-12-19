@@ -6,14 +6,17 @@ extends Node3D
 const BEAM_FROM := 2  # rarity index (rare) from which a beam of light shows
 
 var items: Array[Item] = []
+## Materials in the bag: material id -> count (they take no bag places).
+var materials: Dictionary = {}
 var _time := 0.0
 var _sack := Node3D.new()
 var _glow := StandardMaterial3D.new()
 
 
-static func create(bag_items: Array[Item], config: LootConfig) -> LootBag:
+static func create(bag_items: Array[Item], config: LootConfig, bag_materials := {}) -> LootBag:
 	var bag := LootBag.new()
 	bag.items = bag_items
+	bag.materials = bag_materials
 	bag.name = "LootBag"
 	bag._build(config)
 	return bag
@@ -29,7 +32,7 @@ func best_rank(config: LootConfig) -> int:
 
 func _build(config: LootConfig) -> void:
 	var rank := best_rank(config)
-	var color := config.rarities[rank].color
+	var color := config.rarities[rank].color if not items.is_empty() else Color(0.95, 0.9, 0.75)
 	var cloth := StandardMaterial3D.new()
 	cloth.albedo_color = Color(0.62, 0.46, 0.28)
 	cloth.roughness = 0.95

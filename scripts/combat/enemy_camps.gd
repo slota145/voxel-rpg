@@ -3,6 +3,7 @@ extends RefCounted
 ## Where enemies live (GDD 7): camps of 1-3 enemies spread over the land, chosen from the world seed.
 ## The kind comes from the region's biome (Biome.enemies), the level from the land (WorldRegions.level_at).
 ## No camps in the sea, near shrines, villages or the start. Pure logic, cached per cell.
+## With animals: groups of animals (Biome.animals) instead, anywhere on land (their own cells and chance).
 
 const SALT := 401
 
@@ -19,14 +20,18 @@ class Camp:
 
 var generator: TerrainGenerator
 var config: CombatConfig
+var animals := false
 var _start := Vector2i.ZERO
+var _salt := SALT
 var _cache: Dictionary = {}  # cell -> Camp or null
 
 
-func _init(gen: TerrainGenerator, combat_config: CombatConfig, start: Vector2i) -> void:
+func _init(gen: TerrainGenerator, combat_config: CombatConfig, start: Vector2i, animal_groups := false) -> void:
 	generator = gen
 	config = combat_config
 	_start = start
+	animals = animal_groups
+	_salt = SALT + (1000 if animals else 0)
 
 
 ## Camps whose centre is within a distance (columns) of a column.
@@ -54,32 +59,33 @@ func camp_in(cell: Vector2i) -> Camp:
 
 func _make(cell: Vector2i) -> Camp:
 	var regions := generator.regions
-	if float(regions.hash_of(cell.x, cell.y, SALT) % 10000) / 10000.0 >= config.camp_chance:
+	var chance := config.animal_chance if animals else config.camp_chance
+	if float(regions.hash_of(cell.x, cell.y, _salt) % 10000) / 10000.0 >= chance:
 		return null
 	var size := config.camp_cell
 	var margin := 6
 	var column := cell * size + Vector2i(
-		margin + regions.hash_of(cell.x, cell.y, SALT + 1) % (size - 2 * margin),
-		margin + regions.hash_of(cell.x, cell.y, SALT + 2) % (size - 2 * margin))
+		margin + regions.hash_of(cell.x, cell.y, _salt + 1) % (size - 2 * margin),
+		margin + regions.hash_of(cell.x, cell.y, _salt + 2) % (size - 2 * margin))
 	if generator.height_at(column.x, column.y) <= generator.config.sea_level + 1:
 		return null
-	if Vector2(column - _start).length() < config.safe_from_start:
+	if not animals and Vector2(column - _start).length() < config.safe_from_start:
 		return null
-	if not _away_from_places(column):
+	if not animals and not _away_from_places(column):
 		return null
 	var region := regions.region_at(column.x, column.y)
-	var enemies := regions.biome_of(region).enemies
+	var enemies := regions.biome_of(region).animals if animals else regions.biome_of(region).enemies
 	if enemies.is_empty():
 		return null
 	var camp := Camp.new()
 	camp.cell = cell
 	camp.column = column
-	camp.type = enemies[regions.hash_of(cell.x, cell.y, SALT + 3) % enemies.size()]
+	camp.type = enemies[regions.hash_of(cell.x, cell.y, _salt + 3) % enemies.size()]
 	var r := regions.region(region)
-	var spread := regions.hash_of(cell.x, cell.y, SALT + 4) % (2 * config.level_spread + 1) - config.level_spread
+	var spread := regions.hash_of(cell.x, cell.y, _salt + 4) % (2 * config.level_spread + 1) - config.level_spread
 	camp.level = clampi(regions.level_at(column.x, column.y) + spread, r.level_min, r.level_max)
 	var group := camp.type.group
-	camp.count = group.x + regions.hash_of(cell.x, cell.y, SALT + 5) % (group.y - group.x + 1)
+	camp.count = group.x + regions.hash_of(cell.x, cell.y, _salt + 5) % (group.y - group.x + 1)
 	return camp
 
 

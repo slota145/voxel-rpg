@@ -10,6 +10,8 @@ extends Node3D
 ## back at the last shrine.
 ## Loot (GDD 8): defeated enemies may leave a glowing bag (LootBag); walking up to it puts the items into the
 ## character's bag (Inventory, saved with the character). I / Tab / the Bag button open the InventoryScreen.
+## Gathering (GDD 9): rocks with ore, young trees and plants stand around (GatherSpawner); holding the Gather
+## button (E) next to one gives materials. Animals (hares) run around and leave materials when caught.
 
 const WATER_COLOR := Color(0.18, 0.45, 0.78, 0.78)
 ## Sky colour at the horizon: distant terrain fades into it.
@@ -28,6 +30,9 @@ const DEATH_PANEL_DELAY := 1.4
 ## Walking this close (metres) to a loot bag picks it up; bags farther than LOOT_FORGET are removed.
 const LOOT_PICKUP_DISTANCE := 1.6
 const LOOT_FORGET := 160.0
+const MATERIAL_TEXT := Color(0.75, 0.95, 0.6)
+## Gathering spots this close (m) can be gathered.
+const GATHER_REACH := 1.9
 
 var generator: TerrainGenerator
 var loading := true
@@ -40,12 +45,18 @@ var combat_config: CombatConfig = load("res://data/combat/default.tres")
 ## The character's level and experience (saved in its file).
 var level: CharacterLevel
 var spawner := EnemySpawner.new()
+## Animals (hares): run away, leave materials when caught.
+var animals := EnemySpawner.new()
 var loot_config: LootConfig = load("res://data/loot/default.tres")
 ## What the character carries and wears (saved in its file).
 var inventory: Inventory
 var loot_roller: LootRoller
 var loot_rng := RandomNumberGenerator.new()
 var _loot_root := Node3D.new()
+var gathering := GatherSpawner.new()
+## The spot being gathered and how long the button was held (s).
+var _gather_node: GatherNode
+var _gather_t := 0.0
 var _bag_full_shown := 0.0
 ## The player has fallen and waits to come back.
 var dead := false
@@ -83,6 +94,7 @@ var _spawn_position := Vector3.ZERO
 @onready var _respawn: Button = %Respawn
 @onready var _bag_button: Button = %BagButton
 @onready var _inventory_screen: InventoryScreen = %InventoryScreen
+@onready var _gather_prompt: GatherPrompt = %GatherPrompt
 
 
 func _ready() -> void:
@@ -117,6 +129,12 @@ func _ready() -> void:
 	spawner.setup(generator, combat_config, _player, spawn)
 	spawner.active = false  # until the land is ready
 	spawner.enemy_killed.connect(_on_enemy_killed)
+	animals.name = "Animals"
+	animals.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(animals)
+	animals.setup(generator, combat_config, _player, spawn, true)
+	animals.active = false
+	animals.enemy_killed.connect(_on_enemy_killed)
 	_terrain.generator = generator
 	_terrain.target = _player
 	_water.position.y = _player.water_height()
@@ -126,6 +144,11 @@ func _ready() -> void:
 	_shrines_root.name = "Shrines"
 	_shrines_root.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_shrines_root)
+	gathering.name = "Gathering"
+	gathering.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(gathering)
+	gathering.setup(generator, loot_config, progress, _player)
+	_gather_prompt.use_touch(Game.touch_controls())
 	_minimap.generator = generator
 	_minimap.exploration = exploration
 	_minimap.target = _player
@@ -140,7 +163,7 @@ func _ready() -> void:
 
 	_touch.visible = Game.touch_controls()
 	_touch.input = _player.input
-	_touch.blockers = [_menu_button, _bag_button, _minimap]
+	_touch.blockers = [_menu_button, _bag_button, _minimap, _gather_prompt]
 	_controls_hint.text = "CONTROLS_TOUCH" if Game.touch_controls() else "CONTROLS_PC"
 	_menu_button.pressed.connect(set_paused.bind(true))
 	_bag_button.pressed.connect(open_inventory)
@@ -185,6 +208,7 @@ func _process(delta: float) -> void:
 			loading = false
 			_player.frozen = false
 			spawner.active = true
+			animals.active = true
 			_loading_panel.hide()
 			reveal_around_player()
 			update_shrines()
@@ -193,6 +217,7 @@ func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
 	update_loot()
+	update_gathering(delta)
 	_bag_full_shown = maxf(0.0, _bag_full_shown - delta)
 	_reveal_timer += delta
 	if _reveal_timer >= REVEAL_INTERVAL:
@@ -274,6 +299,8 @@ func _place_player(spot: Vector2i, loading_text: String) -> void:
 	var bs := generator.config.block_size
 	spawner.active = false
 	spawner.clear_all()
+	animals.active = false
+	animals.clear_all()
 	_player.velocity = Vector3.ZERO
 	_player.global_position = Vector3((spot.x + 0.5) * bs, generator.height_at(spot.x, spot.y) * bs + 0.05, (spot.y + 0.5) * bs)
 	_player.visual.rotation.y = 0.0  # facing north, towards the shrine
@@ -415,6 +442,8 @@ func _update_hud() -> void:
 	_pause_panel.visible = paused
 	_death_panel.visible = _death_shown and not paused and not map
 	_menu_button.visible = not paused and not map
+	if paused or map:
+		_gather_prompt.hide()
 	_bag_button.visible = not paused and not map
 	_minimap.visible = not paused and not map
 	_hud.visible = not paused and not map
@@ -428,6 +457,46 @@ func _update_mouse() -> void:
 	var capture := not paused and not loading and not dead and not _map.is_open() and not _inventory_screen.is_open() \
 		and not Game.touch_controls()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
+
+
+# --- gathering ---
+
+## Gathers while the button (or E) is held next to a spot, standing still and not fighting.
+func update_gathering(delta: float) -> void:
+	var near: GatherNode = null
+	if not dead and not loading:
+		near = gathering.nearest(_player.global_position, GATHER_REACH)
+	_gather_prompt.show_for(near)
+	var holding := _gather_prompt.holding or Input.is_action_pressed("interact")
+	var still := Vector2(_player.velocity.x, _player.velocity.z).length() < 0.6
+	var free := _player.combat.state == PlayerCombat.State.READY
+	if near == null or not holding or not still or not free:
+		_stop_gathering()
+		return
+	if near != _gather_node:
+		_gather_node = near
+		_gather_t = 0.0
+	var kind := near.spot.type.kind
+	_player.combat.gather_action = "gather_" + kind
+	_player.visual.set_tool(kind)
+	var to := near.global_position - _player.global_position
+	_player.visual.rotation.y = lerp_angle(_player.visual.rotation.y, atan2(-to.x, -to.z), 1.0 - exp(-12.0 * delta))
+	_gather_t += delta
+	_gather_prompt.progress = _gather_t / near.spot.type.gather_time
+	if _gather_t >= near.spot.type.gather_time:
+		var gained := gathering.gather(near, loot_rng)
+		inventory.add_materials(gained)
+		show_materials(gained)
+		_stop_gathering()
+
+
+func _stop_gathering() -> void:
+	_gather_node = null
+	_gather_t = 0.0
+	_gather_prompt.progress = 0.0
+	if _player.combat.gather_action != "":
+		_player.combat.gather_action = ""
+		_player.visual.set_tool("")
 
 
 # --- loot ---
@@ -448,12 +517,13 @@ func _on_inventory_changed() -> void:
 ## A defeated enemy may leave a bag with items at its feet.
 func _drop_loot(enemy: Enemy) -> void:
 	var items := loot_roller.drop(enemy.type, enemy.level, loot_rng)
-	if not items.is_empty():
-		drop_bag(items, enemy.global_position)
+	var mats := loot_roller.drop_materials(enemy.type, enemy.level, loot_rng)
+	if not items.is_empty() or not mats.is_empty():
+		drop_bag(items, enemy.global_position, mats)
 
 
-func drop_bag(items: Array[Item], at: Vector3) -> LootBag:
-	var bag := LootBag.create(items, loot_config)
+func drop_bag(items: Array[Item], at: Vector3, mats := {}) -> LootBag:
+	var bag := LootBag.create(items, loot_config, mats)
 	_loot_root.add_child(bag)
 	bag.global_position = at
 	return bag
@@ -482,6 +552,10 @@ func update_loot() -> void:
 
 func _pick_up(bag: LootBag) -> void:
 	var height := 2.2
+	if not bag.materials.is_empty():
+		height = show_materials(bag.materials, height)
+		inventory.add_materials(bag.materials)
+		bag.materials = {}
 	var left: Array[Item] = []
 	for item in bag.items:
 		if inventory.add(item):
@@ -491,12 +565,22 @@ func _pick_up(bag: LootBag) -> void:
 			left.append(item)
 	if left.is_empty():
 		bag.queue_free()
+		_character_dirty = true
 		save_progress()
 		return
 	bag.items = left
 	if _bag_full_shown <= 0.0:
 		_bag_full_shown = 3.0
 		FloatingText.spawn(self, _player.global_position + Vector3(0, height, 0), tr("LOOT_BAG_FULL"), Color(1.0, 0.45, 0.35), 0.8)
+
+
+## Shows "+2 Copper"-like lines over the player; returns the height for the next line.
+func show_materials(mats: Dictionary, height := 2.2) -> float:
+	for id: String in mats:
+		FloatingText.spawn(self, _player.global_position + Vector3(0, height, 0),
+			tr("GATHER_GAINED") % [int(mats[id]), tr(LootConfig.material_key(id))], MATERIAL_TEXT, 0.8)
+		height += 0.35
+	return height
 
 
 func quit_to_menu() -> void:

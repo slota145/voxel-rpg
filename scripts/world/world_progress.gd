@@ -9,6 +9,8 @@ var shrines: Dictionary = {}
 ## The shrine the character comes back to after falling in a fight: the last one discovered, visited
 ## or travelled to ("" = none yet: back to the start).
 var last_shrine := ""
+## Gathered spots (GatherSpots.Spot.id) -> when they grow back (Unix time, seconds).
+var gathered: Dictionary = {}
 var _dirty := false
 
 
@@ -35,6 +37,17 @@ func set_last_shrine(id: String) -> bool:
 	return true
 
 
+## True when a spot was gathered and has not grown back yet.
+func is_gathered(id: String, now: float) -> bool:
+	return gathered.has(id) and float(gathered[id]) > now
+
+
+## Marks a spot as gathered until a time (Unix seconds).
+func set_gathered(id: String, until: float) -> void:
+	gathered[id] = until
+	_dirty = true
+
+
 ## True when something changed since the last save.
 func is_dirty() -> bool:
 	return _dirty or exploration.dirty
@@ -48,7 +61,13 @@ func mark_saved() -> void:
 func to_dict() -> Dictionary:
 	var ids := shrines.keys()
 	ids.sort()
-	return {"exploration": exploration.to_dict(), "shrines": ids, "last_shrine": last_shrine}
+	var now := Time.get_unix_time_from_system()
+	var still := {}
+	for id: String in gathered:
+		if float(gathered[id]) > now:
+			still[id] = gathered[id]  # spots that grew back are forgotten
+	gathered = still
+	return {"exploration": exploration.to_dict(), "shrines": ids, "last_shrine": last_shrine, "gathered": still.duplicate()}
 
 
 static func from_dict(data: Dictionary) -> WorldProgress:
@@ -61,4 +80,8 @@ static func from_dict(data: Dictionary) -> WorldProgress:
 		for id: Variant in ids:
 			p.shrines[str(id)] = true
 	p.last_shrine = str(data.get("last_shrine", ""))
+	var spots: Variant = data.get("gathered", {})
+	if spots is Dictionary:
+		for id: Variant in spots:
+			p.gathered[str(id)] = float(spots[id])
 	return p

@@ -27,6 +27,10 @@ var _worn: Array[Node3D] = []
 ## The main weapon needs both hands; the other hand holds a shield.
 var two_handed := false
 var shield := false
+## A tool in the hand instead of the weapons while gathering: "ore" (pickaxe), "wood" (hatchet), "" = none.
+var tool := ""
+var _weapon_models: Array[Node3D] = []
+var _tool_model: Node3D
 
 @onready var _body: Node3D = %Body
 @onready var _head: Node3D = %Head
@@ -47,6 +51,7 @@ func set_equipment(inventory: Inventory) -> void:
 	for node: Node in _worn:
 		node.queue_free()
 	_worn.clear()
+	_weapon_models.clear()
 	two_handed = false
 	shield = false
 	var config := inventory.config if inventory else null
@@ -56,12 +61,14 @@ func set_equipment(inventory: Inventory) -> void:
 	if weapon:
 		weapon.position = Vector3(0, 0.02, 0)
 		_wear(_hand_r, weapon)
+		_weapon_models.append(weapon)
 		two_handed = main.is_two_handed()
 	var other := ItemModels.held(off, config) if off else null
 	if other:
 		shield = off.base.is_shield()
 		other.position = Vector3(-0.06, 0.0, -0.1) if shield else Vector3(0, 0.02, 0)
 		_wear(_hand_l, other)
+		_weapon_models.append(other)
 	var head := inventory.worn(ItemBase.Slot.HEAD) if inventory else null
 	if head:
 		var c := ItemModels.main_color(head, config)
@@ -100,6 +107,33 @@ func set_equipment(inventory: Inventory) -> void:
 		gem.emission = gem.albedo_color
 		gem.emission_energy_multiplier = 0.4
 		_wear(_body, _piece(Vector3(0.1, 0.1, 0.04), Vector3(0, 0.12, -0.23), gem))
+
+
+## Takes a tool into the hand for gathering (the weapons are put away meanwhile); "" puts it back.
+func set_tool(kind: String) -> void:
+	if kind == tool:
+		return
+	tool = kind
+	if is_instance_valid(_tool_model):
+		_tool_model.queue_free()
+	_tool_model = null
+	for model in _weapon_models:
+		if is_instance_valid(model):
+			model.visible = kind.is_empty()
+	if kind != "ore" and kind != "wood":
+		return
+	_tool_model = Node3D.new()
+	var wood := _material(Color(0.55, 0.38, 0.22), 0.9)
+	var metal := _material(Color(0.62, 0.64, 0.68), 0.4)
+	_box(_tool_model, Vector3(0.06, 0.66, 0.06), Vector3(0, 0.28, 0), wood)
+	if kind == "ore":
+		_box(_tool_model, Vector3(0.08, 0.08, 0.5), Vector3(0, 0.58, -0.02), metal)
+		_box(_tool_model, Vector3(0.06, 0.06, 0.12), Vector3(0, 0.56, -0.3), metal)
+	else:
+		_box(_tool_model, Vector3(0.05, 0.2, 0.22), Vector3(0, 0.52, -0.12), metal)
+	for node in _tool_model.find_children("*", "VisualInstance3D", true, false):
+		(node as VisualInstance3D).layers = 2
+	_hand_r.add_child(_tool_model)
 
 
 func _wear(parent: Node3D, node: Node3D) -> void:
@@ -239,11 +273,32 @@ func animate(delta: float, speed: float, on_floor: bool, vertical_speed: float, 
 		"dead":
 			roll = PI * 0.5 * minf(1.0, t * 3.0)
 			fast = true
+		"gather_ore", "gather_wood":
+			# raise the tool behind the head, then strike down, again and again
+			var p := fmod(_time, 0.8) / 0.8
+			var a := lerpf(-1.5, 0.75, sin(p / 0.62 * PI * 0.5)) if p < 0.62 else lerpf(0.75, -1.75, minf(1.0, (p - 0.62) / 0.12))
+			var swing := Basis(Vector3.RIGHT, a)
+			if action == "gather_wood":
+				swing = Basis(Vector3.FORWARD, 0.7) * swing
+			targets[_hand_r] = Vector3(-0.15, 0.12, -0.1) + swing * Vector3(0, 0.3, 0)
+			hand_r = swing
+			targets[_hand_l] = (targets[_hand_r] as Vector3) + _base[_hand_r] - _base[_hand_l] + swing * Vector3(0, -0.14, 0)
+			lean = -0.18 if action == "gather_ore" else -0.08
+			fast = true
+		"gather_herb":
+			var pick := sin(_time * 6.0) * 0.05
+			targets[_body] = Vector3(0, -0.16, 0)
+			targets[_head] = Vector3(0, -0.18, -0.04)
+			targets[_hand_l] = Vector3(0.1, -0.28 + pick, -0.32)
+			targets[_hand_r] = Vector3(-0.1, -0.28 - pick, -0.32)
+			targets[_foot_l] = Vector3(0, 0.04, 0.05)
+			targets[_foot_r] = Vector3(0, 0.04, -0.08)
+			lean = -0.35
 	if shield and action == "block":
 		targets[_hand_l] = Vector3(0.3, 0.14, -0.34)
 		targets[_hand_r] = Vector3(-0.05, 0.0, 0.05)
 		hand_r = Basis(Vector3.RIGHT, SWORD_REST)
-	if two_handed and action != "dodge" and action != "dead":
+	if two_handed and action != "dodge" and action != "dead" and not action.begins_with("gather"):
 		if action == "":
 			targets[_hand_r] = (targets.get(_hand_r, Vector3.ZERO) as Vector3) + Vector3(-0.28, 0.02, -0.12)
 			hand_r = Basis(Vector3.RIGHT, -0.75)

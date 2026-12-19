@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="GatherType" format=3]
+
+[ext_resource type="Script" path="res://scripts/gathering/gather_type.gd" id="1_gt"]
+
+[resource]
+script = ExtResource("1_gt")
+id = "sunbell"
+name_key = "GATHER_SUNBELL"
+kind = "herb"
+family = "herb"
+tier = 1
+amount = Vector2i(1, 2)
+gather_time = 1.2
+respawn = 600.0
+weight = 1.0

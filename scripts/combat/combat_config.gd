@@ -55,6 +55,8 @@ extends Resource
 ## Enemies live in camps: the world is cut into cells this many columns wide, each may hold one camp.
 @export var camp_cell := 48
 @export_range(0.0, 1.0) var camp_chance := 0.3
+## Chance that a cell holds a group of animals (hares...), counted apart from camps.
+@export_range(0.0, 1.0) var animal_chance := 0.35
 ## No camps this close (columns) to shrines, villages (counted from their edge) and the start.
 @export var safe_from_shrines := 50.0
 @export var safe_from_villages := 40.0

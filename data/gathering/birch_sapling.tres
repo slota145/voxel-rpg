@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="GatherType" format=3]
+
+[ext_resource type="Script" path="res://scripts/gathering/gather_type.gd" id="1_gt"]
+
+[resource]
+script = ExtResource("1_gt")
+id = "birch_sapling"
+name_key = "GATHER_BIRCH_SAPLING"
+kind = "wood"
+family = "wood"
+tier = 1
+amount = Vector2i(2, 3)
+gather_time = 2.0
+respawn = 600.0
+weight = 1.0
