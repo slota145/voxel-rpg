@@ -37,6 +37,7 @@ var _viewport: SubViewport
 var _camera: Camera3D
 var _model: MeshInstance3D
 var _marker: MeshInstance3D
+var _labels: Node3D
 var _loading: Label
 var _buttons: Array[Button] = []
 var _hint: Label
@@ -152,6 +153,8 @@ func _build_scene() -> void:
 	arrow.material = marker_material
 	_marker.mesh = arrow
 	_viewport.add_child(_marker)
+	_labels = Node3D.new()
+	_viewport.add_child(_labels)
 
 
 func _add_button(parent: Control, text: String, action: Callable) -> Button:
@@ -190,6 +193,8 @@ func open() -> void:
 	_right_drag = false
 	_loading.show()
 	_model.mesh = null
+	for label in _labels.get_children():
+		label.queue_free()
 	_marker.hide()
 	var me := ExplorationMap.cell_of(_player_column())
 	_first_cell = me - Vector2i(MAP_CELLS / 2, MAP_CELLS / 2)
@@ -250,11 +255,43 @@ func _show_model() -> void:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		_model.mesh = mesh
 	_marker.show()
+	_add_region_labels(_result.get("regions", {}))
 	var pos := _player_map_position()
 	_marker.position = pos + Vector3(0, 2.6, 0)
 	# the prism's tip points up (+Y); lay it flat so the tip points where the player faces
 	var facing := target.visual.rotation.y if target else 0.0
 	_marker.basis = Basis(Vector3.UP, facing) * Basis(Vector3.RIGHT, -PI / 2.0)
+
+
+## Name and levels of each discovered region, floating over the middle of its discovered part.
+func _add_region_labels(regions: Dictionary) -> void:
+	for id: Vector2i in regions:
+		var sum: Vector4 = regions[id]
+		if sum.w < 4:
+			continue  # just a corner seen: no label
+		var region := generator.regions.region(id)
+		var label := Label3D.new()
+		label.text = "%s\n%s" % [region.display_name(), tr("REGION_LEVELS") % [region.level_min, region.level_max]]
+		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.fixed_size = true
+		label.pixel_size = 0.0012
+		label.font_size = 30
+		label.outline_size = 10
+		label.modulate = MARKER
+		label.outline_modulate = Color(BACKGROUND, 0.9)
+		label.no_depth_test = true
+		label.position = Vector3(sum.x / sum.w, sum.y / sum.w + 6.0, sum.z / sum.w)
+		_labels.add_child(label)
+
+
+## Labels shown on the map (for tests).
+func region_labels() -> Array[String]:
+	var result: Array[String] = []
+	for label: Label3D in _labels.get_children():
+		if not label.is_queued_for_deletion():
+			result.append(label.text)
+	return result
 
 
 func _player_column() -> Vector2i:

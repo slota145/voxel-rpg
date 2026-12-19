@@ -22,8 +22,8 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
 
 ## M2 – Regiony i biomy
 
-- [ ] Podział świata na regiony, poziom z odległości od startu, biom z klimatu
-- [ ] Pierwsze biomy: polana, las, góry
+- [x] Podział świata na regiony, poziom z odległości od startu, biom z klimatu
+- [x] Pierwsze biomy: polana, las, góry
 - [ ] Stolica regionu i kapliczki szybkiej podróży (odkrywanie, podróż)
 - [x] Mapa świata i minimapa
 

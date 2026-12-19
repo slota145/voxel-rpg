@@ -70,3 +70,7 @@ MAP_CENTER,Pokaż mnie,Show me
 MAP_CLOSE,Zamknij,Close
 MAP_HINT_PC,"Przeciągnij – przesuń, kółko – przybliż, prawy przycisk – obróć, M – zamknij","Drag – move, wheel – zoom, right button – turn, M – close"
 MAP_HINT_TOUCH,"Jeden palec – przesuń, dwa palce – przybliż i obróć","One finger – move, two fingers – zoom and turn"
+REGION_NAME_MEADOW,Łąki %s,%s Meadows
+REGION_NAME_FOREST,Las %s,%s Forest
+REGION_NAME_MOUNTAINS,Góry %s,%s Mountains
+REGION_LEVELS,Poziom %d–%d,Level %d–%d

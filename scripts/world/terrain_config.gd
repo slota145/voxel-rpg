@@ -34,8 +34,7 @@ extends Resource
 @export_range(0.0, 1.0) var terrace_strength := 0.55
 
 @export_group("Colours")
-@export var grass_color := Color(0.42, 0.76, 0.3)
-@export var grass_alt_color := Color(0.55, 0.8, 0.3)
+## (grass colours come from the biomes: data/biomes)
 @export var dirt_color := Color(0.58, 0.39, 0.24)
 @export var sand_color := Color(0.93, 0.85, 0.6)
 @export var seabed_color := Color(0.72, 0.66, 0.48)

@@ -1,12 +1,14 @@
 class_name TerrainGenerator
 extends RefCounted
-## The world's terrain as a pure function of the seed: height and colour of every block column.
+## The world's terrain as a pure function of the seed: height and colour of every block column,
+## shaped by the biomes of the world's regions (WorldRegions) and dotted with trees (TreePlanter).
 ## The terrain is never changed by the player (GDD 4), so nothing about it is saved.
 ## Read-only after creation, so worker threads may call it at the same time.
 ## Coordinates: column (x, z) in blocks; heights in blocks (1 block = config.block_size metres).
 
 var config: TerrainConfig
 var world_seed: int
+var regions: WorldRegions
 
 var _continents := FastNoiseLite.new()
 var _hills := FastNoiseLite.new()
@@ -15,9 +17,10 @@ var _mountain_mask := FastNoiseLite.new()
 var _patches := FastNoiseLite.new()
 
 
-func _init(seed_value: int, terrain_config: TerrainConfig = null) -> void:
+func _init(seed_value: int, terrain_config: TerrainConfig = null, region_config: RegionConfig = null) -> void:
 	world_seed = seed_value
 	config = terrain_config if terrain_config else load("res://data/terrain/default.tres")
+	regions = WorldRegions.new(seed_value, region_config)
 	var base := (seed_value ^ (seed_value >> 32)) & 0x7fffffff
 	_setup(_continents, base, config.continent_frequency, 5, FastNoiseLite.FRACTAL_FBM)
 	_setup(_hills, base + 1, config.hill_frequency, 3, FastNoiseLite.FRACTAL_FBM)
@@ -40,10 +43,13 @@ func height_at(x: int, z: int) -> int:
 	var sea := config.sea_level
 	if c < 0.0:
 		return sea - 1 - int(minf(1.0, -c / 0.25) * config.ocean_depth)
+	var mix := regions.mix_at(x, z)
 	var inland := smoothstep(0.0, config.coast_width, c)
 	var h := sea + 1.0 + inland * config.plains_height
-	h += (_hills.get_noise_2d(x, z) * 0.5 + 0.5) * config.hill_height * inland
-	var mask := smoothstep(0.05, 0.45, _mountain_mask.get_noise_2d(x, z)) * inland
+	h += (_hills.get_noise_2d(x, z) * 0.5 + 0.5) * config.hill_height * mix.hill_scale * inland
+	# mountain biomes lower the bar for the mountain noise, so mountains cover most of them
+	var bar := 0.45 - 0.9 * mix.mountain_amount
+	var mask := smoothstep(bar, bar + 0.4, _mountain_mask.get_noise_2d(x, z)) * inland
 	if mask > 0.0:
 		var ridge := _mountains.get_noise_2d(x, z) * 0.5 + 0.5
 		h += ridge * ridge * config.mountain_height * mask
@@ -60,7 +66,8 @@ func continent_at(x: int, z: int) -> float:
 
 
 ## Colour of a column's top face. max_drop: the biggest height difference to a lower neighbour.
-func top_color(x: int, z: int, height: int, max_drop: int) -> Color:
+## mix: the biome values at the column, when the caller already has them.
+func top_color(x: int, z: int, height: int, max_drop: int, mix: WorldRegions.Mix = null) -> Color:
 	var above := height - config.sea_level
 	var color: Color
 	if above <= 0:
@@ -72,25 +79,33 @@ func top_color(x: int, z: int, height: int, max_drop: int) -> Color:
 	elif above >= config.rock_height or max_drop >= config.cliff_steepness:
 		color = config.rock_color
 	else:
+		if mix == null:
+			mix = regions.mix_at(x, z)
 		var patch := smoothstep(-0.2, 0.3, _patches.get_noise_2d(x, z))
-		color = config.grass_color.lerp(config.grass_alt_color, patch)
+		color = mix.grass_color.lerp(mix.grass_alt_color, patch)
 	return _jitter(color, x, z)
+
+
+## True when the top is grass (trees grow there, walls under it are dirt).
+static func is_grass(color: Color) -> bool:
+	return color.g > color.r and color.g > color.b
 
 
 ## Colour of a column's side below its top block: dirt under grass, otherwise the same material.
 func side_color(x: int, z: int, top: Color) -> Color:
 	var base := top
-	if top.g > top.r and top.g > top.b:  # grass
+	if is_grass(top):
 		base = config.dirt_color
 	return _jitter(base, x, z * 7 + 3).darkened(0.08)
 
 
 func _jitter(color: Color, x: int, z: int) -> Color:
-	var j := (float(_hash(x, z) % 1000) / 1000.0 - 0.5) * 2.0 * config.color_jitter
+	var j := (float(hash_of(x, z) % 1000) / 1000.0 - 0.5) * 2.0 * config.color_jitter
 	return Color(color.r + j, color.g + j, color.b + j)
 
 
-static func _hash(x: int, z: int) -> int:
+## A random-looking number from two integers (same input, same number).
+static func hash_of(x: int, z: int) -> int:
 	var h := (x * 73856093) ^ (z * 19349663)
 	h = (h ^ (h >> 13)) * 1274126177
 	return absi(h ^ (h >> 16))
@@ -111,6 +126,8 @@ func _good_spawn(p: Vector2i) -> bool:
 	var h := height_at(p.x, p.y)
 	if h <= config.sea_level + 1:
 		return false
+	if not TreePlanter.trees_in(self, Rect2i(p - Vector2i(8, 8), Vector2i(17, 17))).is_empty():
+		return false  # never start inside a tree
 	for d: Vector2i in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2)]:
 		if absi(height_at(p.x + d.x, p.y + d.y) - h) > 1:
 			return false

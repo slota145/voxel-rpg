@@ -17,6 +17,8 @@ var generator: TerrainGenerator
 var loading := true
 var paused := false
 var exploration: ExplorationMap
+## The region the player is in (WorldRegions id).
+var current_region := Vector2i(1 << 30, 0)
 
 var _reveal_timer := 0.0
 var _save_timer := 0.0
@@ -30,6 +32,7 @@ var _save_timer := 0.0
 @onready var _menu_button: Button = %MenuButton
 @onready var _minimap: Minimap = %Minimap
 @onready var _map: WorldMap = %WorldMap
+@onready var _banner: RegionBanner = %RegionBanner
 @onready var _loading_panel: Control = %Loading
 @onready var _loading_label: Label = %LoadingLabel
 @onready var _pause_panel: Control = %Pause
@@ -120,12 +123,17 @@ func _process(delta: float) -> void:
 		save_progress()
 
 
-## Discovers the land around the player (shown on the minimap and the map).
+## Discovers the land around the player (shown on the minimap and the map)
+## and announces the region when the player enters a new one.
 func reveal_around_player() -> void:
 	var bs := generator.config.block_size
 	var column := Vector2i(floori(_player.global_position.x / bs), floori(_player.global_position.z / bs))
 	if not exploration.reveal(column, REVEAL_RADIUS).is_empty():
 		_minimap.mark_discovered()
+	var region := generator.regions.region_at(column.x, column.y)
+	if region != current_region:
+		current_region = region
+		_banner.show_region(generator.regions.region(region))
 
 
 ## Saves what was discovered, if anything new.

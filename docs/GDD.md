@@ -50,9 +50,11 @@ i rozwój postaci.
 
 ### 5.2 Regiony
 
-- Świat dzieli się na **regiony** (nieregularne obszary). Każdy region ma:
+- Świat dzieli się na **regiony** (nieregularne obszary, **ok. 1,2 km** szerokości). Każdy region ma:
   biom i klimat, **przedział poziomów**, **stolicę (wioskę/miasto)**, kilka **kapliczek szybkiej podróży**
   do odkrycia, **lochy i rajdy**, własne **surowce**.
+- **Nazwa regionu: biom + wymyślona nazwa** składana z sylab (np. „Las Varen”, „Góry Teldrum”), inna w każdym świecie.
+  Przy wejściu do regionu na chwilę pojawia się jego nazwa i poziomy; mapa 3D pokazuje granice i nazwy odkrytych regionów.
 - **Poziom regionu rośnie z odległością od startu.** Przedziały na początku szerokie, potem węższe:
   1–10, 10–20, 20–30, 30–40, 40–50, 50–55, 55–60, dalej **regiony końcowe 60+**.
 - **Regiony końcowe (60+)**: poziom rośnie dalej powoli, losowe modyfikatory regionu, lepszy łup.

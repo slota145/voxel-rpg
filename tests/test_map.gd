@@ -113,6 +113,12 @@ func _test_world() -> void:
 		if not world.loading:
 			break
 	check(not world.loading, "world loaded")
+	var banner: RegionBanner = world.get_node("%RegionBanner")
+	var gen: TerrainGenerator = world.generator
+	var start_region := gen.regions.region(gen.regions.start_region())
+	await wait_frames(40)
+	check(banner.shown_text() == start_region.display_name() and banner.modulate.a > 0.5,
+		"region name shown after loading (%s, %.2f)" % [banner.shown_text(), banner.modulate.a])
 	var minimap: Minimap = world.get_node("%Minimap")
 	var map: WorldMap = world.get_node("%WorldMap")
 	check(minimap.is_visible_in_tree() and not map.visible, "minimap shown, map closed")
@@ -143,6 +149,8 @@ func _test_world() -> void:
 			break
 	check(map.is_built() and map.cells_drawn() == _cells_in(world.exploration, map),
 		"map model shows the discovered cells (%d)" % map.cells_drawn())
+	check(map.region_labels().any(func(t: String) -> bool: return t.contains(start_region.name)),
+		"map names the discovered region %s" % [map.region_labels()])
 	var d := map.distance
 	map.zoom(0.5)
 	check(map.distance < d, "map zooms")
