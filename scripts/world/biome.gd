@@ -35,3 +35,11 @@ extends Resource
 @export_group("Enemies")
 ## Enemy kinds living here (EnemyCamps picks one per camp; a kind listed twice comes twice as often).
 @export var enemies: Array[EnemyType] = []
+## Animals living here (critters that run away, like hares): their own scattered groups.
+@export var animals: Array[EnemyType] = []
+
+@export_group("Gathering")
+## Kinds of gathering spots growing here (GatherSpots picks by tier and weight).
+@export var gather: Array[GatherType] = []
+## Chance that a gathering cell (GatherSpots.CELL columns) holds a spot.
+@export_range(0.0, 1.0) var gather_chance := 0.0

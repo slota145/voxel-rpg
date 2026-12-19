@@ -24,7 +24,7 @@ zaimportuje nowe pliki przy otwarciu projektu.
 | Co | Jak |
 |---|---|
 | Testy (bez okna) | `tests/run_tests.sh` (Linux) albo `powershell -File tests/run_tests.ps1 -Godot <Godot_..._console.exe>` |
-| Zrzuty ekranów menu | `tools/screenshot.sh [folder] [pl\|en] [fight\|loot]` (Linux, także w chmurze; `fight` – tylko walka, `loot` – tylko łup) |
+| Zrzuty ekranów menu | `tools/screenshot.sh [folder] [pl\|en] [fight\|loot\|gather]` (Linux, także w chmurze; `fight` – tylko walka, `loot` – tylko łup, `gather` – zbieranie) |
 | Ikony przycisków dotykowych | `python3 tools/make_touch_icons.py` (Pillow) |
 | Wszystkie buildy | `tools/build.sh` → `build/` (APK, Windows, Linux, paczki `.pck`, `version.json`) |
 
@@ -50,18 +50,21 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
 - `scripts/player/` – postać (ruch, kamera, animacja dłoni i stóp, ciosy mieczem), `scenes/player.tscn` – jej model z klocków
 - `scripts/combat/` – walka: `CombatConfig` (liczby: zdrowie, obrażenia, doświadczenie), `CharacterLevel` (poziom postaci),
   `Vitals` (zdrowie i wytrzymałość), `PlayerCombat` (ciosy, przewrót, blok gracza), `Enemy` i `EnemyType` (wrogowie),
-  `EnemyCamps` (gdzie żyją wrogowie), `EnemySpawner` (ożywia obozy przy graczu), `Telegraph` (zapowiedź ataku na ziemi),
+  `EnemyCamps` (gdzie żyją wrogowie i zwierzęta), `Projectile` (rzucony oszczep), `EnemySpawner` (ożywia obozy przy graczu), `Telegraph` (zapowiedź ataku na ziemi),
   `FloatingText` (liczby obrażeń)
+- `scripts/gathering/` – zbieranie: `GatherType` (rodzaj złoża), `GatherSpots` (gdzie są złoża, z ziarna),
+  `GatherNode` (wygląd złoża), `GatherSpawner` (złoża przy graczu, zbieranie)
 - `scripts/loot/` – łup: `LootConfig` (wszystko o łupie), `ItemRarity`, `ItemBase` (rodzaje przedmiotów), `ItemAffix`
   (losowe cechy), `Legend`, `Item`, `LootRoller` (losowanie łupu), `Inventory` (plecak, założone rzeczy, surowce),
   `PlayerStats` (liczby postaci z poziomu i przedmiotów), `LootBag` (worek na ziemi), `ItemModels` (modele broni),
   `LegendEffect` (wygląd efektów legend)
 - `data/terrain/default.tres` – parametry terenu (morze, góry, tarasy, kolory)
+- `data/gathering/*.tres` – rodzaje złóż (biomy wskazują, co w nich rośnie)
 - `data/loot/` – łup: `default.tres` (szanse, plecak, kolory materiałów), `rarities/`, `items/`, `affixes/`, `legends/`
 - `data/combat/default.tres` – liczby walki, `data/enemies/*.tres` – wrogowie (biomy wskazują, kto w nich żyje)
 - `data/regions/default.tres` – regiony (rozmiar, przedziały poziomów, klimat, sylaby nazw, wioski i kapliczki),
   `data/biomes/*.tres` – biomy (kształt terenu, kolory trawy, gęstość i wygląd drzew)
-- `scripts/ui/`, `scenes/`, `ui/theme.tres` – ekrany i wygląd (w tym `Minimap`, `WorldMap`, `InventoryScreen` i `ItemIcons`)
+- `scripts/ui/`, `scenes/`, `ui/theme.tres` – ekrany i wygląd (w tym `Minimap`, `WorldMap`, `InventoryScreen`, `ItemIcons` i `GatherPrompt`)
 - `translations/strings.csv` – teksty dla gracza (klucze, kolumny `pl` i `en`)
 - `tests/` – testy bez okna, `tools/` – budowanie, zrzuty, CI
 - Zapisy gracza: `user://saves/characters/<id>.json` (postać: imię, poziom, doświadczenie, plecak), `user://saves/worlds/<id>.json` (świat)

@@ -2,13 +2,14 @@ class_name Enemy
 extends CharacterBody3D
 ## An enemy (GDD 7): wanders around its camp, notices the player, comes closer and attacks. Every attack is
 ## announced by a red area on the ground (Telegraph) before it hits, and leaves the enemy open for a moment.
-## Gloops leap onto the player's spot, tuskers charge along a line, boulderkin slam the ground around them.
+## Gloops leap onto the player's spot, tuskers charge along a line, boulderkin slam the ground around them;
+## goblins stab with a short lunge or throw spears from afar. Animals (hares) never attack: they run away.
 ## The model is built from boxes in code; a bar with the name, level and health floats above it.
 
 signal died(enemy: Enemy)
 
 const GROUP := &"enemies"
-enum State { IDLE, CHASE, WINDUP, STRIKE, RECOVER, STAGGER, RETURN, DEAD }
+enum State { IDLE, CHASE, WINDUP, STRIKE, RECOVER, STAGGER, RETURN, DEAD, FLEE }
 
 const GRAVITY := 24.0
 const STEP_HEIGHT := 1.1
@@ -18,6 +19,8 @@ const STAGGER_TIME := 1.3
 const LEAP_TIME := 0.5
 const DEATH_TIME := 0.9
 const FLASH_TIME := 0.12
+## Animals run at least this long (s) once scared.
+const FLEE_TIME := 2.5
 ## Render layer of characters (the telegraph decals skip it).
 const CHARACTER_LAYER := 2
 
@@ -77,6 +80,18 @@ func setup(enemy_type: EnemyType, enemy_level: int, combat_config: CombatConfig,
 	add_to_group(GROUP)
 
 
+## Which model it has (EnemyType.model, or by attack for the first enemies).
+func model_name() -> String:
+	if not type.model.is_empty():
+		return type.model
+	match type.attack:
+		EnemyType.Attack.CHARGE:
+			return "tusker"
+		EnemyType.Attack.SLAM:
+			return "golem"
+	return "gloop"
+
+
 ## Radius of its body (m).
 func radius() -> float:
 	return type.size * (0.55 if type.attack != EnemyType.Attack.CHARGE else 0.5)
@@ -105,6 +120,9 @@ func take_hit(amount: float, heavy: bool, from: Vector3, crit := false) -> void:
 		_knock = away.normalized() * ((5.0 if heavy else 2.0) / (1.0 if not type.steady else 3.0))
 	if vitals.is_dead():
 		_die()
+		return
+	if type.flees:
+		_set_state(State.FLEE)
 		return
 	if heavy and not type.steady and (state == State.WINDUP or state == State.RECOVER):
 		stagger()
@@ -138,6 +156,12 @@ func _physics_process(delta: float) -> void:
 	to_player.y = 0.0
 	var player_dist := to_player.length()
 	var home_dist := Vector2(global_position.x - home.x, global_position.z - home.z).length()
+	if type.flees and state != State.DEAD:
+		want = _animal(delta, player_ok, to_player, player_dist)
+		_move(want + _knock, delta)
+		_animate(delta, want.length())
+		_update_bar()
+		return
 	match state:
 		State.IDLE:
 			_wander_timer -= delta
@@ -158,7 +182,9 @@ func _physics_process(delta: float) -> void:
 				_set_state(State.RETURN)
 			elif player_dist <= type.attack_range and _cooldown <= 0.0:
 				_start_windup(to_player)
-			elif player_dist > radius() + 1.2:
+			elif type.keep_away > 0.0 and player_dist < type.keep_away:
+				want = -to_player.normalized() * speed * 0.7  # backs off to throw from afar
+			elif player_dist > (type.attack_range - 1.0 if type.keep_away > 0.0 else radius() + 1.2):
 				want = to_player.normalized() * speed
 			_face(to_player, delta)
 		State.WINDUP:
@@ -219,6 +245,12 @@ func _start_windup(to_player: Vector3) -> void:
 		EnemyType.Attack.SLAM:
 			_telegraph.setup_circle(type.hit_radius)
 			_telegraph.global_position = global_position
+		EnemyType.Attack.THROW:
+			_strike_dir = to_player.normalized()
+			_telegraph.setup_line(throw_length(), type.hit_radius)
+			_telegraph.global_position = global_position
+			_telegraph.rotation.y = atan2(-_strike_dir.x, -_strike_dir.z)
+			rotation.y = _telegraph.rotation.y
 	_telegraph.set_progress(0.0)
 
 
@@ -228,6 +260,44 @@ func _start_strike() -> void:
 	if type.attack == EnemyType.Attack.SLAM:
 		_hit_player_within(global_position, type.hit_radius)
 		_finish_strike()
+	elif type.attack == EnemyType.Attack.THROW:
+		var amount := config.enemy_hit(type, level, target.combat.level) if target else 0.0
+		Projectile.spawn(get_parent(), global_position + Vector3(0, type.size * 0.9, 0), _strike_dir, throw_length(),
+			type.projectile_speed, type.hit_radius, amount, level, target)
+		_finish_strike()
+
+
+## How far a thrown spear flies (m).
+func throw_length() -> float:
+	return type.attack_range + 3.0
+
+
+## Animals: hop around, run away zigzagging from the player (or after a hit), settle down far away.
+func _animal(delta: float, player_ok: bool, to_player: Vector3, player_dist: float) -> Vector3:
+	if state == State.FLEE:
+		if _t > FLEE_TIME and (not player_ok or player_dist > type.notice_range * 1.8):
+			home = global_position
+			_wander = home
+			_set_state(State.IDLE)
+			return Vector3.ZERO
+		var away := -to_player.normalized() if player_dist > 0.1 else -global_basis.z
+		var zig := away.rotated(Vector3.UP, sin(_time * 4.0 + float(get_instance_id() % 7)) * 0.75)
+		_face(zig, delta)
+		return zig * type.speed
+	_wander_timer -= delta
+	if _wander_timer <= 0.0:
+		_wander_timer = randf_range(2.0, 6.0)
+		var a := randf() * TAU
+		_wander = home + Vector3(cos(a), 0, sin(a)) * randf_range(0.0, 4.0)
+	var want := Vector3.ZERO
+	var to_wander := _wander - global_position
+	to_wander.y = 0.0
+	if to_wander.length() > 0.4:
+		want = to_wander.normalized() * type.speed * 0.25
+		_face(to_wander, delta)
+	if player_ok and player_dist < type.notice_range:
+		_set_state(State.FLEE)
+	return want
 
 
 ## One frame of the attack itself; returns the horizontal velocity.
@@ -369,14 +439,14 @@ func _build_model() -> void:
 	var body := _material(type.color)
 	var alt := _material(type.alt_color)
 	var detail := _material(type.detail_color)
-	match type.attack:
-		EnemyType.Attack.LEAP:
+	match model_name():
+		"gloop":
 			var b := _part("body", Vector3(s, s * 0.85, s), Vector3(0, s * 0.425, 0), body)
 			_part("top", Vector3(s * 0.7, s * 0.15, s * 0.7), Vector3(0, s * 0.5, 0), alt, b)
 			_part("eye_l", Vector3(s * 0.12, s * 0.2, 0.02), Vector3(-s * 0.2, s * 0.08, -s * 0.5), detail, b)
 			_part("eye_r", Vector3(s * 0.12, s * 0.2, 0.02), Vector3(s * 0.2, s * 0.08, -s * 0.5), detail, b)
 			_part("mouth", Vector3(s * 0.3, s * 0.06, 0.02), Vector3(0, -s * 0.14, -s * 0.5), detail, b)
-		EnemyType.Attack.CHARGE:
+		"tusker":
 			var b := _part("body", Vector3(s * 0.9, s * 0.75, s * 1.4), Vector3(0, s * 0.72, 0), body)
 			_part("mane", Vector3(s * 0.5, s * 0.2, s * 1.1), Vector3(0, s * 0.45, 0.05), alt, b)
 			var head := _part("head", Vector3(s * 0.66, s * 0.6, s * 0.55), Vector3(0, s * 0.05, -s * 0.9), body, b)
@@ -392,7 +462,11 @@ func _build_model() -> void:
 				var x := (-0.3 if i % 2 == 0 else 0.3) * s
 				var z := (-0.45 if i < 2 else 0.45) * s
 				_part("foot%d" % i, Vector3(s * 0.22, s * 0.16, s * 0.26), Vector3(x, s * 0.08, z), alt)
-		EnemyType.Attack.SLAM:
+		"goblin":
+			_build_goblin(body, alt, detail)
+		"hare":
+			_build_hare(body, alt, detail)
+		"golem":
 			var b := _part("body", Vector3(s * 0.95, s * 0.85, s * 0.7), Vector3(0, s * 0.85, 0), body)
 			_part("moss", Vector3(s * 0.7, s * 0.14, s * 0.5), Vector3(0, s * 0.48, 0), _material(Color(0.36, 0.58, 0.3)), b)
 			var head := _part("head", Vector3(s * 0.42, s * 0.36, s * 0.38), Vector3(0, s * 0.56, -s * 0.06), alt, b)
@@ -409,6 +483,51 @@ func _build_model() -> void:
 			_part("foot_r", Vector3(s * 0.3, s * 0.2, s * 0.38), Vector3(s * 0.26, s * 0.1, 0), alt)
 	for p: MeshInstance3D in _parts.values():
 		p.set_meta("base", p.position)
+
+
+## A goblin: a small green fighter with a big head and pointed ears, floating hands and feet (like the player),
+## a knife or a spear in the hand.
+func _build_goblin(skin: Material, cloth: Material, eyes: Material) -> void:
+	var s := type.size
+	var dark := _material(Color(0.22, 0.16, 0.12))
+	var b := _part("body", Vector3(s * 0.5, s * 0.46, s * 0.36), Vector3(0, s * 0.52, 0), cloth)
+	_part("belt", Vector3(s * 0.52, s * 0.08, s * 0.38), Vector3(0, -s * 0.14, 0), dark, b)
+	var head := _part("head", Vector3(s * 0.56, s * 0.46, s * 0.46), Vector3(0, s * 1.0, 0), skin)
+	var ear_l := _part("ear_l", Vector3(s * 0.34, s * 0.1, s * 0.06), Vector3(-s * 0.38, s * 0.06, 0.02), skin, head)
+	ear_l.rotation.z = 0.35
+	var ear_r := _part("ear_r", Vector3(s * 0.34, s * 0.1, s * 0.06), Vector3(s * 0.38, s * 0.06, 0.02), skin, head)
+	ear_r.rotation.z = -0.35
+	_part("eye_l", Vector3(s * 0.1, s * 0.08, 0.02), Vector3(-s * 0.13, s * 0.04, -s * 0.235), eyes, head)
+	_part("eye_r", Vector3(s * 0.1, s * 0.08, 0.02), Vector3(s * 0.13, s * 0.04, -s * 0.235), eyes, head)
+	_part("nose", Vector3(s * 0.1, s * 0.14, s * 0.12), Vector3(0, -s * 0.05, -s * 0.28), skin, head)
+	var hand_l := _part("hand_l", Vector3(s * 0.15, s * 0.15, s * 0.15), Vector3(-s * 0.4, s * 0.5, -s * 0.05), skin)
+	var hand_r := _part("hand_r", Vector3(s * 0.15, s * 0.15, s * 0.15), Vector3(s * 0.4, s * 0.5, -s * 0.05), skin)
+	_part("foot_l", Vector3(s * 0.17, s * 0.12, s * 0.24), Vector3(-s * 0.15, s * 0.06, 0), dark)
+	_part("foot_r", Vector3(s * 0.17, s * 0.12, s * 0.24), Vector3(s * 0.15, s * 0.06, 0), dark)
+	var metal := _material(Color(0.72, 0.74, 0.78))
+	if type.attack == EnemyType.Attack.THROW:
+		var spear := _part("spear", Vector3(s * 0.06, s * 1.5, s * 0.06), Vector3(0, s * 0.35, 0), _material(Color(0.5, 0.35, 0.2)), hand_r)
+		_part("spear_tip", Vector3(s * 0.12, s * 0.2, s * 0.06), Vector3(0, s * 0.82, 0), metal, spear)
+	else:
+		_part("knife", Vector3(s * 0.06, s * 0.08, s * 0.4), Vector3(0, 0, -s * 0.24), metal, hand_r)
+	if type.attack != EnemyType.Attack.THROW:
+		_part("shield", Vector3(s * 0.06, s * 0.32, s * 0.3), Vector3(-s * 0.08, 0, 0), _material(Color(0.45, 0.3, 0.18)), hand_l)
+
+
+## A hare: a small body, a head with long ears and a white tail.
+func _build_hare(fur: Material, dark_fur: Material, eyes: Material) -> void:
+	var s := type.size
+	var white := _material(Color(0.95, 0.94, 0.9))
+	var b := _part("body", Vector3(s * 0.55, s * 0.5, s * 0.85), Vector3(0, s * 0.32, 0.05 * s), fur)
+	var head := _part("head", Vector3(s * 0.42, s * 0.4, s * 0.42), Vector3(0, s * 0.62, -s * 0.42), fur)
+	_part("ear_l", Vector3(s * 0.11, s * 0.5, s * 0.07), Vector3(-s * 0.1, s * 0.42, s * 0.05), dark_fur, head)
+	_part("ear_r", Vector3(s * 0.11, s * 0.5, s * 0.07), Vector3(s * 0.1, s * 0.42, s * 0.05), dark_fur, head)
+	_part("eye_l", Vector3(0.02, s * 0.08, s * 0.08), Vector3(-s * 0.21, s * 0.05, -s * 0.08), eyes, head)
+	_part("eye_r", Vector3(0.02, s * 0.08, s * 0.08), Vector3(s * 0.21, s * 0.05, -s * 0.08), eyes, head)
+	_part("nose", Vector3(s * 0.1, s * 0.07, 0.03), Vector3(0, -s * 0.06, -s * 0.21), white, head)
+	_part("tail", Vector3(s * 0.2, s * 0.2, s * 0.16), Vector3(0, s * 0.1, s * 0.46), white, b)
+	_part("foot_l", Vector3(s * 0.16, s * 0.1, s * 0.34), Vector3(-s * 0.2, s * 0.05, s * 0.2), dark_fur)
+	_part("foot_r", Vector3(s * 0.16, s * 0.1, s * 0.34), Vector3(s * 0.2, s * 0.05, s * 0.2), dark_fur)
 
 
 func _build_bar() -> void:
@@ -453,11 +572,15 @@ func _bar_material(color: Color, priority: int) -> StandardMaterial3D:
 
 
 func _model_height() -> float:
-	match type.attack:
-		EnemyType.Attack.CHARGE:
+	match model_name():
+		"tusker":
 			return type.size * 1.2
-		EnemyType.Attack.SLAM:
+		"golem":
 			return type.size * 1.75
+		"goblin":
+			return type.size * 1.3
+		"hare":
+			return type.size * 1.1
 	return type.size * 0.95
 
 
@@ -500,8 +623,8 @@ func _animate(delta: float, speed: float) -> void:
 	var squash := 1.0
 	var lift := 0.0
 	var wobble := 0.0
-	match type.attack:
-		EnemyType.Attack.LEAP:
+	match model_name():
+		"gloop":
 			if state == State.WINDUP:
 				squash = 1.0 - 0.35 * minf(1.0, _t / type.windup)
 			elif state == State.STRIKE:
@@ -512,7 +635,7 @@ func _animate(delta: float, speed: float) -> void:
 				squash = 0.9 + hop * 0.2
 			else:
 				squash = 1.0 + sin(_time * 3.0) * 0.04
-		EnemyType.Attack.CHARGE:
+		"tusker":
 			var step := sin(_time * (14.0 if state == State.STRIKE else 9.0)) * minf(1.0, speed / 3.0)
 			for i in 4:
 				var f: MeshInstance3D = _parts["foot%d" % i]
@@ -527,7 +650,17 @@ func _animate(delta: float, speed: float) -> void:
 				_parts["head"].rotation.x = lerp_angle(_parts["head"].rotation.x, -0.3, w)
 			else:
 				_parts["head"].rotation.x = lerp_angle(_parts["head"].rotation.x, 0.0, w)
-		EnemyType.Attack.SLAM:
+		"goblin":
+			_animate_goblin(w, speed)
+		"hare":
+			if speed > 0.3:
+				var hop := absf(sin(_time * (11.0 if state == State.FLEE else 7.0)))
+				lift = hop * 0.3 * s
+				squash = 0.92 + hop * 0.12
+			var ears := sin(_time * 3.0) * 0.1 + (0.5 if state == State.FLEE else 0.0)
+			_parts["ear_l"].rotation.x = lerp_angle(_parts["ear_l"].rotation.x, ears, w)
+			_parts["ear_r"].rotation.x = lerp_angle(_parts["ear_r"].rotation.x, ears, w)
+		"golem":
 			var raise := 0.0
 			if state == State.WINDUP:
 				raise = minf(1.0, _t / type.windup)
@@ -541,11 +674,38 @@ func _animate(delta: float, speed: float) -> void:
 				f.position = f.position.lerp(base + up + Vector3(0, bob, 0), w)
 	if state == State.STAGGER:
 		wobble = sin(_t * 20.0) * 0.15
-	elif state == State.RECOVER and type.attack == EnemyType.Attack.CHARGE:
+	elif state == State.RECOVER and model_name() == "tusker":
 		wobble = sin(_t * 10.0) * 0.1  # dizzy after running
 	_model.scale = _model.scale.lerp(Vector3(1.0 / sqrt(squash), squash, 1.0 / sqrt(squash)), w)
 	_model.position.y = lerpf(_model.position.y, lift, w)
 	_model.rotation.z = wobble
+
+
+func _animate_goblin(w: float, speed: float) -> void:
+	var s := type.size
+	var step := sin(_time * 10.0) * minf(1.0, speed / 2.5)
+	for side in ["l", "r"]:
+		var sign := 1.0 if side == "l" else -1.0
+		var foot: MeshInstance3D = _parts["foot_" + side]
+		foot.position = foot.position.lerp((foot.get_meta("base") as Vector3) + Vector3(0, maxf(0.0, step * sign) * 0.12 * s, step * sign * 0.2 * s), w)
+	var hand_l: MeshInstance3D = _parts["hand_l"]
+	var hand_r: MeshInstance3D = _parts["hand_r"]
+	var base_r: Vector3 = hand_r.get_meta("base")
+	var r := base_r + Vector3(0, absf(step) * 0.04 * s, -step * 0.12 * s)
+	var turn := 0.0
+	var thrower := type.attack == EnemyType.Attack.THROW
+	if state == State.WINDUP:
+		var k := minf(1.0, _t / type.windup)
+		r = base_r + (Vector3(0, 0.45 * s, 0.3 * s) if thrower else Vector3(0, 0.15 * s, 0.35 * s)) * k
+		turn = (-0.9 if thrower else 0.0) * k
+	elif state == State.STRIKE or (state == State.RECOVER and _t < 0.25):
+		r = base_r + Vector3(-0.15 * s, 0.25 * s if thrower else 0.1 * s, -0.4 * s)
+		turn = 0.9 if thrower else 0.0
+	hand_r.position = hand_r.position.lerp(r, w * 1.5)
+	hand_r.rotation.x = lerp_angle(hand_r.rotation.x, turn, w)
+	hand_l.position = hand_l.position.lerp((hand_l.get_meta("base") as Vector3) + Vector3(0, absf(step) * 0.04 * s, step * 0.12 * s), w)
+	if _parts.has("spear"):
+		_parts["spear"].visible = not (state == State.RECOVER or (state == State.STRIKE))
 
 
 func _animate_death() -> void:

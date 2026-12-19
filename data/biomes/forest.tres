@@ -4,6 +4,12 @@
 [ext_resource type="Resource" path="res://data/enemies/gloop.tres" id="e_gloop"]
 [ext_resource type="Resource" path="res://data/enemies/tusker.tres" id="e_tusker"]
 [ext_resource type="Script" path="res://scripts/combat/enemy_type.gd" id="s_enemy_type"]
+[ext_resource type="Resource" path="res://data/enemies/goblin.tres" id="e_goblin"]
+[ext_resource type="Resource" path="res://data/enemies/hare.tres" id="e_hare"]
+[ext_resource type="Resource" path="res://data/gathering/copper_rock.tres" id="g_copper"]
+[ext_resource type="Resource" path="res://data/gathering/birch_sapling.tres" id="g_birch"]
+[ext_resource type="Resource" path="res://data/gathering/sunbell.tres" id="g_sunbell"]
+[ext_resource type="Script" path="res://scripts/gathering/gather_type.gd" id="s_gather_type"]
 
 [resource]
 script = ExtResource("1_s8i2t")
@@ -21,4 +27,7 @@ canopy_radius = Vector2i(6, 7)
 giant_chance = 0.07
 giant_trunk_height = Vector2i(24, 30)
 giant_canopy_radius = Vector2i(9, 11)
-enemies = Array[ExtResource("s_enemy_type")]([ExtResource("e_tusker"), ExtResource("e_tusker"), ExtResource("e_gloop")])
+enemies = Array[ExtResource("s_enemy_type")]([ExtResource("e_tusker"), ExtResource("e_tusker"), ExtResource("e_gloop"), ExtResource("e_goblin")])
+animals = Array[ExtResource("s_enemy_type")]([ExtResource("e_hare")])
+gather = Array[ExtResource("s_gather_type")]([ExtResource("g_birch"), ExtResource("g_birch"), ExtResource("g_sunbell"), ExtResource("g_copper")])
+gather_chance = 0.15

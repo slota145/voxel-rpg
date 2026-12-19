@@ -2,6 +2,22 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## 0.6.0 – Surowce (M5)
+
+- **Złoża surowców** w całym świecie: **skała z miedzią** (szara skała z wystającymi kawałkami rudy),
+  **młoda brzoza** (smukłe drzewko o białej korze – inne niż zwykłe drzewa) i **słoneczny dzwonek**
+  (roślinka ze świecącymi żółtymi dzwonkami). Na łąkach najwięcej roślinek, w lasach brzózek, w górach rudy.
+- **Zbieranie**: podejdź do złoża i **przytrzymaj „Zbierz”** (na komputerze klawisz E). Postać kopie kilofem,
+  rąbie siekierką albo zrywa roślinkę, a pasek się wypełnia. Ruch albo atak przerywa zbieranie.
+- Zebrane złoże **odrasta po 10 minutach** (zapisywane w świecie).
+- **Zające** kicają po łąkach i lasach i **uciekają** zygzakiem, gdy podejdziesz. Złapany zając zostawia
+  **cienką skórę**.
+- **Gobliny** w obozach na łąkach i w lasach: **dźgacze** z nożem i tarczą robią szybki wypad (krótka czerwona
+  linia), a **miotacze** trzymają się z daleka i rzucają **oszczepem** wzdłuż długiej czerwonej linii.
+  Gobliny często zostawiają **len**.
+- Surowce trafiają do zakładki „Surowce” w plecaku (nie zajmują miejsc).
+- Ta wersja wymaga pobrania całej gry (nowy numer wersji).
+
 ## 0.5.0 – Łup (M4)
 
 - **Łup z wrogów**: pokonany wróg czasem zostawia **świecący worek** w kolorze najrzadszego przedmiotu

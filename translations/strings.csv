@@ -222,3 +222,18 @@ MAT_GEM_3,Szafir,Sapphire
 MAT_GEM_4,Szmaragd,Emerald
 MAT_GEM_5,Rubin,Ruby
 MAT_GEM_6,Diament,Diamond
+GATHER_COPPER_ROCK,Skała z miedzią,Copper rock
+GATHER_BIRCH_SAPLING,Młoda brzoza,Birch sapling
+GATHER_SUNBELL,Słoneczny dzwonek,Sunbell
+GATHER_BUTTON_PC,Zbierz (przytrzymaj E),Gather (hold E)
+GATHER_BUTTON_TOUCH,Zbierz (przytrzymaj),Gather (hold)
+GATHER_GAINED,+%d %s,+%d %s
+ENEMY_GOBLIN,Goblin dźgacz,Goblin stabber
+ENEMY_GOBLIN_THROWER,Goblin miotacz,Goblin thrower
+ENEMY_HARE,Zając,Hare
+MAT_HERB_1,Słoneczny dzwonek,Sunbell
+MAT_HERB_2,Zioła leśne,Forest herbs
+MAT_HERB_3,Zioła górskie,Mountain herbs
+MAT_HERB_4,Zioła bagienne,Bog herbs
+MAT_HERB_5,Zioła pustynne,Desert herbs
+MAT_HERB_6,Zioła lawowe,Lava herbs

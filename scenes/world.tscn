@@ -19,6 +19,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/touch_block_pressed.png" id="17"]
 [ext_resource type="Script" path="res://scripts/ui/player_hud.gd" id="18"]
 [ext_resource type="Script" path="res://scripts/ui/inventory_screen.gd" id="19"]
+[ext_resource type="Script" path="res://scripts/ui/gather_prompt.gd" id="20"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.3, 0.52, 0.9, 1)
@@ -168,6 +169,23 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("8")
+
+[node name="GatherPrompt" type="Control" parent="Hud"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -170.0
+offset_top = -156.0
+offset_right = 170.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+script = ExtResource("20")
 
 [node name="InventoryScreen" type="Control" parent="Hud"]
 unique_name_in_owner = true

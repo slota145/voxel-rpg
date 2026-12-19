@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_type.gd" id="1_et"]
+[ext_resource type="Resource" path="res://data/enemies/goblin_thrower.tres" id="2_th"]
+
+[resource]
+script = ExtResource("1_et")
+id = "goblin"
+name_key = "ENEMY_GOBLIN"
+attack = 1
+health = 30.0
+damage = 9.0
+xp_factor = 0.9
+speed = 3.4
+notice_range = 13.0
+attack_range = 3.2
+hit_radius = 0.6
+charge_length = 2.6
+charge_speed = 9.0
+windup = 0.55
+recover = 0.7
+cooldown = 1.1
+group = Vector2i(3, 5)
+camp_mix = Array[Resource]([ExtResource("2_th")])
+drops = {"cloth": Vector2i(1, 2)}
+drops_chance = 0.6
+model = "goblin"
+size = 0.95
+color = Color(0.46, 0.7, 0.3, 1)
+alt_color = Color(0.5, 0.38, 0.25, 1)
+detail_color = Color(1, 0.88, 0.3, 1)

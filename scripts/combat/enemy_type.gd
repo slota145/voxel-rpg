@@ -5,8 +5,8 @@ extends Resource
 
 ## How it attacks. Every attack is announced on the ground first (a telegraph) for windup seconds.
 ## LEAP: jumps onto the spot where the player stood; CHARGE: runs along a line;
-## SLAM: hits the ground around itself.
-enum Attack { LEAP, CHARGE, SLAM }
+## SLAM: hits the ground around itself; THROW: throws a spear along a line (from afar).
+enum Attack { LEAP, CHARGE, SLAM, THROW }
 
 @export var id := ""
 ## Translation key of its name.
@@ -36,8 +36,27 @@ enum Attack { LEAP, CHARGE, SLAM }
 @export var steady := false
 ## How many come together (min, max).
 @export var group := Vector2i(1, 3)
+## Others in the same camp (EnemyTypes): members take turns (this kind first), e.g. goblin stabbers with spear
+## throwers. Typed as Resource: a script naming itself in its own exports is never freed.
+@export var camp_mix: Array[Resource] = []
+## Keeps this far (m) from the player while waiting to attack (throwers); 0 = comes close.
+@export var keep_away := 0.0
+## THROW: speed of the spear (m/s).
+@export var projectile_speed := 18.0
+## Animals: never attack, run away from the player.
+@export var flees := false
+
+@export_group("Drops")
+## Whether it may leave items (LootRoller.drop); animals leave only materials.
+@export var drops_items := true
+## Materials it leaves: family -> Vector2i(min, max) (tier from its level).
+@export var drops := {}
+## Chance of leaving those materials.
+@export_range(0.0, 1.0) var drops_chance := 1.0
 
 @export_group("Look")
+## Model: gloop, tusker, golem, goblin, hare ("" = by attack, as the first enemies).
+@export var model := ""
 ## Size of the body (m); the model is built from boxes in code (EnemyView).
 @export var size := 1.0
 @export var color := Color(0.4, 0.8, 0.5)

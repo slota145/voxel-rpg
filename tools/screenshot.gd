@@ -2,7 +2,8 @@ extends SceneTree
 ## Screenshots of every menu screen with sample data (for checking the look without a phone).
 ## Needs a window: tools/screenshot.sh (Linux, also in the cloud) or
 ## godot --path . --resolution 1280x720 -s res://tools/screenshot.gd -- <output folder> [language] [fight]
-## With "fight" only the fighting shots are taken, with "loot" only the loot shots (quicker).
+## With "fight" only the fighting shots are taken, with "loot" only the loot shots, with "gather" only gathering,
+## hares and goblins (quicker).
 
 const SAVES := "user://screenshot_saves"
 
@@ -29,11 +30,13 @@ func _run() -> void:
 	game.saves.create_world("Wyspy Mgły", "")
 	game.character_id = aria.id
 	game.world_id = vale.id
-	if args.size() > 2 and (args[2] == "fight" or args[2] == "loot"):
+	if args.size() > 2 and (args[2] == "fight" or args[2] == "loot" or args[2] == "gather"):
 		change_scene_to_file(game.WORLD)
 		await _wait_loaded()
 		if args[2] == "fight":
 			await _fight_shots(out, 28)
+		elif args[2] == "gather":
+			await _gather_shots(out, 42)
 		else:
 			await _loot_shots(out, 34)
 		quit()
@@ -206,6 +209,7 @@ func _run() -> void:
 	current_scene.respawn()
 	await _wait_loaded()
 	await _loot_shots(out, n + 9)
+	await _gather_shots(out, n + 17)
 	quit()
 
 
@@ -281,6 +285,90 @@ func _fight_shots(out: String, n: int) -> void:
 	player.combat.receive_hit(10000.0, here + Vector3(0, 0, -2))
 	await create_timer(world.DEATH_PANEL_DELAY + 0.6).timeout
 	await _save(out + "/%d_death.png" % (n + 5))
+
+
+## Gathering: the three spots, gathering poses with the prompt, hares, a goblin camp, spots in the land.
+func _gather_shots(out: String, n: int) -> void:
+	var world: Node = current_scene
+	var player: Player = world.get_node("%Player")
+	var gen: TerrainGenerator = world.generator
+	var spawner: EnemySpawner = world.spawner
+	spawner.active = false
+	spawner.clear_all()
+	world.animals.active = false
+	world.animals.clear_all()
+	var arm: SpringArm3D = player.get_node("%Arm")
+	var here := player.global_position
+	var bs := gen.config.block_size
+	var types := ["copper_rock", "birch_sapling", "sunbell"]
+	var made: Array[GatherNode] = []
+	for i in types.size():
+		var spot := GatherSpots.Spot.new()
+		spot.type = load("res://data/gathering/%s.tres" % types[i])
+		spot.column = Vector2i(floori(here.x / bs) - 5 + i * 5, floori(here.z / bs) - 8)
+		spot.ground = gen.height_at(spot.column.x, spot.column.y)
+		spot.id = "shot%d" % i
+		spot.hash = 12345 + i * 77
+		var node := GatherNode.create(spot, world.loot_config, bs)
+		node.rotation.y = 0.3
+		world.gathering.add_node(node)
+		made.append(node)
+	var hare: EnemyType = load("res://data/enemies/hare.tres")
+	var h1: Enemy = world.animals.spawn_enemy(hare, 1, here + Vector3(-3.5, 0, -2.5))
+	var h2: Enemy = world.animals.spawn_enemy(hare, 1, here + Vector3(4.0, 0, -6.0))
+	for h: Enemy in [h1, h2]:
+		h.process_mode = Node.PROCESS_MODE_DISABLED
+	h1.rotation.y = 0.8
+	h2.rotation.y = -1.2
+	arm.spring_length = 6.0
+	player.camera_rig.yaw = 0.0
+	player.camera_rig.pitch = -0.3
+	player.visual.rotation.y = 0.0
+	await create_timer(0.5).timeout
+	await _save(out + "/%d_gather_spots.png" % n)
+	# gathering poses: stand by each spot and hold the button
+	var k := 1
+	for node in made:
+		var to := node.global_position + Vector3(0.0, 0, 1.4)
+		player.global_position = Vector3(to.x, node.global_position.y + 0.05, to.z)
+		player.velocity = Vector3.ZERO
+		player.camera_rig.yaw = -1.25
+		player.camera_rig.pitch = -0.22
+		arm.spring_length = 4.0
+		var time := node.spot.type.gather_time
+		node.spot.type.gather_time = 1000.0  # keeps gathering while the picture is taken
+		world.get_node("%GatherPrompt").holding = true
+		await create_timer(0.6).timeout
+		world.set("_gather_t", 450.0)
+		await _save(out + "/%d_gather_%s.png" % [n + k, node.spot.type.kind])
+		world.get_node("%GatherPrompt").holding = false
+		node.spot.type.gather_time = time
+		k += 1
+		await create_timer(0.2).timeout
+	for h: Enemy in [h1, h2]:
+		h.queue_free()
+	# a goblin camp, a thrower about to throw
+	player.global_position = here
+	player.visual.rotation.y = 0.0
+	player.camera_rig.yaw = 0.5
+	player.camera_rig.pitch = -0.4
+	arm.spring_length = 7.5
+	var goblin: EnemyType = load("res://data/enemies/goblin.tres")
+	var thrower: EnemyType = load("res://data/enemies/goblin_thrower.tres")
+	var g1 := spawner.spawn_enemy(goblin, 2, here + Vector3(1.5, 0, -3.5))
+	var g2 := spawner.spawn_enemy(goblin, 2, here + Vector3(-2.5, 0, -4.0))
+	var t1 := spawner.spawn_enemy(thrower, 2, here + Vector3(0.5, 0, -10.0))
+	await _freeze_in_windup([g1, t1], 0.7)
+	g2.process_mode = Node.PROCESS_MODE_DISABLED
+	await _save(out + "/%d_goblins.png" % (n + 4))
+	for e: Enemy in [g1, g2, t1]:
+		e.queue_free()
+	# spots in the land, from above
+	world.gathering.update()
+	player.camera_rig.pitch = -0.9
+	arm.spring_length = 16.0
+	await create_timer(0.6).timeout
+	await _save(out + "/%d_gather_land.png" % (n + 5))
 
 
 func _wait_loaded() -> void:

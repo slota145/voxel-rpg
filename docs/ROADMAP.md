@@ -36,11 +36,29 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
 
 - [x] Przedmioty, rzadkości, losowe cechy, ekwipunek, pierwsze legendy
 
+## M5 – Surowce (pierwsze)
+
+- [x] Złoża najsłabszych surowców: skała z miedzią, młoda brzoza, słoneczny dzwonek (zbieranie przytrzymaniem, odrastanie)
+- [x] Zające (skóra) i obozy goblinów – dźgacze i miotacze oszczepów (len)
+
 ## Dalej (kolejność do ustalenia)
 
 - Drzewko rozwoju z archetypami
 - Lochy (szablony naziemne i podziemne), bossowie, rajdy
-- Surowce, zbieranie, crafting, handel
+- Surowce wyższych poziomów (żelazo, dąb, zioła leśne…), crafting, handel
 - Udawani gracze, drużyna, wyszukiwarka drużyn
 - Wierzchowce naziemne, potem latające
 - Kolejne biomy: bagna, pustynia, śnieg, lawa; regiony końcowe 60+
+
+## Pomysły na później (propozycje, jeszcze nie ustalone)
+
+- Czerwone kropki wrogów na minimapie
+- Dźwięki walki i otoczenia
+- Wygodniejszy klawisz przewrotu
+- Elitarny wróg albo boss w obozie
+- Kolejne legendy (np. dla tarczy albo pierścienia)
+- Dźwięk i błysk przy podniesieniu legendarnego przedmiotu
+- Sortowanie plecaka jednym przyciskiem
+- Doświadczenie za zbieranie surowców
+- Złoża na minimapie (ikonki rudy, drzewka i roślinki)
+- Rzadkie, błyszczące złoża z większą ilością surowca

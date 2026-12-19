@@ -3,6 +3,12 @@
 [ext_resource type="Script" path="res://scripts/world/biome.gd" id="1_fpjyh"]
 [ext_resource type="Resource" path="res://data/enemies/gloop.tres" id="e_gloop"]
 [ext_resource type="Script" path="res://scripts/combat/enemy_type.gd" id="s_enemy_type"]
+[ext_resource type="Resource" path="res://data/enemies/goblin.tres" id="e_goblin"]
+[ext_resource type="Resource" path="res://data/enemies/hare.tres" id="e_hare"]
+[ext_resource type="Resource" path="res://data/gathering/copper_rock.tres" id="g_copper"]
+[ext_resource type="Resource" path="res://data/gathering/birch_sapling.tres" id="g_birch"]
+[ext_resource type="Resource" path="res://data/gathering/sunbell.tres" id="g_sunbell"]
+[ext_resource type="Script" path="res://scripts/gathering/gather_type.gd" id="s_gather_type"]
 
 [resource]
 script = ExtResource("1_fpjyh")
@@ -14,4 +20,7 @@ grass_alt_color = Color(0.62, 0.84, 0.34, 1)
 tree_density = 0.04
 canopy_color = Color(0.3, 0.6, 0.24, 1)
 canopy_alt_color = Color(0.38, 0.66, 0.26, 1)
-enemies = Array[ExtResource("s_enemy_type")]([ExtResource("e_gloop")])
+enemies = Array[ExtResource("s_enemy_type")]([ExtResource("e_gloop"), ExtResource("e_gloop"), ExtResource("e_goblin")])
+animals = Array[ExtResource("s_enemy_type")]([ExtResource("e_hare")])
+gather = Array[ExtResource("s_gather_type")]([ExtResource("g_sunbell"), ExtResource("g_sunbell"), ExtResource("g_birch"), ExtResource("g_copper")])
+gather_chance = 0.14

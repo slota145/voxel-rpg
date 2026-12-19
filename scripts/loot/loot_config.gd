@@ -25,7 +25,7 @@ extends Resource
 @export var levels_per_tier := 10
 @export var tiers := 6
 ## Material families and the colour of each tier (items made of it get that colour).
-@export var families: PackedStringArray = ["ore", "leather", "wood", "cloth", "gem"]
+@export var families: PackedStringArray = ["ore", "leather", "wood", "cloth", "gem", "herb"]
 @export var tier_colors := {}
 
 

@@ -48,6 +48,8 @@ var rng := RandomNumberGenerator.new()
 ## Tests: a fixed chance of legend effects and critical hits (negative: the real ones).
 var forced_legend_chance := -1.0
 var forced_crit_chance := -1.0
+## Pose while gathering (gather_ore, gather_wood, gather_herb; "" = none), set by the world.
+var gather_action := ""
 
 var _player: Player
 var _t := 0.0
@@ -196,7 +198,7 @@ func action_name() -> String:
 			return "block"
 		State.DEAD:
 			return "dead"
-	return ""
+	return gather_action
 
 
 func action_progress() -> float:

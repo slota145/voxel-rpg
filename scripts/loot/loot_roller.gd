@@ -15,12 +15,26 @@ func _init(loot_config: LootConfig, combat_config: CombatConfig) -> void:
 ## Items dropped by a defeated enemy (often none).
 func drop(type: EnemyType, enemy_level: int, rng: RandomNumberGenerator) -> Array[Item]:
 	var result: Array[Item] = []
+	if not type.drops_items:
+		return result
 	var chance := minf(config.max_drop_chance, config.drop_chance * type.xp_factor)
 	if rng.randf() >= chance:
 		return result
 	result.append(make(enemy_level, rng))
 	if rng.randf() < config.second_item_chance:
 		result.append(make(enemy_level, rng))
+	return result
+
+
+## Materials left by a defeated enemy or animal (EnemyType.drops): material id -> count; often {}.
+func drop_materials(type: EnemyType, enemy_level: int, rng: RandomNumberGenerator) -> Dictionary:
+	var result := {}
+	if type.drops.is_empty() or rng.randf() >= type.drops_chance:
+		return result
+	var tier := config.tier_of(enemy_level)
+	for family: String in type.drops:
+		var range_: Vector2i = type.drops[family]
+		result[LootConfig.material_id(family, tier)] = rng.randi_range(range_.x, range_.y)
 	return result
 
 

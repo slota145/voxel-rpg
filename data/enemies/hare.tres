@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_type.gd" id="1_et"]
+
+[resource]
+script = ExtResource("1_et")
+id = "hare"
+name_key = "ENEMY_HARE"
+attack = 0
+health = 12.0
+damage = 0.0
+xp_factor = 0.2
+speed = 6.0
+notice_range = 6.5
+group = Vector2i(1, 3)
+flees = true
+drops_items = false
+drops = {"leather": Vector2i(1, 2)}
+drops_chance = 1.0
+model = "hare"
+size = 0.55
+color = Color(0.68, 0.56, 0.42, 1)
+alt_color = Color(0.52, 0.41, 0.3, 1)
+detail_color = Color(0.1, 0.08, 0.06, 1)
