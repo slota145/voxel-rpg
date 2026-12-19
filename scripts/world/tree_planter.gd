@@ -63,6 +63,8 @@ static func tree_in_spot(gen: TerrainGenerator, spot: Vector2i) -> Plant:
 	var mix := gen.regions.mix_at(column.x, column.y)
 	if float((h >> 16) % 1000) / 1000.0 >= mix.tree_density:
 		return null
+	if gen.places.keeps_clear(gen, mix.region, column):
+		return null
 	var ground := gen.height_at(column.x, column.y)
 	var above := ground - gen.config.sea_level
 	if above <= 2 or above >= gen.config.rock_height - 6:

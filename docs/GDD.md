@@ -66,7 +66,9 @@ i rozwój postaci.
 ### 5.3 Miejsca
 
 - **Stolica regionu:** handlarze, rzemieślnicy, zadania, tablica ogłoszeń, kapliczka.
-- **Kapliczki szybkiej podróży:** trzeba je odkryć; podróż między odkrytymi.
+  Na start (M2): wioska ok. 60–80 m z brukowanym placem i kapliczką pośrodku, domki wokół, ścieżki; bez mieszkańców.
+- **Kapliczki szybkiej podróży:** trzeba je odkryć; podróż między odkrytymi. Jedna na placu stolicy i do 5 w regionie.
+  Odkrywa się je podejściem blisko; podróż z mapy, skądkolwiek (dotknięcie kapliczki albo lista).
 - **Lochy (dungeony):** nie tylko pod ziemią. Także obóz bandytów, mroczny gaj, ruiny wieży, krypta,
   gniazdo pająków, jaskinia lawowa. Każdy typ lochu to szablon wypełniany przez generator.
 - **Rajdy:** większe lochy dla pełnej drużyny, z bossem i lepszym łupem.

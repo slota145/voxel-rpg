@@ -144,8 +144,38 @@ func _run() -> void:
 		await _save(out + "/%d_%s.png" % [n + 1, biome])
 		player.get_node("%Arm").spring_length = 4.5
 		n += 2
+	# the capital of the start region, from its edge and from above
+	var sites := gen.places.sites(gen, gen.regions.start_region())
+	if sites.has_capital():
+		var edge := sites.capital + Vector2i(0, gen.regions.config.village_radius - 6)
+		await _place(player, gen, edge)
+		player.camera_rig.yaw = 0.0
+		player.camera_rig.pitch = -0.15
+		player.get_node("%Arm").spring_length = 6.0
+		await _save(out + "/%d_village.png" % n)
+		player.camera_rig.pitch = -0.8
+		player.get_node("%Arm").spring_length = 45.0
+		await _save(out + "/%d_village_above.png" % (n + 1))
+		n += 2
+	# a shrine just discovered
+	var shrine: RegionPlaces.Shrine = null
+	for s in sites.shrines:
+		if not s.capital:
+			shrine = s
+			break
+	if shrine:
+		await _place(player, gen, shrine.column + Vector2i(0, 12))
+		player.camera_rig.yaw = 0.0
+		player.camera_rig.pitch = 0.05
+		player.get_node("%Arm").spring_length = 5.0
+		current_scene.update_shrines()
+		await create_timer(0.8).timeout
+		await _save(out + "/%d_shrine.png" % n)
+		n += 1
+	for s in sites.shrines:
+		current_scene.progress.discover_shrine(s.id)
 	# a big discovered area around the start shows region borders and names on the map
-	player.global_position = start
+	await _place(player, gen, Vector2i(int(start.x * 2), int(start.z * 2)))
 	var explored: ExplorationMap = current_scene.exploration
 	explored.reveal(Vector2i(int(start.x * 2), int(start.z * 2)), 1300.0)
 	current_scene.open_map()
@@ -155,8 +185,31 @@ func _run() -> void:
 			break
 	map.zoom(3.0)
 	await _save(out + "/%d_map_regions.png" % n)
+	if shrine:
+		map.select(shrine)
+		await _save(out + "/%d_map_travel.png" % (n + 1))
+		map.show_list()
+		await _save(out + "/%d_map_shrines.png" % (n + 2))
 	map.close()
 	quit()
+
+
+## Puts the player on a column (on the highest ground nearby) and waits until the land there is built.
+func _place(player: Player, gen: TerrainGenerator, column: Vector2i) -> void:
+	var top := -1000
+	for dz in range(-2, 3):
+		for dx in range(-2, 3):
+			top = maxi(top, gen.height_at(column.x + dx, column.y + dz))
+	var place := Vector3((column.x + 0.5) * 0.5, top * 0.5 + 0.1, (column.y + 0.5) * 0.5)
+	player.frozen = true
+	player.global_position = place
+	var terrain: TerrainStreamer = current_scene.get_node("%Terrain")
+	for i in 900:
+		await process_frame
+		player.global_position = place
+		if terrain.is_ready_at(place) and terrain.pending_count() == 0:
+			break
+	player.frozen = false
 
 
 ## The highest land column (below snow) near the centre of the nearest region of a biome.

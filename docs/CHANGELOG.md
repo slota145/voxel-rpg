@@ -12,6 +12,12 @@ Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 - **Wysoki las**: drzewa w lasach mają 6–9 m wysokości, a co kilkanaście rośnie olbrzym (12–15 m) z grubym pniem
   i koroną z kilku kul. Korony łączą się w dach lasu.
 - Na mapie 3D widać granice regionów, ich nazwy i poziomy oraz drzewka w lasach; na minimapie korony drzew.
+- **Stolice regionów**: wioska z brukowanym placem, kilkanaście domków z bloczków (dachy, drzwi, okna, kominy)
+  i ścieżki do placu. Teren pod wioską jest wyrównany, drzew w niej nie ma.
+- **Kapliczki szybkiej podróży**: kamienny słup z unoszącym się kryształem, jedna na placu stolicy i do pięciu
+  w każdym regionie. Wystarczy podejść blisko, żeby ją odkryć: kryształ się zapala i świeci w niebo snopem światła.
+- **Szybka podróż z mapy**: dotknij odkrytej kapliczki na mapie albo wybierz ją z listy „Kapliczki” i naciśnij
+  „Podróżuj”. Odkryte kapliczki widać też na minimapie. Zapisują się osobno dla każdego świata i każdej postaci.
 - **Minimapa** w prawym górnym rogu: północ zawsze u góry, strzałka pokazuje, gdzie patrzy postać.
   Dotknij jej, żeby otworzyć mapę.
 - **Mapa świata 3D** (klawisz M, przycisk Back na padzie albo dotknięcie minimapy): odkryty teren jako makieta

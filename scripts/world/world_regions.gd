@@ -224,13 +224,23 @@ func _warped(x: int, z: int) -> Vector2:
 
 
 func _name(id: Vector2i) -> String:
+	return make_name(_hash(id.x, id.y, 11))
+
+
+## A made-up name glued from the config's syllables, chosen by a number.
+func make_name(number: int) -> String:
 	var starts := config.name_starts
 	var middles := config.name_middles
 	var ends := config.name_ends
-	var text: String = starts[_hash(id.x, id.y, 11) % starts.size()]
-	text += middles[_hash(id.x, id.y, 12) % middles.size()]
-	text += ends[_hash(id.x, id.y, 13) % ends.size()]
+	var text: String = starts[number % starts.size()]
+	text += middles[_hash(number, 1, 12) % middles.size()]
+	text += ends[_hash(number, 2, 13) % ends.size()]
 	return text.capitalize()
+
+
+## A random-looking number for a region (or any two numbers) and a salt; same input, same number.
+func hash_of(x: int, z: int, salt: int) -> int:
+	return _hash(x, z, salt)
 
 
 func _hash(x: int, z: int, salt: int) -> int:
