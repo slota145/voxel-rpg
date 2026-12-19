@@ -1,6 +1,7 @@
 class_name Player
 extends CharacterBody3D
-## The player's character: walking, running, jumping and swimming, third-person camera (CameraRig).
+## The player's character: walking, running, jumping and swimming, third-person camera (CameraRig),
+## fighting (PlayerCombat, a child made in code).
 ## Steps up one block by itself (the terrain is a height field, see TerrainGenerator), higher ones need a jump.
 ## Sizes in metres; one block is 0.5 m, the character about 1.75 m (3-4 blocks).
 
@@ -31,6 +32,9 @@ var input := PlayerInput.new()
 ## No movement until the terrain under the character is ready.
 var frozen := true
 var swimming := false
+## Fight buttons are on the screen (touches also come as mouse clicks, which must not attack).
+var touch_mode := false
+var combat := PlayerCombat.new()
 
 var _coyote := 0.0
 var _jump_buffer := 0.0
@@ -38,6 +42,13 @@ var _smooth_y := 0.0  # visual offset that smooths stepping up and down
 
 @onready var visual: CharacterVisual = %Visual
 @onready var camera_rig: CameraRig = %CameraRig
+
+
+func _ready() -> void:
+	combat.name = "Combat"
+	add_child(combat)
+	for node in visual.find_children("*", "VisualInstance3D", true, false):
+		(node as VisualInstance3D).layers = Enemy.CHARACTER_LAYER  # attack warnings are not drawn on us
 
 
 func _physics_process(delta: float) -> void:
@@ -48,14 +59,17 @@ func _physics_process(delta: float) -> void:
 	stick = stick.limit_length(1.0)
 	var sprint := input.sprint or Input.is_action_pressed("sprint")
 	var direction := Basis(Vector3.UP, camera_rig.yaw) * Vector3(stick.x, 0, stick.y)
-	if input.jump or Input.is_action_just_pressed("jump"):
+	combat.step(delta, direction)
+	if (input.jump or Input.is_action_just_pressed("jump")) and combat.can_jump():
 		_jump_buffer = JUMP_BUFFER
 	input.jump = false
 
 	swimming = _water_depth() > FLOAT_DEPTH - 0.2
-	var speed := SWIM_SPEED if swimming else (RUN_SPEED if sprint else WALK_SPEED)
-	var target := direction * speed
+	var speed := SWIM_SPEED if swimming else (RUN_SPEED if sprint and combat.move_factor() >= 1.0 else WALK_SPEED)
+	var target := direction * speed * combat.move_factor() + combat.extra_velocity()
 	var accel := GROUND_ACCEL if is_on_floor() or swimming else AIR_ACCEL
+	if combat.is_rolling():
+		accel *= 4.0
 	var horizontal := Vector2(velocity.x, velocity.z).move_toward(Vector2(target.x, target.z), accel * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.y
@@ -80,6 +94,7 @@ func _physics_process(delta: float) -> void:
 	if was_on_floor and velocity.y <= 0.0:
 		_step_up(direction)
 	move_and_slide()
+	combat.push_out_of_enemies()
 	if was_on_floor and is_on_floor():
 		_smooth_y = clampf(_smooth_y - (global_position.y - y_before), -0.7, 0.7)
 	_smooth_y = move_toward(_smooth_y, 0.0, 6.0 * delta)
@@ -87,7 +102,7 @@ func _physics_process(delta: float) -> void:
 
 	if global_position.y < LOWEST_Y:
 		respawn()
-	if direction.length() > 0.1:
+	if direction.length() > 0.1 and combat.can_turn():
 		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-direction.x, -direction.z), 12.0 * delta)
 	visual.animate(delta, Vector2(velocity.x, velocity.z).length(), is_on_floor(), velocity.y, swimming)
 

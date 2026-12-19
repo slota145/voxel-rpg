@@ -1,0 +1,375 @@
+class_name PlayerCombat
+extends Node
+## The player's fighting (GDD 7): a three-hit sword combo, a heavy attack, a roll that dodges hits, a block
+## (a parry when raised just before the hit), health and stamina (Vitals), dying.
+## A child of Player; Player calls step() every physics frame and moves the character as told here.
+
+signal died
+## A hit landed on the player: result is "hit", "blocked", "parried" or "dodged".
+signal hit_taken(amount: float, result: String)
+
+enum State { READY, LIGHT, HEAVY, DODGE, BLOCK, DEAD }
+
+## Light combo: length of each swing and when it hits (s).
+const LIGHT_TIMES: Array[float] = [0.34, 0.34, 0.5]
+const LIGHT_HITS: Array[float] = [0.12, 0.12, 0.22]
+## After a swing ends, the next press within this time continues the combo.
+const CHAIN_GRACE := 0.35
+const LIGHT_RANGE := 2.4
+const LIGHT_ARC := 0.3  # cosine of the half-angle hit in front (about 70 degrees)
+const HEAVY_TIME := 0.85
+const HEAVY_HIT := 0.55
+const HEAVY_RANGE := 2.9
+const HEAVY_ARC := -0.2  # about 100 degrees
+const DODGE_TIME := 0.45
+const DODGE_SPEED := 9.0
+## Hits pass through the roll during this part of it (s).
+const DODGE_SAFE := 0.36
+## A block raised this shortly before a hit is a parry.
+const PARRY_WINDOW := 0.25
+## Attacks turn towards an enemy this close (m) roughly in front.
+const AIM_RANGE := 5.0
+const AIM_ARC := -0.2
+const LUNGE_SPEED := 3.0
+
+var config: CombatConfig
+var level := 1
+var vitals: Vitals
+var state := State.READY
+## Light combo step (1..3) of the current or last swing.
+var combo := 0
+## Seconds the last stamina-costing move failed for want of stamina (the HUD flashes the bar).
+var stamina_short := 10.0
+
+var _player: Player
+var _t := 0.0
+var _since_swing := 10.0
+var _queued := false
+var _hit_done := false
+var _dodge_dir := Vector3.FORWARD
+
+
+func _ready() -> void:
+	_player = get_parent()
+	if config == null:
+		setup(load("res://data/combat/default.tres"), 1)
+
+
+func setup(combat_config: CombatConfig, start_level: int) -> void:
+	config = combat_config
+	level = start_level
+	vitals = Vitals.new(config.player_max_health(level), config.stamina)
+	vitals.stamina_regen = config.stamina_regen
+	vitals.stamina_delay = config.stamina_delay
+	vitals.health_regen = config.regen_per_second
+	vitals.health_delay = config.regen_delay
+
+
+## A new level: more health, and the bars fill up.
+func set_level(value: int) -> void:
+	level = value
+	vitals.set_max_health(config.player_max_health(level))
+	vitals.heal_full()
+
+
+func is_dead() -> bool:
+	return state == State.DEAD
+
+
+## Back on the feet with full health (after dying).
+func revive() -> void:
+	vitals.heal_full()
+	state = State.READY
+	combo = 0
+	_t = 0.0
+	_player.visual.set_action("", 0.0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _player == null or _player.frozen:
+		return
+	var input := _player.input
+	# on phones a touch also comes as a mouse click; there the fight buttons are on the screen
+	var mouse := event is InputEventMouseButton or event is InputEventMouseMotion
+	if mouse and _player.touch_mode:
+		return
+	if event.is_action_pressed("attack_light"):
+		input.attack = true
+	elif event.is_action_pressed("attack_heavy"):
+		input.heavy = true
+	elif event.is_action_pressed("dodge"):
+		input.dodge = true
+	elif event.is_action_pressed("block"):
+		input.block = true
+	elif event.is_action_released("block"):
+		input.block = false
+
+
+## One physics frame; move_dir: where the player steers (world, flat, length 0..1).
+func step(delta: float, move_dir: Vector3) -> void:
+	vitals.tick(delta, state != State.BLOCK)
+	stamina_short += delta
+	_t += delta
+	var input := _player.input
+	var light := input.attack
+	var heavy := input.heavy
+	var dodge := input.dodge
+	input.attack = false
+	input.heavy = false
+	input.dodge = false
+	if state == State.DEAD:
+		_player.visual.set_action("dead", _t)
+		return
+	match state:
+		State.READY:
+			_since_swing += delta
+			if dodge:
+				_start_dodge(move_dir)
+			elif heavy:
+				_start_heavy(move_dir)
+			elif light:
+				_start_light(combo + 1 if _since_swing < CHAIN_GRACE and combo < 3 else 1, move_dir)
+			elif input.block:
+				_set_state(State.BLOCK)
+		State.LIGHT:
+			var length := LIGHT_TIMES[combo - 1]
+			if light:
+				_queued = true
+			if not _hit_done and _t >= LIGHT_HITS[combo - 1]:
+				_hit_done = true
+				_strike(config.combo_multipliers[combo - 1], LIGHT_RANGE, LIGHT_ARC, false)
+			if dodge and _hit_done:
+				_start_dodge(move_dir)
+			elif _t >= length:
+				if _queued and combo < 3:
+					_start_light(combo + 1, move_dir)
+				else:
+					_since_swing = 0.0
+					_set_state(State.READY)
+		State.HEAVY:
+			if not _hit_done and _t >= HEAVY_HIT:
+				_hit_done = true
+				_strike(config.heavy_multiplier, HEAVY_RANGE, HEAVY_ARC, true)
+			if _t >= HEAVY_TIME:
+				combo = 0
+				_set_state(State.READY)
+		State.DODGE:
+			if _t >= DODGE_TIME:
+				combo = 0
+				_set_state(State.READY)
+		State.BLOCK:
+			if dodge:
+				_start_dodge(move_dir)
+			elif not input.block:
+				_set_state(State.READY)
+	_player.visual.set_action(action_name(), action_progress())
+
+
+## Name of the pose CharacterVisual shows.
+func action_name() -> String:
+	match state:
+		State.LIGHT:
+			return "light%d" % combo
+		State.HEAVY:
+			return "heavy"
+		State.DODGE:
+			return "dodge"
+		State.BLOCK:
+			return "block"
+		State.DEAD:
+			return "dead"
+	return ""
+
+
+func action_progress() -> float:
+	match state:
+		State.LIGHT:
+			return _t / LIGHT_TIMES[combo - 1]
+		State.HEAVY:
+			return _t / HEAVY_TIME
+		State.DODGE:
+			return _t / DODGE_TIME
+		State.DEAD:
+			return _t
+	return 0.0
+
+
+## Part of the normal speed the player may walk with now.
+func move_factor() -> float:
+	match state:
+		State.READY:
+			return 1.0
+		State.BLOCK:
+			return 0.4
+	return 0.0
+
+
+## Speed added by the fighting itself: the roll, small steps forward with the swings.
+func extra_velocity() -> Vector3:
+	match state:
+		State.DODGE:
+			return _dodge_dir * DODGE_SPEED * (1.0 - 0.5 * _t / DODGE_TIME)
+		State.LIGHT:
+			return facing_dir() * LUNGE_SPEED if _t < 0.12 else Vector3.ZERO
+		State.HEAVY:
+			return facing_dir() * LUNGE_SPEED * 1.5 if _t > HEAVY_HIT - 0.12 and _t < HEAVY_HIT + 0.05 else Vector3.ZERO
+	return Vector3.ZERO
+
+
+func is_rolling() -> bool:
+	return state == State.DODGE
+
+
+## The player may turn towards the walking direction (not in the middle of a swing).
+func can_turn() -> bool:
+	return state == State.READY or state == State.BLOCK
+
+
+func can_jump() -> bool:
+	return state == State.READY
+
+
+## Where the character faces (flat, unit length).
+func facing_dir() -> Vector3:
+	var yaw := _player.visual.rotation.y
+	return Vector3(-sin(yaw), 0, -cos(yaw))
+
+
+## An enemy attack reaches the player; from: where it comes from. Returns what happened.
+func receive_hit(amount: float, from: Vector3) -> String:
+	if state == State.DEAD:
+		return "none"
+	var result := "hit"
+	if state == State.DODGE and _t <= DODGE_SAFE:
+		result = "dodged"
+	elif state == State.BLOCK:
+		var to := from - _player.global_position
+		to.y = 0.0
+		if to.length() < 0.01 or to.normalized().dot(facing_dir()) > 0.1:
+			result = "parried" if _t <= PARRY_WINDOW else "blocked"
+	var taken := 0.0
+	match result:
+		"hit":
+			taken = vitals.damage(amount)
+		"blocked":
+			taken = vitals.damage(roundf(amount * config.block_damage))
+			vitals.drain(config.block_cost)
+	_show_hit(taken, result)
+	hit_taken.emit(taken, result)
+	if vitals.is_dead():
+		_die()
+	return result
+
+
+func _show_hit(taken: float, result: String) -> void:
+	var at := _player.global_position + Vector3(0, 2.2, 0)
+	match result:
+		"dodged":
+			FloatingText.spawn(_effects(), at, tr("COMBAT_DODGE"), Color(0.8, 0.9, 1.0), 0.8)
+		"parried":
+			FloatingText.spawn(_effects(), at, tr("COMBAT_PARRY"), Color(1.0, 0.85, 0.3), 1.2)
+		_:
+			FloatingText.spawn(_effects(), at, str(int(taken)), Color(1.0, 0.35, 0.3) if result == "hit" else Color(0.6, 0.75, 1.0))
+
+
+func _die() -> void:
+	_set_state(State.DEAD)
+	died.emit()
+
+
+func _set_state(value: State) -> void:
+	state = value
+	_t = 0.0
+
+
+func _start_light(step_number: int, move_dir: Vector3) -> void:
+	combo = step_number
+	_queued = false
+	_hit_done = false
+	_aim(move_dir)
+	_set_state(State.LIGHT)
+
+
+func _start_heavy(move_dir: Vector3) -> void:
+	if not vitals.spend(config.heavy_cost):
+		stamina_short = 0.0
+		return
+	_hit_done = false
+	_aim(move_dir)
+	_set_state(State.HEAVY)
+
+
+func _start_dodge(move_dir: Vector3) -> void:
+	if not vitals.spend(config.dodge_cost):
+		stamina_short = 0.0
+		return
+	_dodge_dir = move_dir.normalized() if move_dir.length() > 0.1 else facing_dir()
+	_player.visual.rotation.y = atan2(-_dodge_dir.x, -_dodge_dir.z)
+	_set_state(State.DODGE)
+
+
+## Turns towards the nearest enemy roughly where the player wants to hit.
+func _aim(move_dir: Vector3) -> void:
+	var want := move_dir.normalized() if move_dir.length() > 0.1 else facing_dir()
+	var best: Enemy = null
+	var best_d := AIM_RANGE
+	for enemy in enemies():
+		var to := enemy.global_position - _player.global_position
+		to.y = 0.0
+		var d := to.length() - enemy.radius()
+		if d < best_d and (to.length() < 0.01 or to.normalized().dot(want) >= AIM_ARC):
+			best = enemy
+			best_d = d
+	var dir := want
+	if best:
+		dir = best.global_position - _player.global_position
+		dir.y = 0.0
+	if dir.length() > 0.01:
+		_player.visual.rotation.y = atan2(-dir.x, -dir.z)
+
+
+## Hits every enemy in front within reach.
+func _strike(multiplier: float, reach: float, arc: float, heavy: bool) -> void:
+	var forward := facing_dir()
+	for enemy in enemies():
+		var to := enemy.global_position - _player.global_position
+		if absf(to.y) > 2.5:
+			continue
+		to.y = 0.0
+		var d := to.length() - enemy.radius()
+		if d > reach:
+			continue
+		if d > 0.3 and to.normalized().dot(forward) < arc:
+			continue
+		enemy.take_hit(config.player_hit(level, enemy.level, multiplier), heavy, _player.global_position)
+
+
+## Moves the player out of enemies' bodies (bumping into them, without climbing on top); not while rolling.
+func push_out_of_enemies() -> void:
+	if state == State.DODGE:
+		return
+	for enemy in enemies():
+		var to := _player.global_position - enemy.global_position
+		if absf(to.y) > 1.6:
+			continue
+		to.y = 0.0
+		var overlap := enemy.radius() + 0.35 - to.length()
+		if overlap > 0.0:
+			var away := to.normalized() if to.length() > 0.01 else -facing_dir()
+			_player.global_position += away * overlap
+
+
+## Living enemies in the scene.
+func enemies() -> Array[Enemy]:
+	var result: Array[Enemy] = []
+	if not is_inside_tree():
+		return result
+	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		var enemy := node as Enemy
+		if enemy and not enemy.is_dead():
+			result.append(enemy)
+	return result
+
+
+func _effects() -> Node:
+	return _player.get_parent() if _player.get_parent() else _player

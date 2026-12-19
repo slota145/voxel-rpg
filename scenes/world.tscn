@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/terrain_streamer.gd" id="2"]
@@ -9,6 +9,15 @@
 [ext_resource type="Script" path="res://scripts/ui/minimap.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/ui/world_map.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/ui/region_banner.gd" id="9"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch_attack.png" id="10"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch_attack_pressed.png" id="11"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch_heavy.png" id="12"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch_heavy_pressed.png" id="13"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch_dodge.png" id="14"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch_dodge_pressed.png" id="15"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch_block.png" id="16"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch_block_pressed.png" id="17"]
+[ext_resource type="Script" path="res://scripts/ui/player_hud.gd" id="18"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.3, 0.52, 0.9, 1)
@@ -75,6 +84,26 @@ texture_normal = ExtResource("5")
 texture_pressed = ExtResource("6")
 action = "jump"
 
+[node name="Attack" type="TouchScreenButton" parent="Hud/TouchControls"]
+unique_name_in_owner = true
+texture_normal = ExtResource("10")
+texture_pressed = ExtResource("11")
+
+[node name="Heavy" type="TouchScreenButton" parent="Hud/TouchControls"]
+unique_name_in_owner = true
+texture_normal = ExtResource("12")
+texture_pressed = ExtResource("13")
+
+[node name="Dodge" type="TouchScreenButton" parent="Hud/TouchControls"]
+unique_name_in_owner = true
+texture_normal = ExtResource("14")
+texture_pressed = ExtResource("15")
+
+[node name="Block" type="TouchScreenButton" parent="Hud/TouchControls"]
+unique_name_in_owner = true
+texture_normal = ExtResource("16")
+texture_pressed = ExtResource("17")
+
 [node name="MenuButton" type="Button" parent="Hud"]
 unique_name_in_owner = true
 offset_left = 24.0
@@ -82,6 +111,17 @@ offset_top = 24.0
 offset_right = 184.0
 offset_bottom = 88.0
 text = "PAUSE_MENU"
+
+[node name="PlayerHud" type="Control" parent="Hud"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 0
+offset_left = 200.0
+offset_top = 22.0
+offset_right = 560.0
+offset_bottom = 92.0
+mouse_filter = 2
+script = ExtResource("18")
 
 [node name="Minimap" type="Control" parent="Hud"]
 unique_name_in_owner = true
@@ -220,3 +260,61 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
 text = "PAUSE_QUIT"
+
+[node name="Death" type="Control" parent="Hud"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Shade" type="ColorRect" parent="Hud/Death"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.25, 0.02, 0.02, 0.5)
+
+[node name="Box" type="PanelContainer" parent="Hud/Death"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -280.0
+offset_top = -100.0
+offset_right = 280.0
+offset_bottom = 100.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Rows" type="VBoxContainer" parent="Hud/Death/Box"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Hud/Death/Box/Rows"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "DEATH_TITLE"
+horizontal_alignment = 1
+
+[node name="DeathInfo" type="Label" parent="Hud/Death/Box/Rows"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Respawn" type="Button" parent="Hud/Death/Box/Rows"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2

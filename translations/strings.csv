@@ -55,8 +55,8 @@ PAUSE_MENU,Menu,Menu
 PAUSE_TITLE,Pauza,Paused
 PAUSE_RESUME,Wróć do gry,Resume
 PAUSE_QUIT,Wyjdź do menu,Quit to menu
-CONTROLS_PC,"WASD – ruch, Shift – bieg, Spacja – skok, mysz – kamera, M – mapa, Esc – pauza","WASD – move, Shift – run, Space – jump, mouse – camera, M – map, Esc – pause"
-CONTROLS_TOUCH,"Lewa strona ekranu – ruch (mocno wychyl, by biec), prawa – kamera, strzałka – skok, minimapa – mapa","Left side of the screen – move (push far to run), right side – camera, arrow – jump, minimap – map"
+CONTROLS_PC,"WASD – ruch, Shift – bieg, Spacja – skok, mysz – kamera, lewy przycisk – atak (3 razy: kombinacja), prawy – mocny atak, Ctrl – przewrót, F (trzymaj) – blok, M – mapa, Esc – pauza","WASD – move, Shift – run, Space – jump, mouse – camera, left button – attack (3 times: combo), right – heavy attack, Ctrl – roll, F (hold) – block, M – map, Esc – pause"
+CONTROLS_TOUCH,"Lewa strona ekranu – ruch (mocno wychyl, by biec), prawa – kamera. Miecz – atak (3 razy: kombinacja), dwa miecze – mocny atak, strzałka w kółko – przewrót, tarcza (trzymaj) – blok, strzałka – skok, minimapa – mapa","Left side of the screen – move (push far to run), right side – camera. Sword – attack (3 times: combo), two swords – heavy attack, round arrow – roll, shield (hold) – block, arrow – jump, minimap – map"
 OPTIONS_QUALITY,Grafika,Graphics
 QUALITY_LOW,Niska (zasięg 160 m),Low (160 m view)
 QUALITY_MEDIUM,Średnia (zasięg 320 m),Medium (320 m view)
@@ -82,3 +82,18 @@ MAP_TRAVEL,Podróżuj,Travel
 MAP_CANCEL,Anuluj,Cancel
 MAP_NO_SHRINES,"Nie odkryto jeszcze żadnej kapliczki. Podejdź do kapliczki, żeby ją odkryć.","No shrines discovered yet. Walk up to a shrine to discover it."
 MAP_SHRINE_ROW,%s (%s km),%s (%s km)
+ENEMY_GLOOP,Glutek,Gloop
+ENEMY_TUSKER,Kłowiec,Tusker
+ENEMY_GOLEM,Głazownik,Boulderkin
+ENEMY_LABEL,%s · poz. %d,%s · Lv %d
+COMBAT_PARRY,Parada!,Parry!
+COMBAT_DODGE,Unik,Dodged
+COMBAT_XP,+%d PD,+%d XP
+LEVEL_UP,Nowy poziom!,Level up!
+LEVEL_UP_SUB,Poziom %d,Level %d
+DEATH_TITLE,Twoja postać upadła,You have fallen
+DEATH_XP_LOST,Utracone doświadczenie: %d,Experience lost: %d
+DEATH_NO_XP_LOST,Bez straty doświadczenia,No experience lost
+DEATH_RESPAWN_SHRINE,Wróć do kapliczki,Return to the shrine
+DEATH_RESPAWN_START,Wróć na start,Return to the start
+RESPAWNING,Powrót... (%d),Returning... (%d)

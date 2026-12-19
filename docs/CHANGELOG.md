@@ -2,7 +2,28 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
-## W przygotowaniu – Regiony i biomy (M2)
+## 0.4.0 – Walka (M3)
+
+- **Miecz**: trzy szybkie ciosy składają się w kombinację (ostatni jest mocniejszy), do tego mocny, szeroki atak.
+  Ataki same obracają postać do najbliższego wroga przed nią.
+- **Przewrót**: na chwilę chroni przed każdym ciosem. **Blok** przyjmuje tylko część obrażeń, a blok podniesiony
+  tuż przed ciosem to **parada**: zero obrażeń, a wróg na chwilę traci równowagę.
+- **Wytrzymałość** (zielony pasek): zużywają ją przewrót, mocny atak i blokowane ciosy; szybko wraca.
+- **Pierwsi wrogowie** w obozach po całym świecie (poza wioskami, kapliczkami i okolicą startu):
+  **Glutek** (łąki) skacze tam, gdzie stała postać; **Kłowiec** (lasy) szarżuje po prostej;
+  **Głazownik** (góry) uderza pięściami w ziemię wokół siebie. Każdy atak zapowiada **czerwone pole na ziemi**,
+  które się wypełnia – kiedy jest pełne, przychodzi cios. Po ataku wróg jest na chwilę odsłonięty.
+- Nad wrogiem: nazwa, poziom (kolor mówi, jak jest groźny) i pasek zdrowia. Nad trafionymi liczby obrażeń.
+- **Zdrowie, poziomy i doświadczenie**: pasek zdrowia, wytrzymałości i doświadczenia w lewym górnym rogu.
+  Pokonani wrogowie dają doświadczenie (słabsi od postaci – mniej), nowy poziom daje więcej zdrowia i siły.
+  Wrogowie są tym silniejsi, im dalej od startu. Poziom i doświadczenie zapisują się w postaci.
+- **Śmierć**: postać traci 10% doświadczenia potrzebnego do następnego poziomu (nigdy całego poziomu)
+  i wraca przy ostatniej odkrytej lub odwiedzonej kapliczce (albo na starcie).
+- Telefon: przyciski ataku, mocnego ataku, przewrotu i bloku w prawym dolnym rogu.
+  Komputer: lewy przycisk myszy – atak, prawy – mocny atak, Ctrl – przewrót, F – blok.
+- Ta wersja wymaga pobrania całej gry (nowy numer wersji).
+
+## 0.3.0 – Regiony i biomy (M2)
 
 - **Regiony**: świat dzieli się na krainy szerokie na ok. 1,2 km, każda z nazwą (np. „Las Varen”) i przedziałem
   poziomów. Im dalej od startu, tym wyższe poziomy (1–10, 10–20… aż po regiony końcowe 60+).

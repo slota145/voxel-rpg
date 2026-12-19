@@ -17,3 +17,8 @@ func take_look() -> Vector2:
 	var l := look
 	look = Vector2.ZERO
 	return l
+## Fighting: light and heavy attack, roll (one press each, cleared when used) and block (held).
+var attack := false
+var heavy := false
+var dodge := false
+var block := false

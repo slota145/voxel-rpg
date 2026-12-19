@@ -1,0 +1,555 @@
+class_name Enemy
+extends CharacterBody3D
+## An enemy (GDD 7): wanders around its camp, notices the player, comes closer and attacks. Every attack is
+## announced by a red area on the ground (Telegraph) before it hits, and leaves the enemy open for a moment.
+## Gloops leap onto the player's spot, tuskers charge along a line, boulderkin slam the ground around them.
+## The model is built from boxes in code; a bar with the name, level and health floats above it.
+
+signal died(enemy: Enemy)
+
+const GROUP := &"enemies"
+enum State { IDLE, CHASE, WINDUP, STRIKE, RECOVER, STAGGER, RETURN, DEAD }
+
+const GRAVITY := 24.0
+const STEP_HEIGHT := 1.1
+## Gives up the chase this far (m) from its camp, and walks back healing.
+const LEASH := 30.0
+const STAGGER_TIME := 1.3
+const LEAP_TIME := 0.5
+const DEATH_TIME := 0.9
+const FLASH_TIME := 0.12
+## Render layer of characters (the telegraph decals skip it).
+const CHARACTER_LAYER := 2
+
+var type: EnemyType
+var level := 1
+var config: CombatConfig
+var generator: TerrainGenerator
+var target: Player
+var vitals: Vitals
+## Camp it belongs to (EnemyCamps cell) and where it lives.
+var camp := Vector2i.ZERO
+var home := Vector3.ZERO
+var state := State.IDLE
+
+var _t := 0.0
+var _cooldown := 0.0
+var _wander := Vector3.ZERO
+var _wander_timer := 0.0
+var _telegraph: Telegraph
+var _strike_from := Vector3.ZERO
+var _strike_to := Vector3.ZERO
+var _strike_dir := Vector3.FORWARD
+var _strike_hit := false
+var _flash := 0.0
+var _flashing := false
+var _knock := Vector3.ZERO
+var _time := 0.0
+var _model := Node3D.new()
+var _parts: Dictionary = {}  # name -> MeshInstance3D
+var _materials: Array[StandardMaterial3D] = []
+var _bar := Node3D.new()
+var _bar_fill := QuadMesh.new()
+var _label := Label3D.new()
+
+
+func setup(enemy_type: EnemyType, enemy_level: int, combat_config: CombatConfig, gen: TerrainGenerator, at: Vector3) -> void:
+	type = enemy_type
+	level = enemy_level
+	config = combat_config
+	generator = gen
+	home = at
+	vitals = Vitals.new(config.enemy_max_health(type, level))
+	position = at
+	_wander = at
+	collision_layer = 4  # enemies
+	collision_mask = 1 | 4  # terrain and each other; the player is pushed out softly (PlayerCombat)
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = radius()
+	capsule.height = maxf(type.size * 1.1, capsule.radius * 2.0)
+	shape.shape = capsule
+	shape.position = Vector3(0, capsule.height * 0.5, 0)
+	add_child(shape)
+	add_child(_model)
+	_build_model()
+	_build_bar()
+	add_to_group(GROUP)
+
+
+## Radius of its body (m).
+func radius() -> float:
+	return type.size * (0.55 if type.attack != EnemyType.Attack.CHARGE else 0.5)
+
+
+func is_dead() -> bool:
+	return state == State.DEAD
+
+
+## Name with level, as shown above it.
+func title() -> String:
+	return tr("ENEMY_LABEL") % [tr(type.name_key), level]
+
+
+## A sword hit from the player.
+func take_hit(amount: float, heavy: bool, from: Vector3) -> void:
+	if is_dead():
+		return
+	var taken := vitals.damage(amount)
+	_flash = FLASH_TIME
+	FloatingText.spawn(get_parent(), global_position + Vector3(0, type.size + 1.0, 0), str(int(taken)),
+		Color(1.0, 0.95, 0.6) if heavy else Color.WHITE, 1.15 if heavy else 1.0)
+	var away := global_position - from
+	away.y = 0.0
+	if away.length() > 0.01:
+		_knock = away.normalized() * ((5.0 if heavy else 2.0) / (1.0 if not type.steady else 3.0))
+	if vitals.is_dead():
+		_die()
+		return
+	if heavy and not type.steady and (state == State.WINDUP or state == State.RECOVER):
+		stagger()
+	elif state == State.IDLE or state == State.RETURN:
+		_set_state(State.CHASE)
+
+
+## Knocked off balance (a parry or a heavy hit): stops its attack and is open to hits.
+func stagger() -> void:
+	if is_dead():
+		return
+	_clear_telegraph()
+	_set_state(State.STAGGER)
+
+
+func _set_state(value: State) -> void:
+	state = value
+	_t = 0.0
+
+
+func _physics_process(delta: float) -> void:
+	_time += delta
+	_t += delta
+	_cooldown -= delta
+	_flash = maxf(0.0, _flash - delta)
+	_knock = _knock.move_toward(Vector3.ZERO, 14.0 * delta)
+	var want := Vector3.ZERO  # horizontal velocity
+	var speed := type.speed
+	var player_ok := target != null and not target.frozen and not target.combat.is_dead()
+	var to_player := (target.global_position - global_position) if target else Vector3.ZERO
+	to_player.y = 0.0
+	var player_dist := to_player.length()
+	var home_dist := Vector2(global_position.x - home.x, global_position.z - home.z).length()
+	match state:
+		State.IDLE:
+			_wander_timer -= delta
+			if _wander_timer <= 0.0:
+				_wander_timer = randf_range(2.0, 5.0)
+				var a := randf() * TAU
+				_wander = home + Vector3(cos(a), 0, sin(a)) * randf_range(0.0, 5.0)
+			var to_wander := _wander - global_position
+			to_wander.y = 0.0
+			if to_wander.length() > 0.5:
+				want = to_wander.normalized() * speed * 0.45
+			if player_ok and player_dist < type.notice_range:
+				_set_state(State.CHASE)
+		State.CHASE:
+			if not player_ok:
+				_set_state(State.RETURN)
+			elif home_dist > LEASH:
+				_set_state(State.RETURN)
+			elif player_dist <= type.attack_range and _cooldown <= 0.0:
+				_start_windup(to_player)
+			elif player_dist > radius() + 1.2:
+				want = to_player.normalized() * speed
+			_face(to_player, delta)
+		State.WINDUP:
+			if type.attack == EnemyType.Attack.LEAP:
+				_face(_strike_to - global_position, delta)
+			_telegraph.set_progress(_t / type.windup)
+			if _t >= type.windup:
+				_start_strike()
+		State.STRIKE:
+			want = _strike(delta)
+		State.RECOVER:
+			if _t >= type.recover:
+				_cooldown = type.cooldown
+				_set_state(State.CHASE)
+		State.STAGGER:
+			if _t >= STAGGER_TIME:
+				_cooldown = type.cooldown * 0.5
+				_set_state(State.CHASE)
+		State.RETURN:
+			var back := home - global_position
+			back.y = 0.0
+			if back.length() < 1.5:
+				vitals.heal_full()
+				_set_state(State.IDLE)
+			else:
+				want = back.normalized() * speed * 1.3
+				_face(back, delta)
+		State.DEAD:
+			_animate_death()
+			if _t >= DEATH_TIME:
+				queue_free()
+			return
+	if state != State.STRIKE or type.attack != EnemyType.Attack.LEAP:
+		_move(want + _knock, delta)
+	_animate(delta, want.length())
+	_update_bar()
+
+
+func _start_windup(to_player: Vector3) -> void:
+	_set_state(State.WINDUP)
+	_strike_hit = false
+	_strike_from = global_position
+	_telegraph = Telegraph.new()
+	get_parent().add_child(_telegraph)
+	match type.attack:
+		EnemyType.Attack.LEAP:
+			var reach := minf(to_player.length(), type.attack_range + 0.5)
+			_strike_to = global_position + to_player.normalized() * reach
+			_strike_to.y = _ground(_strike_to)
+			_telegraph.setup_circle(type.hit_radius)
+			_telegraph.global_position = _strike_to
+		EnemyType.Attack.CHARGE:
+			_strike_dir = to_player.normalized()
+			_telegraph.setup_line(type.charge_length + radius(), type.hit_radius)
+			_telegraph.global_position = global_position
+			_telegraph.rotation.y = atan2(-_strike_dir.x, -_strike_dir.z)
+			rotation.y = _telegraph.rotation.y
+		EnemyType.Attack.SLAM:
+			_telegraph.setup_circle(type.hit_radius)
+			_telegraph.global_position = global_position
+	_telegraph.set_progress(0.0)
+
+
+func _start_strike() -> void:
+	_set_state(State.STRIKE)
+	_strike_from = global_position
+	if type.attack == EnemyType.Attack.SLAM:
+		_hit_player_within(global_position, type.hit_radius)
+		_finish_strike()
+
+
+## One frame of the attack itself; returns the horizontal velocity.
+func _strike(_delta: float) -> Vector3:
+	match type.attack:
+		EnemyType.Attack.LEAP:
+			var k := clampf(_t / LEAP_TIME, 0.0, 1.0)
+			var p := _strike_from.lerp(_strike_to, k)
+			p.y += sin(k * PI) * 2.2
+			global_position = p
+			if k >= 1.0:
+				_hit_player_within(_strike_to, type.hit_radius)
+				_finish_strike()
+		EnemyType.Attack.CHARGE:
+			var run := Vector2(global_position.x - _strike_from.x, global_position.z - _strike_from.z).length()
+			if not _strike_hit and target and _distance_to_player() < type.hit_radius + 0.4:
+				_strike_hit = true
+				_hit_player()
+			if run >= type.charge_length or _t > type.charge_length / type.charge_speed + 0.3:
+				_finish_strike()
+				return Vector3.ZERO
+			return _strike_dir * type.charge_speed
+	return Vector3.ZERO
+
+
+func _finish_strike() -> void:
+	_clear_telegraph()
+	if state == State.STRIKE:  # not when a parry already knocked it off balance
+		_set_state(State.RECOVER)
+
+
+func _hit_player_within(center: Vector3, reach: float) -> void:
+	if target == null:
+		return
+	var d := Vector2(target.global_position.x - center.x, target.global_position.z - center.z).length()
+	if d <= reach + 0.35 and absf(target.global_position.y - center.y) < 2.5:
+		_hit_player()
+
+
+func _hit_player() -> void:
+	if target.frozen:
+		return
+	var result := target.combat.receive_hit(config.enemy_hit(type, level, target.combat.level), global_position)
+	if result == "parried":
+		stagger()
+
+
+func _distance_to_player() -> float:
+	return Vector2(target.global_position.x - global_position.x, target.global_position.z - global_position.z).length()
+
+
+func _clear_telegraph() -> void:
+	if is_instance_valid(_telegraph):
+		_telegraph.queue_free()
+	_telegraph = null
+
+
+func _die() -> void:
+	_clear_telegraph()
+	_set_state(State.DEAD)
+	remove_from_group(GROUP)
+	collision_layer = 0
+	_bar.hide()
+	died.emit(self)
+
+
+func _exit_tree() -> void:
+	_clear_telegraph()
+
+
+## Walks with a velocity: steps up terraces like the player, never into the sea, always on the ground.
+func _move(horizontal: Vector3, delta: float) -> void:
+	if horizontal.length() > 0.1 and generator:
+		var ahead := global_position + horizontal.normalized() * (radius() + 0.2)
+		var ground := _ground(ahead)
+		if ground < _water_level() - 0.3:
+			horizontal = Vector3.ZERO  # stays out of the sea
+		else:
+			var rise := ground - global_position.y
+			if rise > 0.05 and rise <= STEP_HEIGHT and (is_on_floor() or _on_ground()):
+				global_position.y += rise + 0.01
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
+	velocity.y -= GRAVITY * delta
+	move_and_slide()
+	if generator:
+		var g := _ground(global_position)
+		if global_position.y < g:
+			global_position.y = g
+			velocity.y = maxf(velocity.y, 0.0)
+
+
+func _on_ground() -> bool:
+	return generator != null and global_position.y <= _ground(global_position) + 0.08
+
+
+func _ground(at: Vector3) -> float:
+	if generator == null:
+		return at.y
+	var bs := generator.config.block_size
+	return generator.height_at(floori(at.x / bs), floori(at.z / bs)) * bs
+
+
+func _water_level() -> float:
+	return generator.config.sea_level * generator.config.block_size
+
+
+func _face(direction: Vector3, delta: float) -> void:
+	if direction.length() > 0.05:
+		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), 1.0 - exp(-10.0 * delta))
+
+
+# --- look ---
+
+func _material(color: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 0.85
+	_materials.append(m)
+	return m
+
+
+func _part(part_name: String, size: Vector3, at: Vector3, material: Material, parent: Node3D = null) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = material
+	var m := MeshInstance3D.new()
+	m.name = part_name
+	m.mesh = mesh
+	m.position = at
+	m.layers = CHARACTER_LAYER
+	(parent if parent else _model).add_child(m)
+	_parts[part_name] = m
+	return m
+
+
+func _build_model() -> void:
+	var s := type.size
+	var body := _material(type.color)
+	var alt := _material(type.alt_color)
+	var detail := _material(type.detail_color)
+	match type.attack:
+		EnemyType.Attack.LEAP:
+			var b := _part("body", Vector3(s, s * 0.85, s), Vector3(0, s * 0.425, 0), body)
+			_part("top", Vector3(s * 0.7, s * 0.15, s * 0.7), Vector3(0, s * 0.5, 0), alt, b)
+			_part("eye_l", Vector3(s * 0.12, s * 0.2, 0.02), Vector3(-s * 0.2, s * 0.08, -s * 0.5), detail, b)
+			_part("eye_r", Vector3(s * 0.12, s * 0.2, 0.02), Vector3(s * 0.2, s * 0.08, -s * 0.5), detail, b)
+			_part("mouth", Vector3(s * 0.3, s * 0.06, 0.02), Vector3(0, -s * 0.14, -s * 0.5), detail, b)
+		EnemyType.Attack.CHARGE:
+			var b := _part("body", Vector3(s * 0.9, s * 0.75, s * 1.4), Vector3(0, s * 0.72, 0), body)
+			_part("mane", Vector3(s * 0.5, s * 0.2, s * 1.1), Vector3(0, s * 0.45, 0.05), alt, b)
+			var head := _part("head", Vector3(s * 0.66, s * 0.6, s * 0.55), Vector3(0, s * 0.05, -s * 0.9), body, b)
+			_part("snout", Vector3(s * 0.4, s * 0.3, s * 0.2), Vector3(0, -s * 0.12, -s * 0.36), alt, head)
+			_part("tusk_l", Vector3(s * 0.08, s * 0.3, s * 0.08), Vector3(-s * 0.24, -s * 0.02, -s * 0.38), detail, head)
+			_part("tusk_r", Vector3(s * 0.08, s * 0.3, s * 0.08), Vector3(s * 0.24, -s * 0.02, -s * 0.38), detail, head)
+			_part("eye_l", Vector3(s * 0.08, s * 0.08, 0.02), Vector3(-s * 0.2, s * 0.12, -s * 0.28), _material(Color(0.1, 0.08, 0.06)), head)
+			_part("eye_r", Vector3(s * 0.08, s * 0.08, 0.02), Vector3(s * 0.2, s * 0.12, -s * 0.28), _material(Color(0.1, 0.08, 0.06)), head)
+			_part("ear_l", Vector3(s * 0.12, s * 0.18, s * 0.08), Vector3(-s * 0.26, s * 0.36, -s * 0.1), alt, head)
+			_part("ear_r", Vector3(s * 0.12, s * 0.18, s * 0.08), Vector3(s * 0.26, s * 0.36, -s * 0.1), alt, head)
+			# hooves float under the body, like the player's feet
+			for i in 4:
+				var x := (-0.3 if i % 2 == 0 else 0.3) * s
+				var z := (-0.45 if i < 2 else 0.45) * s
+				_part("foot%d" % i, Vector3(s * 0.22, s * 0.16, s * 0.26), Vector3(x, s * 0.08, z), alt)
+		EnemyType.Attack.SLAM:
+			var b := _part("body", Vector3(s * 0.95, s * 0.85, s * 0.7), Vector3(0, s * 0.85, 0), body)
+			_part("moss", Vector3(s * 0.7, s * 0.14, s * 0.5), Vector3(0, s * 0.48, 0), _material(Color(0.36, 0.58, 0.3)), b)
+			var head := _part("head", Vector3(s * 0.42, s * 0.36, s * 0.38), Vector3(0, s * 0.56, -s * 0.06), alt, b)
+			var glow := _material(type.detail_color)
+			glow.emission_enabled = true
+			glow.emission = type.detail_color
+			glow.emission_energy_multiplier = 1.4
+			glow.set_meta("glow", type.detail_color)
+			_part("eye_l", Vector3(s * 0.08, s * 0.06, 0.02), Vector3(-s * 0.1, s * 0.02, -s * 0.2), glow, head)
+			_part("eye_r", Vector3(s * 0.08, s * 0.06, 0.02), Vector3(s * 0.1, s * 0.02, -s * 0.2), glow, head)
+			_part("fist_l", Vector3(s * 0.42, s * 0.42, s * 0.42), Vector3(-s * 0.75, s * 0.7, -s * 0.1), alt)
+			_part("fist_r", Vector3(s * 0.42, s * 0.42, s * 0.42), Vector3(s * 0.75, s * 0.7, -s * 0.1), alt)
+			_part("foot_l", Vector3(s * 0.3, s * 0.2, s * 0.38), Vector3(-s * 0.26, s * 0.1, 0), alt)
+			_part("foot_r", Vector3(s * 0.3, s * 0.2, s * 0.38), Vector3(s * 0.26, s * 0.1, 0), alt)
+	for p: MeshInstance3D in _parts.values():
+		p.set_meta("base", p.position)
+
+
+func _build_bar() -> void:
+	_bar.position = Vector3(0, _model_height() + 0.55, 0)
+	add_child(_bar)
+	var back := QuadMesh.new()
+	back.size = Vector2(1.0, 0.11)
+	back.material = _bar_material(Color(0.07, 0.09, 0.16, 0.8), 0)
+	var back_mesh := MeshInstance3D.new()
+	back_mesh.mesh = back
+	back_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_bar.add_child(back_mesh)
+	_bar_fill.size = Vector2(0.96, 0.07)
+	_bar_fill.material = _bar_material(Color(0.9, 0.25, 0.2), 1)
+	var fill_mesh := MeshInstance3D.new()
+	fill_mesh.mesh = _bar_fill
+	fill_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_bar.add_child(fill_mesh)
+	_label.text = title()
+	_label.font_size = 36
+	_label.outline_size = 10
+	_label.pixel_size = 0.006
+	_label.position = Vector3(0, 0.2, 0)
+	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_label.no_depth_test = true
+	_label.render_priority = 3
+	_label.outline_render_priority = 2
+	_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_bar.add_child(_label)
+	_bar.hide()
+
+
+func _bar_material(color: Color, priority: int) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.no_depth_test = true
+	m.render_priority = priority
+	return m
+
+
+func _model_height() -> float:
+	match type.attack:
+		EnemyType.Attack.CHARGE:
+			return type.size * 1.2
+		EnemyType.Attack.SLAM:
+			return type.size * 1.75
+	return type.size * 0.95
+
+
+## Colour of the name: how dangerous it is for the player's level.
+func label_color(player_level: int) -> Color:
+	var gap := level - player_level
+	if gap >= 5:
+		return Color(1.0, 0.3, 0.25)
+	if gap >= 2:
+		return Color(1.0, 0.65, 0.25)
+	if gap <= -config.xp_gray_gap - 1:
+		return Color(0.7, 0.7, 0.7)
+	if gap <= -2:
+		return Color(0.5, 0.9, 0.45)
+	return Color(1.0, 0.95, 0.7)
+
+
+func _update_bar() -> void:
+	var engaged := state != State.IDLE and state != State.RETURN
+	_bar.visible = engaged or vitals.health < vitals.max_health
+	if not _bar.visible:
+		return
+	var share := vitals.health / vitals.max_health
+	_bar_fill.size = Vector2(0.96 * share, 0.07)
+	_bar_fill.center_offset = Vector3(-0.48 * (1.0 - share), 0, 0.001)
+	if target:
+		_label.modulate = label_color(target.combat.level)
+
+
+func _animate(delta: float, speed: float) -> void:
+	var s := type.size
+	var w := 1.0 - exp(-12.0 * delta)
+	if (_flash > 0.0) != _flashing:
+		_flashing = _flash > 0.0
+		for m: StandardMaterial3D in _materials:
+			var glow: Color = m.get_meta("glow", Color.BLACK)
+			m.emission_enabled = _flashing or glow != Color.BLACK
+			m.emission = Color.WHITE if _flashing else glow
+			m.emission_energy_multiplier = 0.8 if _flashing else 1.4
+	var squash := 1.0
+	var lift := 0.0
+	var wobble := 0.0
+	match type.attack:
+		EnemyType.Attack.LEAP:
+			if state == State.WINDUP:
+				squash = 1.0 - 0.35 * minf(1.0, _t / type.windup)
+			elif state == State.STRIKE:
+				squash = 1.2
+			elif speed > 0.2:
+				var hop := absf(sin(_time * 7.0))
+				lift = hop * 0.35 * s
+				squash = 0.9 + hop * 0.2
+			else:
+				squash = 1.0 + sin(_time * 3.0) * 0.04
+		EnemyType.Attack.CHARGE:
+			var step := sin(_time * (14.0 if state == State.STRIKE else 9.0)) * minf(1.0, speed / 3.0)
+			for i in 4:
+				var f: MeshInstance3D = _parts["foot%d" % i]
+				var base: Vector3 = f.get_meta("base")
+				var sign := 1.0 if (i == 0 or i == 3) else -1.0
+				f.position = f.position.lerp(base + Vector3(0, maxf(0.0, step * sign) * 0.15 * s, step * sign * 0.2 * s), w)
+			if state == State.WINDUP:
+				# scrapes the ground, head down
+				var scrape := sin(_t * 18.0)
+				var f0: MeshInstance3D = _parts["foot0"]
+				f0.position = (f0.get_meta("base") as Vector3) + Vector3(0, absf(scrape) * 0.15 * s, scrape * 0.2 * s)
+				_parts["head"].rotation.x = lerp_angle(_parts["head"].rotation.x, -0.3, w)
+			else:
+				_parts["head"].rotation.x = lerp_angle(_parts["head"].rotation.x, 0.0, w)
+		EnemyType.Attack.SLAM:
+			var raise := 0.0
+			if state == State.WINDUP:
+				raise = minf(1.0, _t / type.windup)
+			elif state == State.RECOVER and _t < 0.3:
+				raise = -0.6
+			for side: String in ["fist_l", "fist_r"]:
+				var f: MeshInstance3D = _parts[side]
+				var base: Vector3 = f.get_meta("base")
+				var bob := sin(_time * 2.0 + (0.0 if side == "fist_l" else 1.5)) * 0.06 * s
+				var up := Vector3(0, raise * 1.1 * s, 0) if raise >= 0.0 else Vector3(0, raise * 0.7 * s, -0.3 * s)
+				f.position = f.position.lerp(base + up + Vector3(0, bob, 0), w)
+	if state == State.STAGGER:
+		wobble = sin(_t * 20.0) * 0.15
+	elif state == State.RECOVER and type.attack == EnemyType.Attack.CHARGE:
+		wobble = sin(_t * 10.0) * 0.1  # dizzy after running
+	_model.scale = _model.scale.lerp(Vector3(1.0 / sqrt(squash), squash, 1.0 / sqrt(squash)), w)
+	_model.position.y = lerpf(_model.position.y, lift, w)
+	_model.rotation.z = wobble
+
+
+func _animate_death() -> void:
+	var k := clampf(_t / DEATH_TIME, 0.0, 1.0)
+	_model.scale = Vector3.ONE * maxf(0.05, 1.0 - k)
+	_model.rotation.z = k * 1.2
+	_model.position.y = k * 0.3

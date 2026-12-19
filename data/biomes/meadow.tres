@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="Biome" format=3]
 
 [ext_resource type="Script" path="res://scripts/world/biome.gd" id="1_fpjyh"]
+[ext_resource type="Resource" path="res://data/enemies/gloop.tres" id="e_gloop"]
+[ext_resource type="Script" path="res://scripts/combat/enemy_type.gd" id="s_enemy_type"]
 
 [resource]
 script = ExtResource("1_fpjyh")
@@ -12,3 +14,4 @@ grass_alt_color = Color(0.62, 0.84, 0.34, 1)
 tree_density = 0.04
 canopy_color = Color(0.3, 0.6, 0.24, 1)
 canopy_alt_color = Color(0.38, 0.66, 0.26, 1)
+enemies = Array[ExtResource("s_enemy_type")]([ExtResource("e_gloop")])

@@ -1,8 +1,9 @@
 class_name TouchControls
 extends Control
 ## Touch controls in the world: a floating stick (appears where the left half of the screen is touched),
-## camera turning by dragging on the right half, and the jump button (TouchScreenButton: works together
-## with the stick, several fingers at once). Writes into a PlayerInput.
+## camera turning by dragging on the right half, and the buttons in the right corner: attack (big), heavy
+## attack, roll, block (hold) and jump (TouchScreenButtons: work together with the stick, several fingers
+## at once). Writes into a PlayerInput.
 
 const STICK_RADIUS := 90.0
 ## Stick pushed this far (0..1) means running.
@@ -19,17 +20,44 @@ var _stick_offset := Vector2.ZERO
 var _look_index := -1
 
 @onready var _jump: TouchScreenButton = %Jump
+@onready var _attack: TouchScreenButton = %Attack
+@onready var _heavy: TouchScreenButton = %Heavy
+@onready var _dodge: TouchScreenButton = %Dodge
+@onready var _block: TouchScreenButton = %Block
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	resized.connect(_place_buttons)
 	_place_buttons()
+	_attack.pressed.connect(_set_input.bind("attack", true))
+	_heavy.pressed.connect(_set_input.bind("heavy", true))
+	_dodge.pressed.connect(_set_input.bind("dodge", true))
+	_block.pressed.connect(_set_input.bind("block", true))
+	_block.released.connect(_set_input.bind("block", false))
 
 
+func _set_input(field: StringName, value: bool) -> void:
+	if input:
+		input.set(field, value)
+
+
+## Centres of the buttons, measured from the bottom right corner of the screen.
 func _place_buttons() -> void:
-	var tex_size := _jump.texture_normal.get_size() * _jump.scale
-	_jump.position = size - tex_size - Vector2(70, 70)
+	_place(_attack, Vector2(150, 150), 100.0)
+	_place(_jump, Vector2(330, 100), 70.0)
+	_place(_heavy, Vector2(310, 265), 70.0)
+	_place(_dodge, Vector2(170, 340), 70.0)
+	_place(_block, Vector2(490, 100), 70.0)
+
+
+func _place(button: TouchScreenButton, from_corner: Vector2, radius: float) -> void:
+	button.scale = Vector2.ONE * (radius * 2.0 / button.texture_normal.get_size().x)
+	button.position = size - from_corner - Vector2(radius, radius)
+
+
+func buttons() -> Array[TouchScreenButton]:
+	return [_attack, _heavy, _dodge, _block, _jump]
 
 
 ## Stops any touch in progress (pause, scene change).
@@ -40,6 +68,7 @@ func release_all() -> void:
 	if input:
 		input.move = Vector2.ZERO
 		input.sprint = false
+		input.block = false
 	queue_redraw()
 
 
@@ -69,8 +98,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _touch_started(index: int, pos: Vector2) -> void:
-	if _jump_rect().has_point(pos):
-		return
+	for button in buttons():
+		if _button_rect(button).has_point(pos):
+			return
 	for b in blockers:
 		if b.is_visible_in_tree() and b.get_global_rect().has_point(pos):
 			return
@@ -83,8 +113,8 @@ func _touch_started(index: int, pos: Vector2) -> void:
 		_look_index = index
 
 
-func _jump_rect() -> Rect2:
-	return Rect2(_jump.global_position, _jump.texture_normal.get_size() * _jump.scale)
+func _button_rect(button: TouchScreenButton) -> Rect2:
+	return Rect2(button.global_position, button.texture_normal.get_size() * button.scale)
 
 
 func _draw() -> void:

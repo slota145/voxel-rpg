@@ -7,7 +7,7 @@ z przedziałami poziomów, lochy, łup z rzadkościami i legendami, udawani grac
 **Wizja: `docs/GDD.md`** (przeczytaj przed implementacją gameplayu; punkty [DO USTALENIA] rozstrzyga autor).
 **Plan: `docs/ROADMAP.md`.**
 
-Stan: M0 (szkielet) i M1 (teren i postać) gotowe. Następny etap: M2 (regiony i biomy).
+Stan: M0–M3 (szkielet, teren i postać, regiony i biomy, walka) gotowe. Następny etap: M4 (łup).
 Jak uruchomić testy, buildy i zrzuty ekranu oraz struktura folderów: `README.md`.
 
 ## Współpraca
