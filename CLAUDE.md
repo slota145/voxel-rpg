@@ -16,6 +16,7 @@ Jak uruchomić testy, buildy i zrzuty ekranu oraz struktura folderów: `README.m
 - Bądź miły i entuzjastyczny, proponuj pomysły, ale **wyraźnie oddzielaj je od ustaleń**
   i nie dodawaj funkcji bez zgody autora. Bądź szczery, gdy coś jest ryzykowne lub zbyt pracochłonne.
 - Wybory dla autora zadawaj w formie ankiety (opcje do kliknięcia, rekomendacja na pierwszym miejscu).
+- Autor zgadza się na scalanie PR do `main` bez pytania, gdy praca jest skończona, a testy i CI przechodzą.
 - Styl wizualny: voxelowy w duchu gatunku, ale **nie kopia konkretnej gry** (własne postacie, modele, HUD, nazwy).
   Zrzuty z innych gier nie trafiają do repozytorium (jest publiczne).
 
