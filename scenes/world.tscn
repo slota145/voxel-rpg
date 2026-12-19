@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/terrain_streamer.gd" id="2"]
@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://scripts/ui/touch_controls.gd" id="4"]
 [ext_resource type="Texture2D" path="res://assets/ui/touch_jump.png" id="5"]
 [ext_resource type="Texture2D" path="res://assets/ui/touch_jump_pressed.png" id="6"]
+[ext_resource type="Script" path="res://scripts/ui/minimap.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/ui/world_map.gd" id="8"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.3, 0.52, 0.9, 1)
@@ -79,6 +81,30 @@ offset_top = 24.0
 offset_right = 184.0
 offset_bottom = 88.0
 text = "PAUSE_MENU"
+
+[node name="Minimap" type="Control" parent="Hud"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -244.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = 244.0
+grow_horizontal = 0
+script = ExtResource("7")
+
+[node name="WorldMap" type="Control" parent="Hud"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("8")
 
 [node name="Loading" type="Control" parent="Hud"]
 unique_name_in_owner = true

@@ -41,10 +41,12 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
 
 - `scripts/core/` – logika bez widoku (zapisy `SaveStore`, `Updater`, `MarkdownDoc`, autoload `Game`)
 - `scripts/world/` – teren: `TerrainGenerator` (wysokość i kolor kolumny z ziarna), `ChunkMesher` (siatka kawałka),
-  `LodTree` (które kawałki i jak szczegółowe), `TerrainStreamer` (budowanie w tle), scena świata
+  `LodTree` (które kawałki i jak szczegółowe), `TerrainStreamer` (budowanie w tle), scena świata;
+  mapy: `ExplorationMap` (co postać odkryła), `MapPainter` (obrazki minimapy), `MapMesher` (makieta mapy 3D)
 - `scripts/player/` – postać (ruch, kamera, animacja dłoni i stóp), `scenes/player.tscn` – jej model z klocków
 - `data/terrain/default.tres` – parametry terenu (morze, góry, tarasy, kolory)
-- `scripts/ui/`, `scenes/`, `ui/theme.tres` – ekrany i wygląd
+- `scripts/ui/`, `scenes/`, `ui/theme.tres` – ekrany i wygląd (w tym `Minimap` i `WorldMap`)
 - `translations/strings.csv` – teksty dla gracza (klucze, kolumny `pl` i `en`)
 - `tests/` – testy bez okna, `tools/` – budowanie, zrzuty, CI
-- Zapisy gracza: `user://saves/characters/<id>.json` (postać) i `user://saves/worlds/<id>.json` (świat)
+- Zapisy gracza: `user://saves/characters/<id>.json` (postać), `user://saves/worlds/<id>.json` (świat)
+  i `user://saves/progress/<świat>_<postać>.json` (postęp postaci w świecie, np. odkryta mapa)

@@ -65,7 +65,7 @@ static func build(gen: TerrainGenerator, key: Vector3i, with_collision: bool) ->
 			var x1 := x0 + cell
 			var z1 := z0 + cell
 			var y := h * bs
-			_quad(verts, normals, colors, indices, Vector3.UP,
+			add_quad(verts, normals, colors, indices, Vector3.UP,
 				[Vector3(x0, y, z0), Vector3(x1, y, z0), Vector3(x1, y, z1), Vector3(x0, y, z1)], top, top)
 			for d in _DIRS:
 				var ni := i + d.x
@@ -79,10 +79,10 @@ static func build(gen: TerrainGenerator, key: Vector3i, with_collision: bool) ->
 				var lip_y := (h - 1) * bs
 				var n := Vector3(d.x, 0, d.y)
 				if lip_y > b:
-					_wall(verts, normals, colors, indices, n, x0, x1, z0, z1, lip_y, y, lip, lip)
-					_wall(verts, normals, colors, indices, n, x0, x1, z0, z1, b, lip_y, side.darkened(WALL_SHADE), side)
+					add_wall(verts, normals, colors, indices, n, x0, x1, z0, z1, lip_y, y, lip, lip)
+					add_wall(verts, normals, colors, indices, n, x0, x1, z0, z1, b, lip_y, side.darkened(WALL_SHADE), side)
 				else:
-					_wall(verts, normals, colors, indices, n, x0, x1, z0, z1, b, y, lip.darkened(WALL_SHADE), lip)
+					add_wall(verts, normals, colors, indices, n, x0, x1, z0, z1, b, y, lip.darkened(WALL_SHADE), lip)
 
 	if verts.is_empty():
 		return {"arrays": [], "faces": PackedVector3Array()}
@@ -100,7 +100,7 @@ static func build(gen: TerrainGenerator, key: Vector3i, with_collision: bool) ->
 	return {"arrays": arrays, "faces": faces}
 
 
-static func _wall(verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray,
+static func add_wall(verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray,
 		indices: PackedInt32Array, n: Vector3, x0: float, x1: float, z0: float, z1: float,
 		bottom: float, top: float, color_bottom: Color, color_top: Color) -> void:
 	var corners: Array
@@ -112,11 +112,11 @@ static func _wall(verts: PackedVector3Array, normals: PackedVector3Array, colors
 		corners = [Vector3(x1, bottom, z0), Vector3(x1, top, z0), Vector3(x0, top, z0), Vector3(x0, bottom, z0)]
 	else:
 		corners = [Vector3(x0, bottom, z1), Vector3(x0, top, z1), Vector3(x1, top, z1), Vector3(x1, bottom, z1)]
-	_quad(verts, normals, colors, indices, n, corners, color_bottom, color_top)
+	add_quad(verts, normals, colors, indices, n, corners, color_bottom, color_top)
 
 
 ## Adds a quad; corners go clockwise seen from outside, corners 1 and 2 are the "top" ones for walls.
-static func _quad(verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray,
+static func add_quad(verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray,
 		indices: PackedInt32Array, n: Vector3, corners: Array, color_bottom: Color, color_top: Color) -> void:
 	var start := verts.size()
 	for k in 4:

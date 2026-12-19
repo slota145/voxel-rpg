@@ -1,0 +1,62 @@
+class_name MapPainter
+extends RefCounted
+## Flat map pictures for the minimap (pure logic, safe on worker threads):
+## - terrain tiles: TILE_PX x TILE_PX pixels, one pixel = PIXEL columns, hills shaded as if lit from the north-west,
+##   the sea darker where it is deeper,
+## - the fog picture: one pixel per ExplorationMap cell, transparent where discovered.
+## Map orientation: north is -Z, so picture x = world x and picture y = world z.
+
+const TILE_PX := 64
+## Columns per pixel (2 columns = 1 m).
+const PIXEL := 2
+const SHALLOW_WATER := Color(0.3, 0.6, 0.85)
+const DEEP_WATER := Color(0.12, 0.27, 0.55)
+const FOG := Color(0.07, 0.09, 0.16, 1.0)
+## How strongly slopes are shaded.
+const SHADE := 0.07
+
+
+## Columns covered by one terrain tile side.
+static func tile_columns() -> int:
+	return TILE_PX * PIXEL
+
+
+static func tile_of(column: Vector2i) -> Vector2i:
+	return Vector2i(floori(float(column.x) / tile_columns()), floori(float(column.y) / tile_columns()))
+
+
+static func paint_tile(gen: TerrainGenerator, tile: Vector2i) -> Image:
+	var origin := tile * tile_columns()
+	var size := TILE_PX + 1
+	var heights := PackedInt32Array()
+	heights.resize(size * size)
+	for j in size:
+		for i in size:
+			heights[j * size + i] = gen.height_at(origin.x + (i - 1) * PIXEL, origin.y + (j - 1) * PIXEL)
+	var img := Image.create(TILE_PX, TILE_PX, false, Image.FORMAT_RGBA8)
+	var sea := gen.config.sea_level
+	for j in TILE_PX:
+		for i in TILE_PX:
+			var h := heights[(j + 1) * size + i + 1]
+			var color: Color
+			if h <= sea:
+				var depth := clampf(float(sea - h) / gen.config.ocean_depth, 0.0, 1.0)
+				color = SHALLOW_WATER.lerp(DEEP_WATER, depth)
+			else:
+				var nw := heights[j * size + i]
+				var drop := maxi(maxi(h - heights[j * size + i + 1], h - heights[(j + 1) * size + i]), 0)
+				color = gen.top_color(origin.x + i * PIXEL, origin.y + j * PIXEL, h, drop)
+				var shade := clampf(1.0 + (h - nw) * SHADE, 0.72, 1.3)
+				color = Color(color.r * shade, color.g * shade, color.b * shade)
+			img.set_pixel(i, j, color)
+	return img
+
+
+## Fog over cells: first_cell is the top-left cell, size cells per side.
+static func paint_fog(exploration: ExplorationMap, first_cell: Vector2i, size: int) -> Image:
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	for j in size:
+		for i in size:
+			var seen := exploration.is_discovered(first_cell + Vector2i(i, j))
+			img.set_pixel(i, j, Color(FOG, 0.0) if seen else FOG)
+	return img

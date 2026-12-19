@@ -1,0 +1,192 @@
+extends "res://tests/test_base.gd"
+## Discovering the world, the minimap and the 3D map: ExplorationMap, saving progress per world and character,
+## MapPainter pictures, MapMesher model, and both maps in the real world scene.
+
+
+func run() -> void:
+	remove_tree("user://test_saves")
+	_test_exploration()
+	_test_progress_saves()
+	var gen := TerrainGenerator.new(42)
+	_test_painter(gen)
+	_test_mesher(gen)
+	await _test_world()
+	remove_tree("user://test_saves")
+
+
+func _test_exploration() -> void:
+	var map := ExplorationMap.new()
+	check(map.discovered_count() == 0 and not map.dirty, "nothing discovered at first")
+	check(not map.is_discovered(Vector2i(0, 0)), "unknown cell is hidden")
+	var changed := map.reveal(Vector2i(0, 0), 64.0)
+	check(map.dirty and not changed.is_empty(), "revealing marks the map as changed")
+	check(map.is_discovered(Vector2i(0, 0)) and map.is_discovered(Vector2i(-1, -1)), "cells around the point are discovered")
+	check(not map.is_discovered(Vector2i(10, 0)), "far cells stay hidden")
+	var count := map.discovered_count()
+	# radius 64 columns = 4 cells: about pi * 4^2 cells
+	check(count > 40 and count < 60, "round area discovered (%d cells)" % count)
+	check(map.reveal(Vector2i(0, 0), 64.0).is_empty(), "revealing the same place changes nothing")
+	check(changed.size() == 4, "area around 0,0 touches four tiles (%d)" % changed.size())
+	map.reveal(Vector2i(-5000, 7000), 30.0)
+	var copy := ExplorationMap.from_dict(JSON.parse_string(JSON.stringify(map.to_dict())))
+	check(copy.discovered_count() == map.discovered_count(), "saved and loaded the same (%d)" % copy.discovered_count())
+	check(copy.is_discovered(ExplorationMap.cell_of(Vector2i(-5000, 7000))), "far area survives saving")
+	var other := ExplorationMap.from_dict({"cell": 99, "tile": 64, "tiles": {}})
+	check(other.discovered_count() == 0, "a different layout starts fresh")
+
+
+func _test_progress_saves() -> void:
+	var saves := SaveStore.new("user://test_saves")
+	var w: Dictionary = saves.create_world("A", "1")
+	var w2: Dictionary = saves.create_world("B", "2")
+	var c: Dictionary = saves.create_character("Aria")
+	var c2: Dictionary = saves.create_character("Bo")
+	check(saves.load_exploration(w.id, c.id).discovered_count() == 0, "new character sees nothing")
+	var map := ExplorationMap.new()
+	map.reveal(Vector2i(100, 100), 80.0)
+	check(saves.save_exploration(w.id, c.id, map) and not map.dirty, "progress saved")
+	var other := ExplorationMap.new()
+	other.reveal(Vector2i(0, 0), 40.0)
+	saves.save_exploration(w2.id, c.id, other)
+	saves.save_exploration(w.id, c2.id, other)
+	check(saves.load_exploration(w.id, c.id).discovered_count() == map.discovered_count(), "progress loaded")
+	check(saves.load_exploration(w.id, c2.id).discovered_count() == other.discovered_count(),
+		"another character has its own discoveries")
+	check(not saves.save_exploration("../x", c.id, map), "bad ids are refused")
+	saves.delete_world(w.id)
+	check(saves.load_exploration(w.id, c.id).discovered_count() == 0, "deleting a world deletes its progress")
+	check(saves.load_exploration(w2.id, c.id).discovered_count() > 0, "other worlds keep their progress")
+	saves.delete_character(c.id)
+	check(saves.load_exploration(w2.id, c.id).discovered_count() == 0, "deleting a character deletes its progress")
+
+
+func _test_painter(gen: TerrainGenerator) -> void:
+	var spawn := gen.find_spawn()
+	var tile := MapPainter.tile_of(spawn)
+	var img := MapPainter.paint_tile(gen, tile)
+	check(img.get_width() == MapPainter.TILE_PX, "terrain picture size")
+	var origin := tile * MapPainter.tile_columns()
+	var local := (spawn - origin) / MapPainter.PIXEL
+	var land := img.get_pixelv(local)
+	check(not _blue(land), "land at the spawn is not blue (%s)" % land)
+	var sea := _find_sea(gen)
+	var sea_tile := MapPainter.tile_of(sea)
+	var sea_img := MapPainter.paint_tile(gen, sea_tile)
+	var sea_px := sea_img.get_pixelv((sea - sea_tile * MapPainter.tile_columns()) / MapPainter.PIXEL)
+	check(_blue(sea_px), "sea is blue (%s)" % sea_px)
+
+	var map := ExplorationMap.new()
+	map.reveal(Vector2i(8, 8), 40.0)
+	var fog := MapPainter.paint_fog(map, Vector2i(-5, -5), 10)
+	check(fog.get_pixel(5, 5).a == 0.0, "discovered cell is clear")
+	check(fog.get_pixel(0, 0).a == 1.0, "undiscovered cell is fogged")
+
+
+func _test_mesher(gen: TerrainGenerator) -> void:
+	var map := ExplorationMap.new()
+	check(MapMesher.build(gen, map, Vector2i(-8, -8), 16).cells == 0, "empty map when nothing is discovered")
+	var spawn := gen.find_spawn()
+	map.reveal(spawn, 64.0)
+	var cell := ExplorationMap.cell_of(spawn)
+	var result := MapMesher.build(gen, map, cell - Vector2i(8, 8), 16)
+	check(result.cells == map.discovered_count(), "one block per discovered cell (%d)" % result.cells)
+	var verts: PackedVector3Array = result.arrays[Mesh.ARRAY_VERTEX]
+	var bounds := AABB(verts[0], Vector3.ZERO)
+	for v in verts:
+		bounds = bounds.expand(v)
+	check(bounds.size.x <= 10.0 and bounds.size.z <= 10.0, "model covers only the discovered area (%s)" % bounds.size)
+	var cut := MapMesher.build(gen, map, cell + Vector2i(2, 2), 16)
+	check(cut.cells < result.cells and cut.cells > 0, "cells outside the model are left out")
+
+
+func _test_world() -> void:
+	root.size = Vector2i(1280, 720)
+	var w: Dictionary = game.saves.create_world("Map", "42")
+	var c: Dictionary = game.saves.create_character("Mapper")
+	game.world_id = w.id
+	game.character_id = c.id
+	change_scene_to_file(game.WORLD)
+	await wait_frames(2)
+	var world := current_scene
+	for i in 1500:
+		await process_frame
+		if not world.loading:
+			break
+	check(not world.loading, "world loaded")
+	var minimap: Minimap = world.get_node("%Minimap")
+	var map: WorldMap = world.get_node("%WorldMap")
+	check(minimap.is_visible_in_tree() and not map.visible, "minimap shown, map closed")
+	check(world.exploration.discovered_count() > 100, "land around the start is discovered (%d)" % world.exploration.discovered_count())
+	for i in 300:
+		await process_frame
+		if minimap.ready_tiles() >= 9:
+			break
+	check(minimap.ready_tiles() >= 9, "minimap pictures painted (%d)" % minimap.ready_tiles())
+	var before: int = world.exploration.discovered_count()
+	var player: Player = world.get_node("%Player")
+	player.global_position += Vector3(80, 0, 0)
+	player.global_position.y = player.ground_height(player.global_position) + 0.5
+	await wait_frames(30)
+	check(world.exploration.discovered_count() > before, "walking discovers more")
+
+	var key := InputEventAction.new()
+	key.action = "map"
+	key.pressed = true
+	Input.parse_input_event(key)
+	Input.flush_buffered_events()
+	await wait_frames(2)
+	check(map.visible and paused, "M opens the map and pauses the game")
+	check(not minimap.is_visible_in_tree(), "minimap hidden under the map")
+	for i in 300:
+		await process_frame
+		if map.is_built():
+			break
+	check(map.is_built() and map.cells_drawn() == _cells_in(world.exploration, map),
+		"map model shows the discovered cells (%d)" % map.cells_drawn())
+	var d := map.distance
+	map.zoom(0.5)
+	check(map.distance < d, "map zooms")
+	map.turn(1.0)
+	check(absf(map.yaw - 1.0) < 0.001, "map turns")
+	var esc := InputEventAction.new()
+	esc.action = "pause"
+	esc.pressed = true
+	Input.parse_input_event(esc)
+	Input.flush_buffered_events()
+	await wait_frames(2)
+	check(not map.visible and not paused and not world.paused, "Esc closes the map, back to the game")
+
+	minimap.open_requested.emit()
+	await wait_frames(2)
+	check(map.visible, "tapping the minimap opens the map")
+	map.close()
+	await wait_frames(2)
+	check(not paused, "closing the map resumes the game")
+
+	var count: int = world.exploration.discovered_count()
+	world.quit_to_menu()
+	await wait_frames(3)
+	check(game.saves.load_exploration(w.id, c.id).discovered_count() == count, "discoveries saved on quit (%d)" % count)
+
+
+func _cells_in(exploration: ExplorationMap, map: WorldMap) -> int:
+	var first: Vector2i = map._first_cell
+	var n := 0
+	for z in WorldMap.MAP_CELLS:
+		for x in WorldMap.MAP_CELLS:
+			if exploration.is_discovered(first + Vector2i(x, z)):
+				n += 1
+	return n
+
+
+func _blue(c: Color) -> bool:
+	return c.b > c.r + 0.15 and c.b > c.g
+
+
+func _find_sea(gen: TerrainGenerator) -> Vector2i:
+	for r in range(100, 4000, 50):
+		for k in 16:
+			var p := Vector2i(Vector2.from_angle(k * TAU / 16) * r)
+			if gen.height_at(p.x, p.y) < gen.config.sea_level - 6:
+				return p
+	return Vector2i.MAX

@@ -45,8 +45,8 @@ i rozwój postaci.
 - **Każdą postacią można wejść do każdego świata**, także wysokopoziomową.
 - Postać (poziom, drzewko, ekwipunek, wierzchowce) należy do postaci. Stan świata (odkryte miejsca,
   kapliczki, stan lochów, udawani gracze) należy do świata.
-- **[DO USTALENIA]** Czy postać pamięta postęp per świat (np. odkryte kapliczki), czy odkrycia są wspólne?
-  Propozycja: odkrycia są per świat i per postać.
+- **Odkrycia są osobne dla każdego świata i każdej postaci** (odkryta mapa, później kapliczki):
+  ta sama postać w innym świecie i inna postać w tym samym świecie odkrywają wszystko od nowa.
 
 ### 5.2 Regiony
 
@@ -128,6 +128,9 @@ i rozwój postaci.
 
 - **Menu główne:** graj, opcje, „Co nowego”, „Plan prac”, wyjście.
 - **Lista postaci i lista światów;** zapisy przypisane do postaci (postać = osobny plik), światy osobno.
+- **Minimapa** w rogu: płaski widok z góry z cieniowaniem rzeźby terenu, północ zawsze u góry, strzałka postaci.
+- **Mapa świata** jako bryła terenu 3D z bloczków (obracanie, przybliżanie palcami i myszą).
+  Obie pokazują **tylko odkryte miejsca** – świat odsłania się podczas zwiedzania.
 - **Automatyczne aktualizacje przez GitHub** (repo publiczne): gra pobiera samą paczkę z grą (`.pck`),
   a nie całe APK. Pełna instalacja tylko przy zmianach silnika/ustawień projektu.
 - **„Co nowego” (changelog):** lista wersji z opisem zmian, czytana z pliku w grze.
