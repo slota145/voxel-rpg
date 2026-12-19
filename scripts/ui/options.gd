@@ -1,7 +1,8 @@
 extends Screen
-## Options: language and updates. Graphics quality arrives with the terrain (M1).
+## Options: language, graphics quality (view distance, shadows) and updates.
 
 @onready var _language: OptionButton = %Language
+@onready var _quality: OptionButton = %Quality
 @onready var _update_note: Label = %UpdateNote
 @onready var _check: Button = %CheckUpdates
 @onready var _version: Label = %Version
@@ -16,6 +17,13 @@ func _ready() -> void:
 		if codes[i] == Game.language():
 			_language.select(i)
 	_language.item_selected.connect(_on_language_selected)
+	var presets: Array = Game.QUALITY.keys()
+	for i in presets.size():
+		_quality.add_item("QUALITY_" + str(presets[i]).to_upper(), i)
+		_quality.set_item_metadata(i, presets[i])
+		if presets[i] == Game.quality():
+			_quality.select(i)
+	_quality.item_selected.connect(_on_quality_selected)
 	_check.pressed.connect(Updater.check)
 	_check.visible = Updater.enabled
 	_back.pressed.connect(go_back)
@@ -33,6 +41,11 @@ func _on_language_selected(index: int) -> void:
 	Game.set_language(str(_language.get_item_metadata(index)))
 	Game.save_settings()
 	_refresh_texts()
+
+
+func _on_quality_selected(index: int) -> void:
+	Game.set_quality(str(_quality.get_item_metadata(index)))
+	Game.save_settings()
 
 
 ## Texts built from parts are not re-translated by Godot on a language change, so they are refreshed here.

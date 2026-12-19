@@ -1,0 +1,117 @@
+class_name TerrainGenerator
+extends RefCounted
+## The world's terrain as a pure function of the seed: height and colour of every block column.
+## The terrain is never changed by the player (GDD 4), so nothing about it is saved.
+## Read-only after creation, so worker threads may call it at the same time.
+## Coordinates: column (x, z) in blocks; heights in blocks (1 block = config.block_size metres).
+
+var config: TerrainConfig
+var world_seed: int
+
+var _continents := FastNoiseLite.new()
+var _hills := FastNoiseLite.new()
+var _mountains := FastNoiseLite.new()
+var _mountain_mask := FastNoiseLite.new()
+var _patches := FastNoiseLite.new()
+
+
+func _init(seed_value: int, terrain_config: TerrainConfig = null) -> void:
+	world_seed = seed_value
+	config = terrain_config if terrain_config else load("res://data/terrain/default.tres")
+	var base := (seed_value ^ (seed_value >> 32)) & 0x7fffffff
+	_setup(_continents, base, config.continent_frequency, 5, FastNoiseLite.FRACTAL_FBM)
+	_setup(_hills, base + 1, config.hill_frequency, 3, FastNoiseLite.FRACTAL_FBM)
+	_setup(_mountains, base + 2, config.mountain_frequency, 4, FastNoiseLite.FRACTAL_RIDGED)
+	_setup(_mountain_mask, base + 3, config.mountain_mask_frequency, 2, FastNoiseLite.FRACTAL_FBM)
+	_setup(_patches, base + 4, config.patch_frequency, 2, FastNoiseLite.FRACTAL_FBM)
+
+
+static func _setup(noise: FastNoiseLite, seed_value: int, frequency: float, octaves: int, fractal: int) -> void:
+	noise.seed = seed_value
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = frequency
+	noise.fractal_type = fractal
+	noise.fractal_octaves = octaves
+
+
+## Height of the column's top in blocks (the top face is at height * block_size metres).
+func height_at(x: int, z: int) -> int:
+	var c := continent_at(x, z)
+	var sea := config.sea_level
+	if c < 0.0:
+		return sea - 1 - int(minf(1.0, -c / 0.25) * config.ocean_depth)
+	var inland := smoothstep(0.0, config.coast_width, c)
+	var h := sea + 1.0 + inland * config.plains_height
+	h += (_hills.get_noise_2d(x, z) * 0.5 + 0.5) * config.hill_height * inland
+	var mask := smoothstep(0.05, 0.45, _mountain_mask.get_noise_2d(x, z)) * inland
+	if mask > 0.0:
+		var ridge := _mountains.get_noise_2d(x, z) * 0.5 + 0.5
+		h += ridge * ridge * config.mountain_height * mask
+	var step := float(config.terrace_step)
+	var terraced := floorf(h / step) * step + step * smoothstep(0.75, 1.0, fposmod(h, step) / step)
+	return roundi(lerpf(h, terraced, config.terrace_strength))
+
+
+## Land/sea value: below 0 is sea, above 0 land; the start area is pushed towards land.
+func continent_at(x: int, z: int) -> float:
+	var c := _continents.get_noise_2d(x, z) * 1.6 + 0.05
+	var d := Vector2(x, z).length() / config.start_land_radius
+	return c + config.start_land_bonus * (1.0 - smoothstep(0.5, 1.0, d))
+
+
+## Colour of a column's top face. max_drop: the biggest height difference to a lower neighbour.
+func top_color(x: int, z: int, height: int, max_drop: int) -> Color:
+	var above := height - config.sea_level
+	var color: Color
+	if above <= 0:
+		color = config.seabed_color
+	elif above <= 1:
+		color = config.sand_color
+	elif above >= config.snow_height:
+		color = config.snow_color
+	elif above >= config.rock_height or max_drop >= config.cliff_steepness:
+		color = config.rock_color
+	else:
+		var patch := smoothstep(-0.2, 0.3, _patches.get_noise_2d(x, z))
+		color = config.grass_color.lerp(config.grass_alt_color, patch)
+	return _jitter(color, x, z)
+
+
+## Colour of a column's side below its top block: dirt under grass, otherwise the same material.
+func side_color(x: int, z: int, top: Color) -> Color:
+	var base := top
+	if top.g > top.r and top.g > top.b:  # grass
+		base = config.dirt_color
+	return _jitter(base, x, z * 7 + 3).darkened(0.08)
+
+
+func _jitter(color: Color, x: int, z: int) -> Color:
+	var j := (float(_hash(x, z) % 1000) / 1000.0 - 0.5) * 2.0 * config.color_jitter
+	return Color(color.r + j, color.g + j, color.b + j)
+
+
+static func _hash(x: int, z: int) -> int:
+	var h := (x * 73856093) ^ (z * 19349663)
+	h = (h ^ (h >> 13)) * 1274126177
+	return absi(h ^ (h >> 16))
+
+
+## Start position: the land column nearest to the world centre with flat ground around it.
+func find_spawn() -> Vector2i:
+	for radius in range(0, 2000, 4):
+		for i in maxi(1, radius * 2):
+			var angle := TAU * i / maxi(1, radius * 2)
+			var p := Vector2i(roundi(cos(angle) * radius), roundi(sin(angle) * radius))
+			if _good_spawn(p):
+				return p
+	return Vector2i.ZERO
+
+
+func _good_spawn(p: Vector2i) -> bool:
+	var h := height_at(p.x, p.y)
+	if h <= config.sea_level + 1:
+		return false
+	for d: Vector2i in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2)]:
+		if absi(height_at(p.x + d.x, p.y + d.y) - h) > 1:
+			return false
+	return true

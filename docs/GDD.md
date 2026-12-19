@@ -30,6 +30,9 @@ i rozwój postaci.
 - **Styl voxelowy w duchu gatunku** (referencja autora: Cube World): jasne, nasycone kolory, bloczkowy teren
   z tarasami, okrągłe bloczkowe drzewa, postacie „chibi” z dużą głową, kamera za plecami postaci,
   minimapa/mapa jako bryła terenu.
+- **Postacie bez rąk i nóg:** głowa i tułów, a **dłonie i stopy lewitują** obok ciała (prosta, czytelna animacja).
+  Żeby nie wyglądać jak kopia, szukamy własnych proporcji, palety i stylu twarzy.
+- **Skala:** postać ma ok. 3–4 bloczki wzrostu (bloczek ok. 0,5 m), więc teren jest drobniejszy i gładszy.
 - **Własna tożsamość:** nie kopiujemy konkretnej gry (jej postaci, modeli, interfejsu, nazw, muzyki).
   Własne postacie, potwory, paleta, HUD i nazwy. Zrzuty referencyjne nie trafiają do repozytorium (jest publiczne).
 - Teren **nie jest niszczalny**: świat w całości wynika z ziarna, zapis trzyma tylko stan gracza i świata (odkrycia, czyszczone lochy…).
@@ -56,7 +59,7 @@ i rozwój postaci.
   Dzięki temu świat jest nieskończony, a dalsza podróż dalej ma sens.
 - **Biomy** (lista na start, do rozbudowy): polany/łąki, las, góry, bagna, pustynia, śnieg, biom lawowy.
   Biom zależy od „klimatu” (np. zimno na północy, gorąco na południu) i od poziomu (lawa tylko wysoko).
-- **[DO USTALENIA]** Woda i morza: czy są oceany i wyspy, czy świat to głównie ląd z jeziorami i rzekami?
+- **Woda: morza i wyspy.** Świat ma poziom morza, kontynenty i wyspy; start zawsze na lądzie.
 
 ### 5.3 Miejsca
 
@@ -81,7 +84,9 @@ i rozwój postaci.
 - **Zręcznościowa, z trzeciej osoby:** atak lekki/ciężki, kombinacje, unik (przewrót), blok/parada,
   umiejętności z drzewka, wytrzymałość lub mana **[DO USTALENIA]**.
 - Wrogowie z czytelnymi zapowiedziami ataków (telegrafy), bossowie z fazami.
-- Sterowanie dotykiem od razu: gałka ruchu, przeciąganie kamery, przyciski ataku, uniku i umiejętności.
+- Sterowanie dotykiem od razu: **pływająca gałka ruchu** (pojawia się tam, gdzie dotkniesz lewą połową ekranu),
+  przeciąganie kamery prawą połową, przyciski ataku, uniku i umiejętności.
+- Na PC kamera obraca się ruchem myszy (kursor przechwycony, Esc go zwalnia i otwiera pauzę).
 
 ## 8. Łup i przedmioty
 

@@ -33,10 +33,17 @@ Gra pobiera z wydania `nightly` tylko paczkę z grą (`game-android.pck` albo `g
 zamiast całej aplikacji. Paczka nie przenosi zmian w `project.godot`, `export_presets.cfg`,
 `scripts/core/updater.gd` ani nowej wersji Godota. Wtedy trzeba podbić `BASE_LEVEL` w `scripts/core/updater.gd`,
 a gra poprosi o pobranie całości. CI nie opublikuje wersji, jeśli o tym zapomnisz.
+Numer wersji gry też leży w `project.godot`, więc zmiana wersji (np. na koniec etapu) zawsze oznacza pełne pobranie.
+
+Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-- --touch`.
 
 ### Struktura
 
 - `scripts/core/` – logika bez widoku (zapisy `SaveStore`, `Updater`, `MarkdownDoc`, autoload `Game`)
+- `scripts/world/` – teren: `TerrainGenerator` (wysokość i kolor kolumny z ziarna), `ChunkMesher` (siatka kawałka),
+  `LodTree` (które kawałki i jak szczegółowe), `TerrainStreamer` (budowanie w tle), scena świata
+- `scripts/player/` – postać (ruch, kamera, animacja dłoni i stóp), `scenes/player.tscn` – jej model z klocków
+- `data/terrain/default.tres` – parametry terenu (morze, góry, tarasy, kolory)
 - `scripts/ui/`, `scenes/`, `ui/theme.tres` – ekrany i wygląd
 - `translations/strings.csv` – teksty dla gracza (klucze, kolumny `pl` i `en`)
 - `tests/` – testy bez okna, `tools/` – budowanie, zrzuty, CI

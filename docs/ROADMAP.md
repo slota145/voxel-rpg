@@ -16,9 +16,9 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
 
 ## M1 – Teren i postać
 
-- [ ] Generowanie voxelowego terenu w kawałkach wokół gracza (osobny wątek), poziomy szczegółów w oddali
-- [ ] Postać voxelowa z trzeciej osoby: chód, bieg, skok, kamera; gałka i przeciąganie na dotyku
-- [ ] Ustawienia jakości (zasięg widzenia) dla telefonu
+- [x] Generowanie voxelowego terenu w kawałkach wokół gracza (osobny wątek), poziomy szczegółów w oddali
+- [x] Postać voxelowa z trzeciej osoby: chód, bieg, skok, kamera; gałka i przeciąganie na dotyku
+- [x] Ustawienia jakości (zasięg widzenia) dla telefonu
 
 ## M2 – Regiony i biomy
 
