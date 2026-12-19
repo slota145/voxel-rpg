@@ -56,6 +56,12 @@ extends Resource
 @export var foundation_color := Color(0.55, 0.55, 0.58)
 @export var square_color := Color(0.7, 0.68, 0.62)
 @export var path_color := Color(0.66, 0.52, 0.36)
+@export var street_color := Color(0.62, 0.58, 0.52)
+@export var road_color := Color(0.7, 0.56, 0.38)
+@export var garden_color := Color(0.45, 0.3, 0.18)
+@export var crop_color := Color(0.45, 0.75, 0.25)
+@export var shutter_colors: PackedColorArray = [Color(0.25, 0.45, 0.7), Color(0.3, 0.55, 0.35), Color(0.7, 0.3, 0.25),
+	Color(0.85, 0.65, 0.25)]
 ## Fast travel shrines outside the capital, per region; their pads (radius in columns) and spacing (columns).
 @export var shrines_per_region := 5
 @export var shrine_pad := 5

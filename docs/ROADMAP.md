@@ -45,6 +45,11 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
 
 - [x] Tryb deweloperski (przełącznik w Opcjach, menu w pauzie): przedmioty, postać, wrogowie i zwierzęta, surowce, świat
 
+## Szlif
+
+- [x] Ataki różne dla każdej broni, odczucie trafienia, smugi, kurz, rozpad wrogów w klocki, efekty legend, dźwięki
+- [x] Wioski z krętymi uliczkami, ładniejsze domy, drogi między stolicami, żywe kolory, światło, woda, przyroda, wygląd menu
+
 ## Dalej (kolejność do ustalenia)
 
 - Drzewko rozwoju z archetypami

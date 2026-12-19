@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Makes the game's simple sound effects (assets/sounds/*.wav) by synthesis: noise, tones and envelopes.
+Everything is generated here, no recordings. Usage: python3 tools/make_sounds.py (needs numpy)."""
+import os
+import wave
+
+import numpy as np
+
+RATE = 22050
+OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "sounds")
+rng = np.random.default_rng(1234)
+
+
+def t_of(seconds):
+    return np.arange(int(RATE * seconds)) / RATE
+
+
+def env(n, attack=0.005, decay=None, curve=4.0):
+    """An envelope: quick rise, then an exponential-ish fall to zero at the end."""
+    t = np.arange(n) / RATE
+    length = n / RATE
+    a = np.clip(t / max(attack, 1e-4), 0, 1)
+    d = (1 - np.clip(t / (decay or length), 0, 1)) ** curve
+    return a * d
+
+
+def lowpass(x, cutoff):
+    """One-pole low-pass; cutoff may be an array (a sweep)."""
+    cutoff = np.broadcast_to(np.asarray(cutoff, dtype=float), x.shape)
+    y = np.zeros_like(x)
+    acc = 0.0
+    for i in range(len(x)):
+        k = 1 - np.exp(-2 * np.pi * cutoff[i] / RATE)
+        acc += k * (x[i] - acc)
+        y[i] = acc
+    return y
+
+
+def highpass(x, cutoff):
+    return x - lowpass(x, cutoff)
+
+
+def noise(seconds):
+    return rng.uniform(-1, 1, int(RATE * seconds))
+
+
+def tone(freq, seconds, kind="sine"):
+    t = t_of(seconds)
+    freq = np.broadcast_to(np.asarray(freq, dtype=float), t.shape)
+    phase = 2 * np.pi * np.cumsum(freq) / RATE
+    if kind == "square":
+        return np.sign(np.sin(phase)) * 0.6
+    if kind == "tri":
+        return 2 / np.pi * np.arcsin(np.sin(phase))
+    return np.sin(phase)
+
+
+def whoosh(seconds, low, high, loud=0.7):
+    n = int(RATE * seconds)
+    sweep = np.concatenate([np.linspace(low, high, n // 2), np.linspace(high, low * 0.7, n - n // 2)])
+    x = highpass(lowpass(noise(seconds), sweep), low * 0.5)
+    shape = np.sin(np.linspace(0, np.pi, n)) ** 1.5
+    return x * shape * loud * 3.0
+
+
+def thud(seconds, freq, loud=0.9):
+    t = t_of(seconds)
+    body = tone(freq * (1 + 1.5 * np.exp(-t * 40)), seconds) * env(len(t), 0.002, curve=3)
+    click = lowpass(noise(seconds), 2500) * env(len(t), 0.001, 0.04, 2) * 1.5
+    return (body + click) * loud
+
+
+def chime(notes, step, ring, loud=0.4):
+    total = step * (len(notes) - 1) + ring
+    out = np.zeros(int(RATE * total) + int(RATE * ring) + 2)
+    for i, f in enumerate(notes):
+        x = (tone(f, ring) + 0.35 * tone(f * 2, ring) + 0.12 * tone(f * 3, ring)) * env(int(RATE * ring), 0.004, curve=3)
+        start = int(RATE * step * i)
+        out[start:start + len(x)] += x
+    return np.trim_zeros(out, "b") * loud
+
+
+def metal(seconds, base, loud=0.5):
+    out = np.zeros(int(RATE * seconds))
+    for ratio, amp in [(1.0, 1.0), (2.76, 0.6), (5.4, 0.4), (8.93, 0.25)]:
+        out += tone(base * ratio, seconds) * amp * env(len(out), 0.001, curve=5 + ratio * 0.5)
+    out += lowpass(noise(seconds), 6000) * env(len(out), 0.001, 0.03, 2) * 0.8
+    return out * loud
+
+
+def mix(*parts):
+    n = max(len(p) for p in parts)
+    out = np.zeros(n)
+    for p in parts:
+        out[:len(p)] += p
+    return out
+
+
+def save(name, x):
+    x = np.asarray(x, dtype=float)
+    peak = np.max(np.abs(x)) or 1.0
+    if peak > 0.95:
+        x = x * (0.95 / peak)
+    fade = min(len(x), int(RATE * 0.01))
+    x[-fade:] *= np.linspace(1, 0, fade)
+    data = (x * 32767).astype("<i2").tobytes()
+    os.makedirs(OUT, exist_ok=True)
+    with wave.open(os.path.join(OUT, name + ".wav"), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(RATE)
+        f.writeframes(data)
+    print("saved", name)
+
+
+def main():
+    save("swing", whoosh(0.2, 700, 3200, 0.5))
+    save("swing_heavy", whoosh(0.34, 300, 1600, 0.7))
+    save("hit", mix(thud(0.16, 140, 0.8), lowpass(noise(0.08), 4000) * env(int(RATE * 0.08), 0.001, curve=3) * 0.5))
+    save("hit_heavy", mix(thud(0.3, 85, 1.0), lowpass(noise(0.2), 1800) * env(int(RATE * 0.2), 0.001, curve=2.5) * 0.7))
+    save("crit", mix(thud(0.18, 150, 0.8), chime([1568, 2349], 0.04, 0.3, 0.35)))
+    save("block", metal(0.35, 520, 0.6))
+    save("hurt", mix(thud(0.22, 110, 0.9), tone(np.linspace(420, 200, int(RATE * 0.18)), 0.18, "tri")
+        * env(int(RATE * 0.18), 0.003, curve=2) * 0.35))
+    shatter = np.zeros(int(RATE * 0.5))
+    for k in range(9):
+        start = int(RATE * (0.02 + 0.045 * k + rng.uniform(0, 0.02)))
+        g = thud(0.06, rng.uniform(300, 700), 0.4 * (1 - k / 10))
+        g = g[:len(shatter) - start]
+        shatter[start:start + len(g)] += g
+    save("shatter", mix(thud(0.2, 120, 0.7), shatter))
+    save("pickup", chime([880, 1320], 0.07, 0.25, 0.45))
+    save("level_up", chime([523, 659, 784, 1047, 1319], 0.09, 0.6, 0.4))
+    save("shrine", chime([392, 587, 784], 0.14, 0.9, 0.35))
+    save("legend", mix(chime([1047, 1397, 1760, 2093], 0.05, 0.5, 0.3),
+        whoosh(0.4, 900, 4000, 0.3)))
+    save("gather_ore", mix(metal(0.18, 1150, 0.35), thud(0.08, 220, 0.5)))
+    save("gather_wood", mix(thud(0.14, 180, 0.8), lowpass(noise(0.06), 3000) * env(int(RATE * 0.06), 0.001, curve=2) * 0.6))
+    rustle = highpass(lowpass(noise(0.25), 5000), 1500) * env(int(RATE * 0.25), 0.03, curve=2) * 0.6
+    save("gather_herb", rustle)
+    save("gathered", chime([660, 990], 0.06, 0.25, 0.4))
+    save("step", lowpass(noise(0.07), 900) * env(int(RATE * 0.07), 0.003, curve=3) * 0.5)
+    save("dodge", whoosh(0.28, 400, 2000, 0.45))
+    save("click", mix(tone(1800, 0.03) * env(int(RATE * 0.03), 0.001, curve=4) * 0.4,
+        lowpass(noise(0.02), 5000) * env(int(RATE * 0.02), 0.001, curve=4) * 0.3))
+    save("throw", whoosh(0.25, 900, 2600, 0.4))
+    save("enemy_attack", mix(tone(np.linspace(300, 220, int(RATE * 0.15)), 0.15, "square")
+        * env(int(RATE * 0.15), 0.01, curve=2) * 0.15, whoosh(0.15, 500, 1500, 0.2)))
+
+
+if __name__ == "__main__":
+    main()

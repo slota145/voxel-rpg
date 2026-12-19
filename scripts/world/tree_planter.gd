@@ -7,6 +7,8 @@ extends RefCounted
 ## Meshes: near chunks get full block trees, farther ones simple box trees. In near chunks all crowns are first
 ## put into one block grid, so where crowns grow into each other the hidden faces are left out (a forest roof).
 
+## Vertex alpha of leaves: they sway a little in the wind (see the terrain shader).
+const LEAF_SWAY := 0.7
 ## Columns per side of one tree spot.
 const SPOT := 7
 ## Trees keep this many columns away from the spot's edges, so trunks never touch.
@@ -170,7 +172,7 @@ static func _add_crowns(trees: Array[Plant], origin: Vector2i, bs: float, verts:
 				var vh := _hash(tree.hash, (x + lo.x) * 31 + z + lo.z, y + lo.y)
 				var color := tree.canopy if vh % 3 else tree.canopy_alt
 				var j := (float(vh % 100) / 100.0 - 0.5) * 0.06
-				color = Color(color.r + j, color.g + j, color.b + j)
+				color = Color(color.r + j, color.g + j, color.b + j, LEAF_SWAY)
 				var p := Vector3(x + lo.x, y + lo.y, z + lo.z) * bs
 				for k in 6:
 					if grid[i + offsets[k]] == 0:
@@ -185,9 +187,9 @@ static func _add_simple_canopy(tree: Plant, origin: Vector2i, bs: float, verts: 
 			(tree.ground + tree.balls[k + 1] + 0.5) * bs, (tree.column.y - origin.y + tree.balls[k + 2] + 0.5) * bs)
 		var wide := Vector3(r + 0.5, r - 1.0, r + 0.5) * bs
 		var tall := Vector3(r - 1.0, r + 0.3, r - 1.0) * bs
-		add_box(verts, normals, colors, indices, c - wide, c + wide, tree.canopy, true)
+		add_box(verts, normals, colors, indices, c - wide, c + wide, Color(tree.canopy, LEAF_SWAY), true)
 		if k == 0:
-			add_box(verts, normals, colors, indices, c - tall, c + tall, tree.canopy_alt, true)
+			add_box(verts, normals, colors, indices, c - tall, c + tall, Color(tree.canopy_alt, LEAF_SWAY), true)
 
 
 ## A box; bottom: whether its bottom face is drawn.

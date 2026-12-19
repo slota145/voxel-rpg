@@ -18,6 +18,8 @@ const LEASH := 30.0
 const STAGGER_TIME := 1.3
 const LEAP_TIME := 0.5
 const DEATH_TIME := 0.9
+## A defeated enemy breaks into blocks this long after falling (s).
+const SHATTER_AT := 0.22
 const FLASH_TIME := 0.12
 ## Animals run at least this long (s) once scared.
 const FLEE_TIME := 2.5
@@ -51,6 +53,7 @@ var _time := 0.0
 var _model := Node3D.new()
 var _parts: Dictionary = {}  # name -> MeshInstance3D
 var _materials: Array[StandardMaterial3D] = []
+var _shattered := false
 var _bar := Node3D.new()
 var _bar_fill := QuadMesh.new()
 var _label := Label3D.new()
@@ -112,6 +115,13 @@ func take_hit(amount: float, heavy: bool, from: Vector3, crit := false) -> void:
 		return
 	var taken := vitals.damage(amount)
 	_flash = FLASH_TIME
+	var toward := from - global_position
+	toward.y = 0.0
+	var spot := global_position + Vector3(0, type.size * 0.6 + 0.3, 0)
+	if toward.length() > 0.01:
+		spot += toward.normalized() * radius() * 0.8
+	FxBits.sparks(get_parent(), spot, Color(1.0, 0.75, 0.25) if crit else FxBits.SPARK_COLOR, 14 if heavy or crit else 9,
+		1.3 if heavy else 1.0)
 	FloatingText.spawn(get_parent(), global_position + Vector3(0, type.size + 1.0, 0), str(int(taken)) + ("!" if crit else ""),
 		Color(1.0, 0.75, 0.2) if crit else (Color(1.0, 0.95, 0.6) if heavy else Color.WHITE), 1.4 if crit else (1.15 if heavy else 1.0))
 	var away := global_position - from
@@ -214,6 +224,8 @@ func _physics_process(delta: float) -> void:
 				_face(back, delta)
 		State.DEAD:
 			_animate_death()
+			if not _shattered and _t >= SHATTER_AT:
+				_shatter()
 			if _t >= DEATH_TIME:
 				queue_free()
 			return
@@ -227,6 +239,7 @@ func _start_windup(to_player: Vector3) -> void:
 	_set_state(State.WINDUP)
 	_strike_hit = false
 	_strike_from = global_position
+	Sfx.play(self, "enemy_attack", global_position + Vector3(0, 0.8, 0), -8.0, 0.15)
 	_telegraph = Telegraph.new()
 	get_parent().add_child(_telegraph)
 	match type.attack:
@@ -262,6 +275,7 @@ func _start_strike() -> void:
 		_finish_strike()
 	elif type.attack == EnemyType.Attack.THROW:
 		var amount := config.enemy_hit(type, level, target.combat.level) if target else 0.0
+		Sfx.play(self, "throw", global_position + Vector3(0, 1.0, 0), -4.0)
 		Projectile.spawn(get_parent(), global_position + Vector3(0, type.size * 0.9, 0), _strike_dir, throw_length(),
 			type.projectile_speed, type.hit_radius, amount, level, target)
 		_finish_strike()
@@ -706,6 +720,19 @@ func _animate_goblin(w: float, speed: float) -> void:
 	hand_l.position = hand_l.position.lerp((hand_l.get_meta("base") as Vector3) + Vector3(0, absf(step) * 0.04 * s, step * 0.12 * s), w)
 	if _parts.has("spear"):
 		_parts["spear"].visible = not (state == State.RECOVER or (state == State.STRIKE))
+
+
+## Breaks into blocks of the body's colours.
+func _shatter() -> void:
+	_shattered = true
+	var colors: Array[Color] = []
+	for m in _materials:
+		if m.albedo_color.a > 0.5 and not m.albedo_color in colors:
+			colors.append(m.albedo_color)
+	FxBits.shatter(get_parent(), global_position, colors, type.size, global_position.y)
+	Sfx.play(self, "shatter", global_position + Vector3(0, 0.5, 0), -2.0)
+	FxBits.dust(get_parent(), global_position + Vector3(0, 0.1, 0), 6, type.size)
+	_model.hide()
 
 
 func _animate_death() -> void:
