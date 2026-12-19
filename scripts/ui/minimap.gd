@@ -208,6 +208,8 @@ func _draw_overlay() -> void:
 	var font_size := 22
 	var w := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var top := Vector2(size.x / 2.0, 6.0)
-	_overlay.draw_circle(top + Vector2(0, 13), 15.0, Color(FRAME, 0.85))
+	_overlay.draw_circle(top + Vector2(0, 13), 16.0, PlayerHud.RIM)
+	_overlay.draw_circle(top + Vector2(0, 13), 14.0, Color(FRAME, 0.95))
 	_overlay.draw_string(font, top + Vector2(-w / 2.0, 21), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ARROW)
-	_overlay.draw_rect(Rect2(Vector2.ZERO, size), FRAME, false, 4.0)
+	_overlay.draw_rect(Rect2(Vector2.ZERO, size), FRAME, false, 6.0)
+	_overlay.draw_rect(Rect2(Vector2.ZERO, size).grow(-3.0), PlayerHud.RIM, false, 2.0)

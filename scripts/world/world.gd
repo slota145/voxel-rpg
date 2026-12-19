@@ -17,7 +17,7 @@ extends Node3D
 
 const WATER_COLOR := Color(0.18, 0.45, 0.78, 0.78)
 ## Sky colour at the horizon: distant terrain fades into it.
-const HORIZON_COLOR := Color(0.72, 0.85, 0.98)
+const HORIZON_COLOR := Color(0.68, 0.86, 1.0)
 ## Columns around the player that get discovered (120 columns = 60 m).
 const REVEAL_RADIUS := 120.0
 const REVEAL_INTERVAL := 0.25
@@ -194,9 +194,12 @@ func _apply_quality() -> void:
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_light_color = HORIZON_COLOR
-	env.fog_depth_begin = view * 0.55
+	env.fog_depth_begin = view * 0.35
 	env.fog_depth_end = view * 0.95
+	env.fog_depth_curve = 1.6
+	env.fog_sun_scatter = 0.25
 	env.fog_sky_affect = 0.0
+	env.glow_enabled = preset.get("glow", true)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(view * 2.5, view * 2.5)
 	var water := StandardMaterial3D.new()
@@ -291,6 +294,7 @@ func discover_shrine(shrine: RegionPlaces.Shrine) -> void:
 	if _shrine_views.has(shrine.id):
 		_shrine_views[shrine.id].set_discovered(true)
 	_banner.show_message(tr("SHRINE_DISCOVERED"), shrine.display_name())
+	Sfx.play(self, "shrine", null, -2.0, 0.0)
 	save_progress()
 
 
@@ -335,6 +339,7 @@ func _on_enemy_killed(enemy: Enemy) -> void:
 	if gained > 0:
 		_player.combat.set_level(level.level, inventory)
 		_banner.show_message(tr("LEVEL_UP"), tr("LEVEL_UP_SUB") % level.level)
+		Sfx.play(self, "level_up", null, -1.0, 0.0)
 		save_progress()
 
 
@@ -534,12 +539,17 @@ func update_gathering(delta: float) -> void:
 	_player.visual.set_tool(kind)
 	var to := near.global_position - _player.global_position
 	_player.visual.rotation.y = lerp_angle(_player.visual.rotation.y, atan2(-to.x, -to.z), 1.0 - exp(-12.0 * delta))
+	var beat := 0.5 if kind == "herb" else 0.8
+	var before := floori((_gather_t + 0.25) / beat)
 	_gather_t += delta
+	if floori((_gather_t + 0.25) / beat) != before:
+		Sfx.play(self, "gather_" + kind, near.global_position + Vector3(0, 0.5, 0), -3.0, 0.12)
 	_gather_prompt.progress = _gather_t / near.spot.type.gather_time
 	if _gather_t >= near.spot.type.gather_time:
 		var gained := gathering.gather(near, loot_rng)
 		inventory.add_materials(gained)
 		show_materials(gained)
+		Sfx.play(self, "gathered", null, -4.0)
 		_stop_gathering()
 
 
@@ -605,17 +615,21 @@ func update_loot() -> void:
 
 func _pick_up(bag: LootBag) -> void:
 	var height := 2.2
-	if not bag.materials.is_empty():
+	var got := not bag.materials.is_empty()
+	if got:
 		height = show_materials(bag.materials, height)
 		inventory.add_materials(bag.materials)
 		bag.materials = {}
 	var left: Array[Item] = []
 	for item in bag.items:
 		if inventory.add(item):
+			got = true
 			FloatingText.spawn(self, _player.global_position + Vector3(0, height, 0), item.display_name(), item.rarity.color, 0.8)
 			height += 0.35
 		else:
 			left.append(item)
+	if got:
+		Sfx.play(self, "pickup", null, -3.0)
 	if left.is_empty():
 		bag.queue_free()
 		_character_dirty = true

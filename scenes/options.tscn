@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui/options.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/ui/safe_area.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/ui/menu_background.gd" id="mb"]
 
 [node name="Options" type="Control"]
 layout_mode = 3
@@ -20,6 +21,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.07, 0.09, 0.16, 1)
+script = ExtResource("mb")
 
 [node name="SafeArea" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -82,6 +84,17 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 size_flags_horizontal = 3
+
+[node name="SoundLabel" type="Label" parent="SafeArea/Rows/Panel/Grid"]
+layout_mode = 2
+text = "OPTIONS_SOUND"
+
+[node name="Sound" type="CheckButton" parent="SafeArea/Rows/Panel/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "OPTIONS_SOUND_HINT"
 
 [node name="DevLabel" type="Label" parent="SafeArea/Rows/Panel/Grid"]
 layout_mode = 2

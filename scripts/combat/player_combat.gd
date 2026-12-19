@@ -7,6 +7,8 @@ extends Node
 signal died
 ## A hit landed on the player: result is "hit", "blocked", "parried" or "dodged".
 signal hit_taken(amount: float, result: String)
+## The player's swing hit enemies (for the feel of it: a short freeze, camera shake).
+signal struck(count: int, heavy: bool, crit: bool)
 ## A legendary weapon's effect happened.
 signal legend_triggered(legend: Legend)
 
@@ -318,6 +320,7 @@ func _start_light(step_number: int, move_dir: Vector3) -> void:
 	_hit_done = false
 	_aim(move_dir)
 	_set_state(State.LIGHT)
+	Sfx.play(_player, "swing_heavy" if _player.visual.two_handed else "swing", null, -3.0)
 
 
 func _start_heavy(move_dir: Vector3) -> void:
@@ -327,6 +330,7 @@ func _start_heavy(move_dir: Vector3) -> void:
 	_hit_done = false
 	_aim(move_dir)
 	_set_state(State.HEAVY)
+	Sfx.play(_player, "swing_heavy", null, -2.0, 0.04)
 
 
 func _start_dodge(move_dir: Vector3) -> void:
@@ -336,6 +340,7 @@ func _start_dodge(move_dir: Vector3) -> void:
 	_dodge_dir = move_dir.normalized() if move_dir.length() > 0.1 else facing_dir()
 	_player.visual.rotation.y = atan2(-_dodge_dir.x, -_dodge_dir.z)
 	_set_state(State.DODGE)
+	Sfx.play(_player, "dodge", null, -4.0)
 
 
 ## Turns towards the nearest enemy roughly where the player wants to hit.
@@ -362,6 +367,8 @@ func _aim(move_dir: Vector3) -> void:
 func _strike(multiplier: float, reach: float, arc: float, heavy: bool) -> void:
 	var forward := facing_dir()
 	var hit_any := false
+	var count := 0
+	var any_crit := false
 	for enemy in enemies():
 		var to := enemy.global_position - _player.global_position
 		if absf(to.y) > 2.5:
@@ -372,20 +379,23 @@ func _strike(multiplier: float, reach: float, arc: float, heavy: bool) -> void:
 			continue
 		if d > 0.3 and to.normalized().dot(forward) < arc:
 			continue
-		_hit_enemy(enemy, multiplier, heavy, _player.global_position)
+		any_crit = _hit_enemy(enemy, multiplier, heavy, _player.global_position) or any_crit
 		hit_any = true
+		count += 1
 	if hit_any:
+		struck.emit(count, heavy, any_crit)
 		for legend in stats.legends:
 			var chance := forced_legend_chance if forced_legend_chance >= 0.0 else legend.chance
 			if rng.randf() < chance:
 				_legend(legend)
 
 
-func _hit_enemy(enemy: Enemy, multiplier: float, heavy: bool, from: Vector3) -> void:
+func _hit_enemy(enemy: Enemy, multiplier: float, heavy: bool, from: Vector3) -> bool:
 	var crit_chance := forced_crit_chance if forced_crit_chance >= 0.0 else stats.crit
 	var crit := rng.randf() < crit_chance
 	var amount := config.player_hit(stats.weapon_damage, level, enemy.level, multiplier * (PlayerStats.CRIT_DAMAGE if crit else 1.0))
 	enemy.take_hit(amount, heavy, from, crit)
+	return crit
 
 
 ## A legendary effect: a shockwave ahead, a lightning beam forward, or a phantom axe around the player.
@@ -413,6 +423,7 @@ func _legend(legend: Legend) -> void:
 		if inside:
 			_hit_enemy(enemy, legend.power, legend.effect == Legend.Effect.SHOCKWAVE, center)
 	LegendEffect.spawn(_effects(), legend, center, forward)
+	Sfx.play(_player, "legend", null, -2.0, 0.03)
 	legend_triggered.emit(legend)
 
 

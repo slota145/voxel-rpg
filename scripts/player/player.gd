@@ -23,6 +23,13 @@ const JUMP_BUFFER := 0.12
 const FLOAT_DEPTH := 1.1
 ## Below this height the character is put back at the start (should never happen).
 const LOWEST_Y := -80.0
+## The feel of hits: the game freezes for a blink (s) and the camera shakes.
+const HIT_STOP_LIGHT := 0.045
+const HIT_STOP_HEAVY := 0.09
+const HIT_STOP_SCALE := 0.05
+## Dust puffs while running (s between puffs) and after a fall faster than this (m/s).
+const RUN_DUST_EVERY := 0.28
+const LAND_DUST_SPEED := 7.0
 
 ## Terrain to walk on (set by World).
 var generator: TerrainGenerator
@@ -39,6 +46,10 @@ var combat := PlayerCombat.new()
 var _coyote := 0.0
 var _jump_buffer := 0.0
 var _smooth_y := 0.0  # visual offset that smooths stepping up and down
+var _dust_t := 0.0
+var _step_t := 0.0  # metres walked since the last step sound
+var _last_state := PlayerCombat.State.READY
+var _fall_speed := 0.0
 
 @onready var visual: CharacterVisual = %Visual
 @onready var camera_rig: CameraRig = %CameraRig
@@ -47,6 +58,8 @@ var _smooth_y := 0.0  # visual offset that smooths stepping up and down
 func _ready() -> void:
 	combat.name = "Combat"
 	add_child(combat)
+	combat.struck.connect(_on_struck)
+	combat.hit_taken.connect(_on_hit_taken)
 	for node in visual.find_children("*", "VisualInstance3D", true, false):
 		(node as VisualInstance3D).layers = Enemy.CHARACTER_LAYER  # attack warnings are not drawn on us
 
@@ -91,6 +104,8 @@ func _physics_process(delta: float) -> void:
 
 	var was_on_floor := is_on_floor()
 	var y_before := global_position.y
+	if not was_on_floor:
+		_fall_speed = -velocity.y
 	if was_on_floor and velocity.y <= 0.0:
 		_step_up(direction)
 	move_and_slide()
@@ -100,11 +115,67 @@ func _physics_process(delta: float) -> void:
 	_smooth_y = move_toward(_smooth_y, 0.0, 6.0 * delta)
 	visual.position.y = _smooth_y
 
+	_feet_dust(delta, was_on_floor)
 	if global_position.y < LOWEST_Y:
 		respawn()
 	if direction.length() > 0.1 and combat.can_turn():
 		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-direction.x, -direction.z), 12.0 * delta)
 	visual.animate(delta, Vector2(velocity.x, velocity.z).length(), is_on_floor(), velocity.y, swimming)
+
+
+## Dust: when rolling starts, landing after a fall, and now and then while running.
+func _feet_dust(delta: float, was_on_floor: bool) -> void:
+	var feet := global_position + Vector3(0, 0.08, 0)
+	if combat.state == PlayerCombat.State.DODGE and _last_state != PlayerCombat.State.DODGE and is_on_floor():
+		FxBits.dust(get_parent(), feet, 8, 1.0)
+	_last_state = combat.state
+	if is_on_floor() and not was_on_floor and _fall_speed > LAND_DUST_SPEED:
+		FxBits.dust(get_parent(), feet, 7, 0.9)
+		Sfx.play(self, "step", null, 2.0)
+	var speed := Vector2(velocity.x, velocity.z).length()
+	_dust_t += delta
+	_step_t += delta * speed
+	if is_on_floor() and not swimming and speed > 0.5 and _step_t > 1.5:
+		_step_t = 0.0
+		Sfx.play(self, "step", null, -14.0 if speed < RUN_SPEED * 0.85 else -10.0, 0.15)
+	if is_on_floor() and not swimming and speed > RUN_SPEED * 0.85 and _dust_t > RUN_DUST_EVERY:
+		_dust_t = 0.0
+		FxBits.dust(get_parent(), feet - Vector3(velocity.x, 0, velocity.z).normalized() * 0.3, 2, 0.6)
+
+
+func _on_struck(count: int, heavy: bool, crit: bool) -> void:
+	Sfx.play(self, "crit" if crit else ("hit_heavy" if heavy else "hit"), null, 0.0 if heavy or crit else -2.0)
+	camera_rig.shake((0.42 if heavy else 0.22) + (0.15 if crit else 0.0) + 0.04 * (count - 1))
+	hit_stop(HIT_STOP_HEAVY if heavy or crit else HIT_STOP_LIGHT)
+	if heavy:
+		FxBits.dust(get_parent(), global_position + combat.facing_dir() * 1.3 + Vector3(0, 0.1, 0), 10, 1.3)
+
+
+func _on_hit_taken(amount: float, result: String) -> void:
+	if result != "dodged" and result != "none":
+		Sfx.play(self, "hurt" if result == "hit" else "block", null, -2.0)
+	match result:
+		"hit":
+			camera_rig.shake(clampf(0.25 + amount / maxf(1.0, combat.vitals.max_health), 0.25, 0.6))
+		"blocked", "parried":
+			camera_rig.shake(0.18)
+			FxBits.sparks(get_parent(), global_position + Vector3(0, 1.0, 0) + combat.facing_dir() * 0.5,
+				Color(0.7, 0.85, 1.0), 10)
+			if result == "parried":
+				hit_stop(HIT_STOP_HEAVY)
+
+
+## Freezes the game for a blink (the weight of a hit). Uses real time; nothing happens if already frozen.
+func hit_stop(seconds: float) -> void:
+	if Engine.time_scale < 1.0 or not is_inside_tree():
+		return
+	Engine.time_scale = HIT_STOP_SCALE
+	await get_tree().create_timer(seconds, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
 
 
 ## Climbs a step of up to one block in the walking direction (only onto solid ground, not into water).

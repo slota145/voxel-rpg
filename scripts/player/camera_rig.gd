@@ -14,8 +14,13 @@ const TARGET_HEIGHT := 1.45
 var yaw := 0.0
 var pitch := deg_to_rad(-18.0)
 
+## Shake: grows with hits (shake()), fades by itself; the camera wobbles by its square.
+var trauma := 0.0
+var _shake_t := 0.0
+
 @onready var _player: Player = get_parent()
 @onready var _arm: SpringArm3D = %Arm
+@onready var _camera: Camera3D = %Camera
 
 
 func _ready() -> void:
@@ -35,6 +40,16 @@ func _process(delta: float) -> void:
 	turn(_player.input.take_look())
 	global_position = _player.global_position + Vector3(0, TARGET_HEIGHT + _player.visual.position.y, 0)
 	rotation = Vector3(pitch, yaw, 0)
+	_shake_t += delta
+	trauma = maxf(0.0, trauma - delta * 2.2)
+	var k := trauma * trauma
+	_camera.h_offset = (sin(_shake_t * 61.0) + sin(_shake_t * 37.0) * 0.6) * 0.09 * k
+	_camera.v_offset = (sin(_shake_t * 53.0 + 1.3) + sin(_shake_t * 29.0) * 0.6) * 0.09 * k
+
+
+## Shakes the camera (0..1: a light hit .. a big slam).
+func shake(amount: float) -> void:
+	trauma = clampf(maxf(trauma, amount), 0.0, 1.0)
 
 
 ## Turns the camera: x to the right, y down (like mouse movement).

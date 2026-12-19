@@ -2,8 +2,17 @@ class_name CharacterVisual
 extends Node3D
 ## The look of a character: head and body, with hands and feet floating beside it (no arms or legs, GDD 4).
 ## Animation is done in code: feet step, hands swing, the body bobs and leans. Parts are in player.tscn.
-## Fighting poses (set_action) are laid over the walking: sword swings, the block, the roll, falling down.
+## Fighting poses (set_action) are laid over the walking: swings, the block, the roll, falling down.
+## Every kind of weapon swings its own way (weapon_style): swords slash and thrust, axes chop diagonally,
+## hammers bash and slam, two-handed weapons swing wider and slower, two weapons alternate hands, bare fists
+## punch. A swing has a short wind-up (anticipation) and a snappy follow-through; a glowing trail follows the blade.
 ## Worn items (set_equipment) show as weapon models in the hands, a helmet, and armour colours.
+
+## Swing family by weapon kind.
+const STYLE_OF := {"sword": "blade", "axe": "axe", "hammer": "hammer"}
+## Where swings circle around, relative to each hand's rest (in front of the chest).
+const CHEST_R := Vector3(-0.3, 0.1, -0.1)
+const CHEST_L := Vector3(0.3, 0.1, -0.1)
 
 ## Steps per metre walked.
 const STEP_RATE := 1.35
@@ -31,6 +40,17 @@ var shield := false
 var tool := ""
 var _weapon_models: Array[Node3D] = []
 var _tool_model: Node3D
+## How the main weapon swings: blade, axe, hammer or fist; dual: a weapon in the other hand too.
+var weapon_style := "fist"
+var dual := false
+## Weapon length from the hand (m), for the trail.
+var _reach_r := 0.0
+var _reach_l := 0.0
+var _trail_r: WeaponTrail
+var _trail_l: WeaponTrail
+## Set by the swing pose: which hand swings now (the trail follows it).
+var _swinging_r := false
+var _swinging_l := false
 
 @onready var _body: Node3D = %Body
 @onready var _head: Node3D = %Head
@@ -43,6 +63,10 @@ var _tool_model: Node3D
 func _ready() -> void:
 	for part: Node3D in [_body, _head, _hand_l, _hand_r, _foot_l, _foot_r]:
 		_base[part] = part.position
+	_trail_r = WeaponTrail.new()
+	add_child(_trail_r)
+	_trail_l = WeaponTrail.new()
+	add_child(_trail_l)
 
 
 ## Shows the worn items (GDD 8): weapons and shield in the hands, helmet or hood, armour colours on the body,
@@ -54,6 +78,10 @@ func set_equipment(inventory: Inventory) -> void:
 	_weapon_models.clear()
 	two_handed = false
 	shield = false
+	dual = false
+	weapon_style = "fist"
+	_reach_r = 0.0
+	_reach_l = 0.0
 	var config := inventory.config if inventory else null
 	var main := inventory.worn(ItemBase.Slot.WEAPON) if inventory else null
 	var off := inventory.worn(ItemBase.Slot.OFFHAND) if inventory else null
@@ -63,12 +91,20 @@ func set_equipment(inventory: Inventory) -> void:
 		_wear(_hand_r, weapon)
 		_weapon_models.append(weapon)
 		two_handed = main.is_two_handed()
+		weapon_style = STYLE_OF.get(main.base.kind, "blade")
+		_reach_r = 0.95 * (1.35 if two_handed else 1.0)
+		var trail_color := main.legend.color if main.legend else Color(1.0, 0.97, 0.85)
+		_trail_r.color = Color(trail_color, 0.6 if main.legend else 0.45)
 	var other := ItemModels.held(off, config) if off else null
 	if other:
 		shield = off.base.is_shield()
 		other.position = Vector3(-0.06, 0.0, -0.1) if shield else Vector3(0, 0.02, 0)
 		_wear(_hand_l, other)
 		_weapon_models.append(other)
+		dual = not shield
+		if dual:
+			_reach_l = 0.95
+			_trail_l.color = Color(off.legend.color if off.legend else Color(1.0, 0.97, 0.85), 0.45)
 	var head := inventory.worn(ItemBase.Slot.HEAD) if inventory else null
 	if head:
 		var c := ItemModels.main_color(head, config)
@@ -226,37 +262,14 @@ func animate(delta: float, speed: float, on_floor: bool, vertical_speed: float, 
 	var t := action_t
 	var chest := Vector3(0.12, 0.05, -0.05)  # relative to the right hand's rest
 	match action:
-		"light1", "light2", "heavy":
-			var from := -1.25
-			var to := 1.25
-			var e := 1.0 - pow(1.0 - t, 3.0)
-			if action == "light2":
-				from = 1.25
-				to = -1.35
-			elif action == "heavy":
-				if t < heavy_windup:
-					e = 0.0
-					from = lerpf(0.0, -2.4, sin(t / heavy_windup * PI * 0.5))
-				else:
-					from = -2.4
-					to = 2.3
-					e = 1.0 - pow(1.0 - (t - heavy_windup) / (1.0 - heavy_windup), 3.0)
-			var a := lerpf(from, to, e)
-			var turn := Basis(Vector3.UP, a)
-			targets[_hand_r] = chest + turn * Vector3(0, 0, -0.38) + Vector3(-0.12, 0.05, 0)
-			hand_r = turn * Basis(Vector3.RIGHT, -PI * 0.5)
-			targets[_hand_l] = Vector3(0.05, 0.02, -0.12)
-			twist = a * 0.25
-			lean = -0.12
-			fast = true
-		"light3":
-			var e := 1.0 - pow(1.0 - t, 3.0)
-			var p := lerpf(0.6, -2.0, e)
-			var swing := Basis(Vector3.RIGHT, p)
-			targets[_hand_r] = Vector3(-0.15, 0.12, -0.1) + swing * Vector3(0, 0.36, 0)
-			hand_r = swing
-			targets[_hand_l] = Vector3(0.05, 0.1, -0.15)
-			lean = -0.25 * e
+		"light1", "light2", "light3", "heavy":
+			var pose := _attack_pose(action, t)
+			for part: Node3D in pose.targets:
+				targets[part] = pose.targets[part]
+			hand_r = pose.hand_r
+			hand_l = pose.hand_l
+			twist = pose.twist
+			lean = pose.lean
 			fast = true
 		"block":
 			targets[_hand_r] = Vector3(-0.2, 0.12, -0.3)
@@ -305,6 +318,9 @@ func animate(delta: float, speed: float, on_floor: bool, vertical_speed: float, 
 		# both hands on the grip
 		var grip: Vector3 = _base[_hand_r] + (targets.get(_hand_r, Vector3.ZERO) as Vector3)
 		targets[_hand_l] = grip + hand_r * Vector3(0, -0.18, 0) - (_base[_hand_l] as Vector3)
+	if not action.begins_with("light") and action != "heavy":
+		_swinging_r = false
+		_swinging_l = false
 	var w := 1.0 - exp(-SMOOTH * delta)
 	var wf := 1.0 - exp(-SMOOTH * 3.0 * delta) if fast else w
 	for part: Node3D in targets:
@@ -326,3 +342,165 @@ func animate(delta: float, speed: float, on_floor: bool, vertical_speed: float, 
 	position.x = 0.0
 	position.z = 0.0
 	position += Basis(Vector3.UP, rotation.y) * (pivot - turned) * scale.x
+	_update_trails()
+
+
+## Feeds the trails with where the blades are while they swing.
+func _update_trails() -> void:
+	if _trail_r == null:
+		return
+	for side in 2:
+		var trail := _trail_r if side == 0 else _trail_l
+		var hand := _hand_r if side == 0 else _hand_l
+		var reach := _reach_r if side == 0 else _reach_l
+		var on := (_swinging_r if side == 0 else _swinging_l) and reach > 0.0 and tool.is_empty()
+		if on:
+			var xf := hand.global_transform
+			trail.record(xf * Vector3(0, reach * 0.35, 0), xf * Vector3(0, reach, 0))
+		else:
+			trail.stop()
+
+
+## A swing pose at a moment t (0..1) of the move, for the current weapon style. Returns
+## {targets: part -> offset, hand_r, hand_l: Basis, twist, lean}.
+func _attack_pose(move: String, t: float) -> Dictionary:
+	var sw := _swing_of(move)
+	var result := {"targets": {}, "hand_r": Basis(Vector3.RIGHT, SWORD_REST), "hand_l": Basis.IDENTITY,
+		"twist": 0.0, "lean": float(sw.get("lean", -0.12))}
+	var windup: float = sw.get("windup", 0.2)
+	var coil := 0.0  # 0..1 into the wind-up
+	var e := 0.0  # 0..1 through the swing itself
+	if t < windup:
+		coil = sin(t / windup * PI * 0.5)
+	else:
+		coil = 1.0
+		e = 1.0 - pow(1.0 - clampf((t - windup) / (1.0 - windup), 0.0, 1.0), 4.0)
+	var left: bool = sw.get("left", false)
+	var both: bool = sw.get("both", false)
+	var swinging := t >= windup and t < windup + (1.0 - windup) * 0.75
+	_swinging_r = swinging and (not left or both)
+	_swinging_l = swinging and (left or both)
+	var spin: float = sw.get("spin", 0.0)
+	var spin_a := TAU * spin * e
+	var hop: float = sw.get("hop", 0.0)
+	var up := hop * sin(clampf((t - windup * 0.6) / (1.0 - windup * 0.6) * 1.6, 0.0, 1.0) * PI) if hop > 0.0 else 0.0
+	var hands := {}
+	if sw.get("thrust", false):
+		# a straight stab: pull back, then drive forward
+		var back := Vector3(0.0, 0.05, 0.25)
+		var out := Vector3(-0.05, 0.08, -0.62)
+		var pos := back * coil if t < windup else back.lerp(out, e)
+		var aim := Basis(Vector3.RIGHT, -PI * 0.5)
+		hands[0] = [CHEST_R + pos, aim]
+		if both:
+			hands[1] = [CHEST_L + Vector3(-pos.x, pos.y, pos.z), aim]
+	else:
+		var plane := Basis.from_euler(sw.get("plane", Vector3.ZERO))
+		var from: float = sw.get("from", -1.3)
+		var to: float = sw.get("to", 1.3)
+		var rest: float = sw.get("rest", 0.0)
+		var a := lerpf(rest, from, coil) if t < windup else lerpf(from, to, e)
+		var r: float = sw.get("radius", 0.42)
+		var turn := plane * Basis(Vector3.UP, a)
+		hands[0] = [CHEST_R + turn * Vector3(0, 0, -r), turn * Basis(Vector3.RIGHT, -PI * 0.5)]
+		if both:
+			# the other hand mirrors the swing (crossing blades)
+			var m := Basis.from_scale(Vector3(-1, 1, 1))
+			var turn_l := m * turn * m
+			hands[1] = [CHEST_L + turn_l * Vector3(0, 0, -r), turn_l * Basis(Vector3.RIGHT, -PI * 0.5)]
+		result.twist = a * float(sw.get("twist", 0.25))
+	if left and not both:
+		# a left-hand swing: mirror the right-hand pose
+		var m := Basis.from_scale(Vector3(-1, 1, 1))
+		var p: Vector3 = hands[0][0]
+		var b: Basis = hands[0][1]
+		hands = {1: [Vector3(-p.x, p.y, p.z), m * b * m]}
+		result.twist = -float(result.twist)
+	var spin_b := Basis(Vector3.UP, spin_a)
+	var t_parts: Dictionary = result.targets
+	if hands.has(0):
+		t_parts[_hand_r] = _spun(hands[0][0], _base[_hand_r], spin_b) + Vector3(0, up, 0)
+		result.hand_r = spin_b * (hands[0][1] as Basis)
+	else:
+		t_parts[_hand_r] = _spun(Vector3(-0.05, 0.05, 0.05), _base[_hand_r], spin_b) + Vector3(0, up, 0)
+		result.hand_r = spin_b * Basis(Vector3.RIGHT, SWORD_REST)
+	if hands.has(1):
+		t_parts[_hand_l] = _spun(hands[1][0], _base[_hand_l], spin_b) + Vector3(0, up, 0)
+		result.hand_l = spin_b * (hands[1][1] as Basis)
+	else:
+		t_parts[_hand_l] = _spun(Vector3(0.08, 0.04, -0.14), _base[_hand_l], spin_b) + Vector3(0, up, 0)
+		result.hand_l = spin_b
+	for part: Node3D in [_body, _head, _foot_l, _foot_r]:
+		t_parts[part] = Vector3(0, up, 0)
+	# the feet step into the swing
+	var step := float(sw.get("step", 0.12)) * e
+	t_parts[_foot_l] = (t_parts[_foot_l] as Vector3) + Vector3(0, 0, -step)
+	t_parts[_foot_r] = (t_parts[_foot_r] as Vector3) + Vector3(0, 0, step * 0.6)
+	if spin != 0.0:
+		result.twist = spin_a
+	if hop > 0.0:
+		t_parts[_foot_l] = (t_parts[_foot_l] as Vector3) + Vector3(0, 0.12 * up / hop, 0)
+		t_parts[_foot_r] = (t_parts[_foot_r] as Vector3) + Vector3(0, 0.12 * up / hop, 0)
+	return result
+
+
+## A hand position (offset from its rest) turned with the body around the character's middle.
+static func _spun(offset: Vector3, base: Vector3, spin: Basis) -> Vector3:
+	var at := base + offset
+	return spin * Vector3(at.x, at.y, at.z) - base
+
+
+## How a move swings for the current weapon: plane (euler of the swing circle), from/to angles, wind-up share,
+## radius, twist, lean, step; thrust (a stab), spin (turns of the body), hop (a jump), left (the other hand),
+## both (both hands mirrored).
+func _swing_of(move: String) -> Dictionary:
+	var big := two_handed
+	var style := weapon_style
+	if style == "fist":
+		match move:
+			"light1": return {"thrust": true, "windup": 0.25, "step": 0.1}
+			"light2": return {"thrust": true, "windup": 0.25, "left": true, "step": 0.1}
+			"light3": return {"plane": Vector3(0, 0, PI * 0.5), "from": 1.2, "to": -1.4, "windup": 0.3, "radius": 0.35,
+				"lean": 0.1, "hop": 0.12}
+			_: return {"plane": Vector3(0, 0, PI * 0.5), "from": -2.4, "to": 1.0, "windup": heavy_windup,
+				"both": true, "radius": 0.4, "lean": -0.3, "hop": 0.3}
+	if dual:
+		match move:
+			"light1": return {"plane": Vector3(0, 0, 0.3), "from": -1.5, "to": 1.3, "windup": 0.16}
+			"light2": return {"plane": Vector3(0, 0, 0.3), "from": -1.5, "to": 1.3, "windup": 0.16, "left": true}
+			"light3": return {"plane": Vector3(0, 0, 1.0), "from": -1.7, "to": 1.2, "windup": 0.3, "both": true,
+				"lean": -0.25, "step": 0.2}
+			_: return {"plane": Vector3(0, 0, 0.08), "from": -1.9, "to": -1.2, "windup": heavy_windup,
+				"both": true, "spin": 1.0, "radius": 0.45, "lean": -0.05}
+	var r := 0.46 if big else 0.42
+	var wind := 0.08 if big else 0.0
+	match style:
+		"axe":
+			match move:
+				"light1": return {"plane": Vector3(0, 0, 0.9), "from": -1.7, "to": 1.2, "windup": 0.2 + wind, "radius": r}
+				"light2": return {"plane": Vector3(0, 0, -0.9), "from": 1.6, "to": -1.3, "windup": 0.2 + wind, "radius": r}
+				"light3": return {"plane": Vector3(0, 0, PI * 0.5), "from": -2.3, "to": 1.0, "windup": 0.32 + wind,
+					"radius": r, "lean": -0.32, "step": 0.2, "twist": 0.0}
+				_: return {"plane": Vector3(0, 0, PI * 0.5), "from": -2.7, "to": 1.05, "windup": heavy_windup, "radius": r + 0.04,
+					"lean": -0.35, "hop": 0.45, "twist": 0.0, "step": 0.25}
+		"hammer":
+			match move:
+				"light1": return {"plane": Vector3(0, 0, 0.15), "from": -1.7, "to": 1.0, "windup": 0.26 + wind, "radius": r,
+					"twist": 0.35}
+				"light2": return {"plane": Vector3(0, 0, PI * 0.5), "from": 1.1, "to": -1.5, "windup": 0.24 + wind, "radius": r,
+					"lean": 0.08, "twist": 0.0}
+				"light3": return {"plane": Vector3(0, 0, PI * 0.5), "from": -2.5, "to": 1.0, "windup": 0.34 + wind,
+					"radius": r, "lean": -0.35, "step": 0.2, "twist": 0.0, "hop": 0.15}
+				_: return {"plane": Vector3(0, 0, PI * 0.5), "from": -2.8, "to": 1.0, "windup": heavy_windup, "radius": r + 0.04,
+					"lean": -0.4, "hop": 0.6, "twist": 0.0, "step": 0.25}
+	# blades
+	match move:
+		"light1": return {"plane": Vector3(0, 0, 0.25), "from": -1.45, "to": 1.35, "windup": 0.16 + wind, "radius": r}
+		"light2": return {"plane": Vector3(0, 0, -0.4), "from": 1.35, "to": -1.55, "windup": 0.14 + wind, "radius": r}
+		"light3":
+			if big:
+				return {"plane": Vector3(0, 0, PI * 0.5), "from": -2.3, "to": 1.0, "windup": 0.34, "radius": r,
+					"lean": -0.3, "step": 0.2, "twist": 0.0}
+			return {"thrust": true, "windup": 0.32, "lean": -0.28, "step": 0.28}
+	return {"plane": Vector3(0, 0, 0.1), "from": -1.9, "to": -1.2, "windup": heavy_windup, "radius": r + 0.05,
+		"spin": 1.0, "lean": -0.08, "step": 0.15}

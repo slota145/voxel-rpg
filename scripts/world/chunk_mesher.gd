@@ -15,6 +15,8 @@ const FAR_LEVEL := 2
 const SKIRT := 4
 ## Walls get darker towards the bottom (cheap depth, the "voxel" shading).
 const WALL_SHADE := 0.18
+## Corners of a top face next to higher neighbours get darker (soft shade in dips and at the foot of walls).
+const CORNER_SHADE := 0.11
 ## Farthest level that still has trees.
 const TREE_LEVEL := 2
 ## Farthest level that still has village houses (they are few, so they are seen from far away).
@@ -72,8 +74,15 @@ static func build(gen: TerrainGenerator, key: Vector3i, with_collision: bool) ->
 			var x1 := x0 + cell
 			var z1 := z0 + cell
 			var y := h * bs
-			add_quad(verts, normals, colors, indices, Vector3.UP,
-				[Vector3(x0, y, z0), Vector3(x1, y, z0), Vector3(x1, y, z1), Vector3(x0, y, z1)], top, top)
+			var shade: Array[Color] = []
+			for c: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1)]:
+				var a := int(heights[j * size + i + c.x] > h)
+				var b2 := int(heights[(j + c.y) * size + i] > h)
+				var d2 := int(heights[(j + c.y) * size + i + c.x] > h)
+				var occ := 3 if a + b2 == 2 else a + b2 + d2
+				shade.append(top.darkened(CORNER_SHADE * occ))
+			add_top(verts, normals, colors, indices,
+				[Vector3(x0, y, z0), Vector3(x1, y, z0), Vector3(x1, y, z1), Vector3(x0, y, z1)], shade)
 			for d in _DIRS:
 				var ni := i + d.x
 				var nj := j + d.y
@@ -128,6 +137,20 @@ static func add_wall(verts: PackedVector3Array, normals: PackedVector3Array, col
 	else:
 		corners = [Vector3(x0, bottom, z1), Vector3(x0, top, z1), Vector3(x1, top, z1), Vector3(x1, bottom, z1)]
 	add_quad(verts, normals, colors, indices, n, corners, color_bottom, color_top)
+
+
+## A top face with its own colour per corner; the quad is split along the diagonal that keeps the shade smooth.
+static func add_top(verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray,
+		indices: PackedInt32Array, corners: Array, shade: Array[Color]) -> void:
+	var start := verts.size()
+	for k in 4:
+		verts.append(corners[k])
+		normals.append(Vector3.UP)
+		colors.append(shade[k])
+	if shade[0].v + shade[2].v >= shade[1].v + shade[3].v:
+		indices.append_array([start, start + 1, start + 2, start, start + 2, start + 3])
+	else:
+		indices.append_array([start + 1, start + 2, start + 3, start + 1, start + 3, start])
 
 
 ## Adds a quad; corners go clockwise seen from outside, corners 1 and 2 are the "top" ones for walls.

@@ -2,13 +2,16 @@ class_name LegendEffect
 extends Node3D
 ## How a legendary effect looks for a moment (the damage is done by PlayerCombat):
 ## a ring of force spreading on the ground, a lightning beam, or a ghostly axe sweeping around the player.
+## Bright (they glow), with a core and a halo, flying sparks and, for the axe, fading afterimages.
 
 const TIME := {Legend.Effect.SHOCKWAVE: 0.6, Legend.Effect.LIGHTNING: 0.45, Legend.Effect.PHANTOM_AXE: 0.65}
 
 var legend: Legend
 var _t := 0.0
 var _material := StandardMaterial3D.new()
+var _core := StandardMaterial3D.new()
 var _shape := Node3D.new()
+var _ghosts: Array[Node3D] = []
 
 
 static func spawn(parent: Node, legend_value: Legend, at: Vector3, forward: Vector3) -> LegendEffect:
@@ -22,11 +25,16 @@ static func spawn(parent: Node, legend_value: Legend, at: Vector3, forward: Vect
 
 
 func _build() -> void:
-	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_material.albedo_color = Color(legend.color, 0.8)
-	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for m in [_material, _core]:
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_material.albedo_color = Color(legend.color * 1.8, 0.8)  # over 1: it blooms
+	_core.albedo_color = Color(Color.WHITE.lerp(legend.color, 0.3) * 2.2, 0.9)
 	add_child(_shape)
+	var parent := get_parent()
+	FxBits.sparks(parent, global_position + Vector3(0, 0.6, 0), legend.color.lightened(0.3), 16, 1.4)
 	match legend.effect:
 		Legend.Effect.SHOCKWAVE:
 			var ring := TorusMesh.new()
@@ -36,17 +44,41 @@ func _build() -> void:
 			ring.ring_segments = 6
 			ring.material = _material
 			_add(ring, Vector3(0, 0.3, 0))
+			var inner := TorusMesh.new()
+			inner.inner_radius = 0.6
+			inner.outer_radius = 0.7
+			inner.rings = 32
+			inner.ring_segments = 4
+			inner.material = _core
+			_add(inner, Vector3(0, 0.15, 0))
+			var disc := CylinderMesh.new()
+			disc.top_radius = 0.95
+			disc.bottom_radius = 0.95
+			disc.height = 0.04
+			disc.radial_segments = 32
+			var floor_glow := StandardMaterial3D.new()
+			floor_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			floor_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			floor_glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			floor_glow.albedo_color = Color(legend.color, 0.25)
+			disc.material = floor_glow
+			_add(disc, Vector3(0, 0.08, 0))
+			FxBits.dust(parent, global_position + Vector3(0, 0.1, 0), 12, 1.6, Color(0.75, 0.66, 0.5))
 		Legend.Effect.LIGHTNING:
 			# a zigzag of thin boxes ahead
 			var steps := 8
 			var prev := Vector3.ZERO
 			for i in steps:
 				var next := Vector3(randf_range(-0.35, 0.35), randf_range(-0.25, 0.25), -legend.size * (i + 1) / steps)
-				var piece := BoxMesh.new()
-				piece.size = Vector3(0.16, 0.16, prev.distance_to(next) + 0.08)
-				piece.material = _material
-				var m := _add(piece, (prev + next) * 0.5)
-				m.basis = Basis.looking_at(next - prev, Vector3.UP)
+				for layer in 2:
+					var piece := BoxMesh.new()
+					var thick := 0.26 if layer == 0 else 0.08
+					piece.size = Vector3(thick, thick, prev.distance_to(next) + 0.08)
+					piece.material = _material if layer == 0 else _core
+					var m := _add(piece, (prev + next) * 0.5)
+					m.basis = Basis.looking_at(next - prev, Vector3.UP)
+				if i % 2 == 1:
+					FxBits.sparks(parent, global_transform * next, legend.color.lightened(0.4), 5, 0.8)
 				prev = next
 		Legend.Effect.PHANTOM_AXE:
 			var handle := BoxMesh.new()
@@ -57,6 +89,19 @@ func _build() -> void:
 			blade.size = Vector3(0.15, 1.1, 0.8)
 			blade.material = _material
 			_add(blade, Vector3(0, 1.0, -legend.size + 0.3))
+			var edge := BoxMesh.new()
+			edge.size = Vector3(0.18, 1.14, 0.12)
+			edge.material = _core
+			_add(edge, Vector3(0, 1.0, -legend.size - 0.08))
+			# afterimages: fainter copies lagging behind the sweep
+			for g in 3:
+				var ghost := _shape.duplicate() as Node3D
+				var gm := _material.duplicate() as StandardMaterial3D
+				gm.albedo_color.a = 0.35 - g * 0.1
+				for child in ghost.get_children():
+					(child as MeshInstance3D).material_override = gm
+				add_child(ghost)
+				_ghosts.append(ghost)
 
 
 func _add(mesh: Mesh, at: Vector3) -> MeshInstance3D:
@@ -88,6 +133,11 @@ func _process(delta: float) -> void:
 			_shape.visible = fmod(_t, 0.08) < 0.05 or k > 0.5
 		Legend.Effect.PHANTOM_AXE:
 			_shape.rotation.y = -TAU * (1.0 - pow(1.0 - k, 2.0))
-	_material.albedo_color.a = 0.85 * (1.0 - k * k)
+			for g in _ghosts.size():
+				var gk := maxf(0.0, k - 0.06 * (g + 1))
+				_ghosts[g].rotation.y = -TAU * (1.0 - pow(1.0 - gk, 2.0))
+	var fade := 1.0 - k * k
+	_material.albedo_color.a = 0.85 * fade
+	_core.albedo_color.a = 0.95 * fade
 	if k >= 1.0:
 		queue_free()

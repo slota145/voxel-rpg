@@ -16,7 +16,7 @@ const ROADMAP_PATH := "res://docs/ROADMAP.md"
 const LANGUAGES := {"pl": "Polski", "en": "English"}
 ## Graphics quality presets (Options): view distance in metres and sun shadows.
 const QUALITY := {
-	"low": {"view": 160.0, "shadows": false},
+	"low": {"view": 160.0, "shadows": false, "glow": false},
 	"medium": {"view": 320.0, "shadows": true},
 	"high": {"view": 640.0, "shadows": true},
 }
@@ -33,6 +33,13 @@ var info_doc := "changelog"
 
 func _ready() -> void:
 	load_settings()
+	get_tree().node_added.connect(_on_node_added)
+
+
+## Every button clicks softly when pressed.
+func _on_node_added(node: Node) -> void:
+	if node is BaseButton:
+		(node as BaseButton).pressed.connect(func() -> void: Sfx.play(node, "click", null, -6.0, 0.03))
 
 
 func version() -> String:
@@ -56,6 +63,17 @@ func load_settings() -> void:
 	settings = ConfigFile.new()
 	settings.load(settings_path)  # a missing file just means defaults
 	set_language(str(settings.get_value("game", "language", default_language())))
+	set_sound(sound_on())
+
+
+## Sound effects on or off (the master bus is muted).
+func sound_on() -> bool:
+	return bool(settings.get_value("game", "sound", true))
+
+
+func set_sound(on: bool) -> void:
+	settings.set_value("game", "sound", on)
+	AudioServer.set_bus_mute(0, not on)
 
 
 func save_settings() -> void:
@@ -82,7 +100,6 @@ func set_quality(q: String) -> void:
 	settings.set_value("graphics", "quality", q if QUALITY.has(q) else default_quality())
 
 
-## Phones start with the light preset.
 ## Developer mode: a Developer button in the pause menu (DevMenu: spawning items, enemies, materials...).
 func dev_mode() -> bool:
 	return bool(settings.get_value("game", "dev_mode", false))
@@ -92,6 +109,7 @@ func set_dev_mode(on: bool) -> void:
 	settings.set_value("game", "dev_mode", on)
 
 
+## Phones start with the light preset.
 static func default_quality() -> String:
 	return "low" if OS.has_feature("mobile") else "medium"
 
