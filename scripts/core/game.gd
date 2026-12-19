@@ -83,6 +83,15 @@ func set_quality(q: String) -> void:
 
 
 ## Phones start with the light preset.
+## Developer mode: a Developer button in the pause menu (DevMenu: spawning items, enemies, materials...).
+func dev_mode() -> bool:
+	return bool(settings.get_value("game", "dev_mode", false))
+
+
+func set_dev_mode(on: bool) -> void:
+	settings.set_value("game", "dev_mode", on)
+
+
 static func default_quality() -> String:
 	return "low" if OS.has_feature("mobile") else "medium"
 

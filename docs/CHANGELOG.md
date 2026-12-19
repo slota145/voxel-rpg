@@ -2,6 +2,19 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Tryb deweloperski
+
+- **Tryb deweloperski** do testowania gry: włącz go w **Opcjach**, a w menu pauzy pojawi się przycisk
+  **„Deweloper”**. Gra stoi w miejscu, dopóki menu jest otwarte; „Wróć” (albo Esc) wraca do pauzy.
+- Menu ma **pięć zakładek**:
+  - **Przedmioty** – wybierz rodzaj, rzadkość, legendę i poziom, a „Stwórz” wkłada przedmiot do plecaka.
+    Szybkie przyciski: „5 losowych”, „Wszystkie legendy”, „Opróżnij plecak”.
+  - **Postać** – ustawianie poziomu, +100 / +1000 PD, leczenie, nieśmiertelność i niekończąca się wytrzymałość.
+  - **Wrogowie i zwierzęta** – przywołanie wybranego wroga albo zająca (poziom i liczba) przed postacią,
+    usunięcie wszystkich, wyłączenie wrogów i zwierząt.
+  - **Surowce** – dodawanie dowolnego surowca (+1, +10, +100), odnowienie złóż, wyczyszczenie surowców.
+  - **Świat** – odkrycie kapliczek i mapy w okolicy, przeniesienie na łąki, do lasu, w góry albo na start świata.
+
 ## 0.6.0 – Surowce (M5)
 
 - **Złoża surowców** w całym świecie: **skała z miedzią** (szara skała z wystającymi kawałkami rudy),

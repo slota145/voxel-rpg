@@ -237,3 +237,59 @@ MAT_HERB_3,Zioła górskie,Mountain herbs
 MAT_HERB_4,Zioła bagienne,Bog herbs
 MAT_HERB_5,Zioła pustynne,Desert herbs
 MAT_HERB_6,Zioła lawowe,Lava herbs
+OPTIONS_DEV_MODE,Tryb deweloperski,Developer mode
+OPTIONS_DEV_MODE_HINT,Przycisk w menu pauzy,Button in the pause menu
+PAUSE_DEVELOPER,Deweloper,Developer
+DEV_TITLE,Tryb deweloperski,Developer mode
+DEV_BACK,Wróć,Back
+DEV_TAB_ITEMS,Przedmioty,Items
+DEV_TAB_CHARACTER,Postać,Character
+DEV_TAB_ENEMIES,Wrogowie i zwierzęta,Enemies & animals
+DEV_TAB_MATERIALS,Surowce,Materials
+DEV_TAB_WORLD,Świat,World
+DEV_ITEM_KIND,Rodzaj,Kind
+DEV_ITEM_RARITY,Rzadkość,Rarity
+DEV_ITEM_LEGEND,Legenda,Legend
+DEV_NONE,Brak,None
+DEV_LEVEL,Poziom,Level
+DEV_ITEM_CREATE,Stwórz,Create
+DEV_ITEM_RANDOM,5 losowych,5 random
+DEV_ITEM_LEGENDS,Wszystkie legendy,All legends
+DEV_ITEM_EMPTY,Opróżnij plecak,Empty the bag
+DEV_ITEM_HINT,Legenda sama wybiera rodzaj i robi przedmiot legendarnym. Cechy są losowane jak w łupie.,A legend picks its own kind and makes the item legendary. Properties are rolled like in loot.
+DEV_ITEM_CREATED,Do plecaka: %s,Into the bag: %s
+DEV_ITEMS_ADDED,Dodano przedmiotów: %d,Items added: %d
+DEV_ITEMS_ADDED_FULL,Dodano przedmiotów: %d – plecak jest pełny!,Items added: %d – the bag is full!
+DEV_ITEM_EMPTIED,Usunięto przedmiotów: %d,Items removed: %d
+DEV_CHAR_INFO,Poziom %d · %d / %d PD,Level %d · %d / %d XP
+DEV_CHAR_LEVEL,Poziom postaci,Character level
+DEV_CHAR_LEVEL_SET,Poziom postaci: %d,Character level: %d
+DEV_CHAR_XP_SMALL,+100 PD,+100 XP
+DEV_CHAR_XP_BIG,+1000 PD,+1000 XP
+DEV_CHAR_HEAL,Ulecz,Heal
+DEV_CHAR_HEALED,Zdrowie odnowione,Health restored
+DEV_CHAR_GOD,Nieśmiertelność (brak obrażeń),Invulnerable (no damage)
+DEV_CHAR_STAMINA,Niekończąca się wytrzymałość,Endless stamina
+DEV_ENEMY_KIND,Rodzaj,Kind
+DEV_ENEMY_COUNT,Ile,How many
+DEV_ENEMY_SUMMON,Przywołaj przed postacią,Summon in front
+DEV_ENEMY_SUMMONED,Przywołano: %d × %s (wróć do gry),Summoned: %d × %s (resume to see them)
+DEV_ENEMY_REMOVE,Usuń wszystkich,Remove all
+DEV_ENEMY_REMOVED,Wrogowie i zwierzęta usunięci,Enemies and animals removed
+DEV_ENEMY_OFF,Wyłącz wrogów i zwierzęta,No enemies or animals
+DEV_MATERIAL,Surowiec,Material
+DEV_MATERIAL_ADD,+%d,+%d
+DEV_MATERIAL_REGROW,Odnów złoża,Regrow spots
+DEV_MATERIAL_REGROWN,Złoża odrosły,Spots grew back
+DEV_MATERIAL_CLEAR,Wyczyść surowce,Clear materials
+DEV_MATERIAL_CLEARED,Surowce usunięte,Materials cleared
+DEV_WORLD_SHRINES,Odkryj kapliczki w okolicy,Discover nearby shrines
+DEV_WORLD_SHRINES_FOUND,Odkryto kapliczek: %d,Shrines discovered: %d
+DEV_WORLD_REVEAL,Odkryj mapę w okolicy,Reveal the map around
+DEV_WORLD_REVEALED,Mapa odkryta,Map revealed
+DEV_WORLD_TELEPORT,Przenieś do:,Teleport to:
+DEV_BIOME_MEADOW,Łąki,Meadows
+DEV_BIOME_FOREST,Las,Forest
+DEV_BIOME_MOUNTAINS,Góry,Mountains
+DEV_WORLD_START,Start świata,World start
+DEV_WORLD_NO_BIOME,Nie znaleziono takiej krainy w pobliżu,No such land nearby

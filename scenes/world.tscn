@@ -20,6 +20,7 @@
 [ext_resource type="Script" path="res://scripts/ui/player_hud.gd" id="18"]
 [ext_resource type="Script" path="res://scripts/ui/inventory_screen.gd" id="19"]
 [ext_resource type="Script" path="res://scripts/ui/gather_prompt.gd" id="20"]
+[ext_resource type="Script" path="res://scripts/ui/dev_menu.gd" id="21"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.3, 0.52, 0.9, 1)
@@ -198,6 +199,17 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("19")
 
+[node name="DevMenu" type="Control" parent="Hud"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("21")
+
 [node name="Loading" type="Control" parent="Hud"]
 unique_name_in_owner = true
 layout_mode = 3
@@ -292,6 +304,12 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 text = "PAUSE_RESUME"
+
+[node name="Developer" type="Button" parent="Hud/Pause/Box/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+text = "PAUSE_DEVELOPER"
 
 [node name="Quit" type="Button" parent="Hud/Pause/Box/Rows"]
 unique_name_in_owner = true

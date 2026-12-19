@@ -24,7 +24,7 @@ zaimportuje nowe pliki przy otwarciu projektu.
 | Co | Jak |
 |---|---|
 | Testy (bez okna) | `tests/run_tests.sh` (Linux) albo `powershell -File tests/run_tests.ps1 -Godot <Godot_..._console.exe>` |
-| Zrzuty ekranów menu | `tools/screenshot.sh [folder] [pl\|en] [fight\|loot\|gather]` (Linux, także w chmurze; `fight` – tylko walka, `loot` – tylko łup, `gather` – zbieranie) |
+| Zrzuty ekranów menu | `tools/screenshot.sh [folder] [pl\|en] [fight\|loot\|gather\|dev]` (Linux, także w chmurze; `fight` – tylko walka, `loot` – tylko łup, `gather` – zbieranie, `dev` – menu deweloperskie) |
 | Ikony przycisków dotykowych | `python3 tools/make_touch_icons.py` (Pillow) |
 | Wszystkie buildy | `tools/build.sh` → `build/` (APK, Windows, Linux, paczki `.pck`, `version.json`) |
 
@@ -45,7 +45,7 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
   `LodTree` (które kawałki i jak szczegółowe), `TerrainStreamer` (budowanie w tle), scena świata;
   regiony i biomy: `WorldRegions` (podział świata, poziomy, nazwy), `TreePlanter` (drzewa);
   miejsca: `RegionPlaces` (stolice i kapliczki), `HouseMesher` (domki), `ShrineView` (kapliczka w świecie),
-  `WorldProgress` (odkryta mapa i kapliczki postaci w świecie);
+  `WorldProgress` (odkryta mapa i kapliczki postaci w świecie), `DevTools` (skróty trybu deweloperskiego);
   mapy: `ExplorationMap` (co postać odkryła), `MapPainter` (obrazki minimapy), `MapMesher` (makieta mapy 3D)
 - `scripts/player/` – postać (ruch, kamera, animacja dłoni i stóp, ciosy mieczem), `scenes/player.tscn` – jej model z klocków
 - `scripts/combat/` – walka: `CombatConfig` (liczby: zdrowie, obrażenia, doświadczenie), `CharacterLevel` (poziom postaci),
@@ -64,7 +64,7 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
 - `data/combat/default.tres` – liczby walki, `data/enemies/*.tres` – wrogowie (biomy wskazują, kto w nich żyje)
 - `data/regions/default.tres` – regiony (rozmiar, przedziały poziomów, klimat, sylaby nazw, wioski i kapliczki),
   `data/biomes/*.tres` – biomy (kształt terenu, kolory trawy, gęstość i wygląd drzew)
-- `scripts/ui/`, `scenes/`, `ui/theme.tres` – ekrany i wygląd (w tym `Minimap`, `WorldMap`, `InventoryScreen`, `ItemIcons` i `GatherPrompt`)
+- `scripts/ui/`, `scenes/`, `ui/theme.tres` – ekrany i wygląd (w tym `Minimap`, `WorldMap`, `InventoryScreen`, `ItemIcons`, `GatherPrompt` i `DevMenu`)
 - `translations/strings.csv` – teksty dla gracza (klucze, kolumny `pl` i `en`)
 - `tests/` – testy bez okna, `tools/` – budowanie, zrzuty, CI
 - Zapisy gracza: `user://saves/characters/<id>.json` (postać: imię, poziom, doświadczenie, plecak), `user://saves/worlds/<id>.json` (świat)

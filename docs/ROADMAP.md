@@ -41,6 +41,10 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
 - [x] Złoża najsłabszych surowców: skała z miedzią, młoda brzoza, słoneczny dzwonek (zbieranie przytrzymaniem, odrastanie)
 - [x] Zające (skóra) i obozy goblinów – dźgacze i miotacze oszczepów (len)
 
+## Narzędzia
+
+- [x] Tryb deweloperski (przełącznik w Opcjach, menu w pauzie): przedmioty, postać, wrogowie i zwierzęta, surowce, świat
+
 ## Dalej (kolejność do ustalenia)
 
 - Drzewko rozwoju z archetypami
@@ -62,3 +66,6 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
 - Doświadczenie za zbieranie surowców
 - Złoża na minimapie (ikonki rudy, drzewka i roślinki)
 - Rzadkie, błyszczące złoża z większą ilością surowca
+- Tryb deweloperski: liczniki na ekranie (klatki na sekundę, pozycja, region i biom)
+- Tryb deweloperski: przyspieszanie i zatrzymywanie czasu (np. odrastania złóż)
+- Tryb deweloperski: zapamiętane zestawy przedmiotów do szybkiego testowania postaci

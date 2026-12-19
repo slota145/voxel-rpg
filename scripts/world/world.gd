@@ -1,3 +1,4 @@
+class_name World
 extends Node3D
 ## The world: terrain from the world seed around the player, the sea, sky and sun, the HUD
 ## (touch controls, minimap, pause, loading). Esc / the Android back button / the Menu button pause the game;
@@ -12,6 +13,7 @@ extends Node3D
 ## character's bag (Inventory, saved with the character). I / Tab / the Bag button open the InventoryScreen.
 ## Gathering (GDD 9): rocks with ore, young trees and plants stand around (GatherSpawner); holding the Gather
 ## button (E) next to one gives materials. Animals (hares) run around and leave materials when caught.
+## Developer mode (Options): the pause menu gets a Developer button opening the DevMenu (DevTools).
 
 const WATER_COLOR := Color(0.18, 0.45, 0.78, 0.78)
 ## Sky colour at the horizon: distant terrain fades into it.
@@ -60,6 +62,8 @@ var _gather_t := 0.0
 var _bag_full_shown := 0.0
 ## The player has fallen and waits to come back.
 var dead := false
+## Developer mode: no enemy camps or animals appear.
+var enemies_off := false
 var _death_shown := false
 
 var _reveal_timer := 0.0
@@ -95,6 +99,8 @@ var _spawn_position := Vector3.ZERO
 @onready var _bag_button: Button = %BagButton
 @onready var _inventory_screen: InventoryScreen = %InventoryScreen
 @onready var _gather_prompt: GatherPrompt = %GatherPrompt
+@onready var _developer: Button = %Developer
+@onready var _dev_menu: DevMenu = %DevMenu
 
 
 func _ready() -> void:
@@ -169,6 +175,10 @@ func _ready() -> void:
 	_bag_button.pressed.connect(open_inventory)
 	_resume.pressed.connect(set_paused.bind(false))
 	_quit.pressed.connect(quit_to_menu)
+	_developer.visible = Game.dev_mode()
+	_developer.pressed.connect(open_dev_menu)
+	_dev_menu.setup(DevTools.new(self))
+	_dev_menu.closed.connect(_update_hud)
 	_respawn.pressed.connect(respawn)
 	_pause_panel.hide()
 	_death_panel.hide()
@@ -207,8 +217,8 @@ func _process(delta: float) -> void:
 		if _terrain.is_ready_at(_player.global_position):
 			loading = false
 			_player.frozen = false
-			spawner.active = true
-			animals.active = true
+			spawner.active = not enemies_off
+			animals.active = not enemies_off
 			_loading_panel.hide()
 			reveal_around_player()
 			update_shrines()
@@ -416,6 +426,9 @@ func set_paused(value: bool) -> void:
 	if _inventory_screen.is_open():
 		_inventory_screen.close()
 		return
+	if _dev_menu.is_open():
+		_dev_menu.close()  # Esc / back in the developer menu goes back to the pause menu
+		return
 	paused = value
 	if value:
 		save_progress()
@@ -439,7 +452,7 @@ func _on_map_closed() -> void:
 func _update_hud() -> void:
 	var map := _map.is_open() or _inventory_screen.is_open()
 	get_tree().paused = paused or map
-	_pause_panel.visible = paused
+	_pause_panel.visible = paused and not _dev_menu.is_open()
 	_death_panel.visible = _death_shown and not paused and not map
 	_menu_button.visible = not paused and not map
 	if paused or map:
@@ -457,6 +470,46 @@ func _update_mouse() -> void:
 	var capture := not paused and not loading and not dead and not _map.is_open() and not _inventory_screen.is_open() \
 		and not Game.touch_controls()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
+
+
+# --- developer mode ---
+
+func open_dev_menu() -> void:
+	if not paused or not Game.dev_mode():
+		return
+	_dev_menu.open()
+	_update_hud()
+
+
+func player() -> Player:
+	return _player
+
+
+## The column the player stands in.
+func player_column() -> Vector2i:
+	var bs := generator.config.block_size
+	return Vector2i(floori(_player.global_position.x / bs), floori(_player.global_position.z / bs))
+
+
+## The character (level, bag) changed: saved with the next save.
+func mark_character_changed() -> void:
+	_character_dirty = true
+
+
+## Redraws what was discovered on the minimap and the map.
+func refresh_map() -> void:
+	_minimap.mark_discovered()
+
+
+## Closes the menus and takes the player to a column (developer mode).
+func teleport(spot: Vector2i) -> void:
+	if dead:
+		return
+	if _dev_menu.is_open():
+		_dev_menu.hide()
+	paused = false
+	_update_hud()
+	_place_player(spot, "TRAVELING")
 
 
 # --- gathering ---

@@ -1,8 +1,9 @@
 extends Screen
-## Options: language, graphics quality (view distance, shadows) and updates.
+## Options: language, graphics quality (view distance, shadows), developer mode and updates.
 
 @onready var _language: OptionButton = %Language
 @onready var _quality: OptionButton = %Quality
+@onready var _dev_mode: CheckButton = %DevMode
 @onready var _update_note: Label = %UpdateNote
 @onready var _check: Button = %CheckUpdates
 @onready var _version: Label = %Version
@@ -24,6 +25,10 @@ func _ready() -> void:
 		if presets[i] == Game.quality():
 			_quality.select(i)
 	_quality.item_selected.connect(_on_quality_selected)
+	_dev_mode.button_pressed = Game.dev_mode()
+	_dev_mode.toggled.connect(func(on: bool) -> void:
+		Game.set_dev_mode(on)
+		Game.save_settings())
 	_check.pressed.connect(Updater.check)
 	_check.visible = Updater.enabled
 	_back.pressed.connect(go_back)

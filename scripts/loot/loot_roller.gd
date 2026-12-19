@@ -54,6 +54,18 @@ func make(level: int, rng: RandomNumberGenerator, forced_rarity: ItemRarity = nu
 	return item
 
 
+## An item of a chosen kind, rarity and level with random properties (developer mode); a legend sets its
+## own kind and makes it legendary.
+func make_custom(base: ItemBase, rarity: ItemRarity, level: int, rng: RandomNumberGenerator, legend: Legend = null) -> Item:
+	if legend:
+		base = legend.base
+		rarity = config.rarity("legendary")
+	var item := Item.new(base, rarity, level)
+	item.legend = legend
+	_add_affixes(item, rng)
+	return item
+
+
 func _pick_rarity(rng: RandomNumberGenerator) -> ItemRarity:
 	var total := 0.0
 	for r in config.rarities:

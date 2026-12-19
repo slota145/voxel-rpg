@@ -83,6 +83,17 @@ custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 size_flags_horizontal = 3
 
+[node name="DevLabel" type="Label" parent="SafeArea/Rows/Panel/Grid"]
+layout_mode = 2
+text = "OPTIONS_DEV_MODE"
+
+[node name="DevMode" type="CheckButton" parent="SafeArea/Rows/Panel/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "OPTIONS_DEV_MODE_HINT"
+
 [node name="UpdatesLabel" type="Label" parent="SafeArea/Rows/Panel/Grid"]
 layout_mode = 2
 size_flags_vertical = 0

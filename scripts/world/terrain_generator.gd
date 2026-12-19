@@ -161,3 +161,29 @@ func _good_spawn(p: Vector2i) -> bool:
 		if absi(height_at(p.x + d.x, p.y + d.y) - h) > 1:
 			return false
 	return true
+
+
+## A high, dry, not snowy column in the nearest region of a biome (on land), or Vector2i.MAX
+## (developer teleports, screenshots).
+func find_biome(biome: String) -> Vector2i:
+	var best_id := Vector2i.MAX
+	for z in range(-4, 5):
+		for x in range(-4, 5):
+			var id := Vector2i(x, z)
+			var c := regions.center_of(id)
+			if regions.biome_of(id).id == biome and continent_at(int(c.x), int(c.y)) > 0.3:
+				if best_id == Vector2i.MAX or c.length() < regions.center_of(best_id).length():
+					best_id = id
+	if best_id == Vector2i.MAX:
+		return best_id
+	var center := Vector2i(regions.center_of(best_id))
+	var best := center
+	var best_h := -1000
+	for z in range(-600, 601, 40):
+		for x in range(-600, 601, 40):
+			var p := center + Vector2i(x, z)
+			var h := height_at(p.x, p.y)
+			if h > best_h and h < config.sea_level + config.snow_height - 8:
+				best_h = h
+				best = p
+	return best
