@@ -4,3 +4,40 @@ Voxelowe RPG akcji w nieskończonym, proceduralnym świecie fantasy (Godot 4.7, 
 
 - Wizja: [docs/GDD.md](docs/GDD.md)
 - Plan prac: [docs/ROADMAP.md](docs/ROADMAP.md)
+- Co nowego: [docs/CHANGELOG.md](docs/CHANGELOG.md) (gra pokazuje ten plik w oknie „Co nowego”)
+
+## Zagraj
+
+Najnowsza wersja testowa jest w wydaniu [nightly](https://github.com/slota145/voxel-rpg/releases/tag/nightly)
+(CI publikuje je po każdej zmianie w `main`).
+
+- **Android:** otwórz na telefonie https://github.com/slota145/voxel-rpg/releases/download/nightly/VoxelRPG.apk,
+  otwórz pobrany plik i zgódź się na instalację z nieznanego źródła. Kolejne wersje gra pobiera sama
+  (pasek „Jest nowa wersja” w menu → „Aktualizuj”, potem zamknij i otwórz grę).
+- **Windows / Linux:** pobierz `VoxelRPG-windows.zip` albo `VoxelRPG-linux.zip` z tej samej strony i rozpakuj.
+
+## Dla twórców
+
+Otwórz folder w Godocie 4.7.2 (*Import* → `project.godot`). Po pobraniu zmian z GitHuba Godot sam
+zaimportuje nowe pliki przy otwarciu projektu.
+
+| Co | Jak |
+|---|---|
+| Testy (bez okna) | `tests/run_tests.sh` (Linux) albo `powershell -File tests/run_tests.ps1 -Godot <Godot_..._console.exe>` |
+| Zrzuty ekranów menu | `tools/screenshot.sh [folder] [pl\|en]` (Linux, także w chmurze) |
+| Wszystkie buildy | `tools/build.sh` → `build/` (APK, Windows, Linux, paczki `.pck`, `version.json`) |
+
+### Aktualizacje w grze
+
+Gra pobiera z wydania `nightly` tylko paczkę z grą (`game-android.pck` albo `game-desktop.pck`, kilka MB)
+zamiast całej aplikacji. Paczka nie przenosi zmian w `project.godot`, `export_presets.cfg`,
+`scripts/core/updater.gd` ani nowej wersji Godota. Wtedy trzeba podbić `BASE_LEVEL` w `scripts/core/updater.gd`,
+a gra poprosi o pobranie całości. CI nie opublikuje wersji, jeśli o tym zapomnisz.
+
+### Struktura
+
+- `scripts/core/` – logika bez widoku (zapisy `SaveStore`, `Updater`, `MarkdownDoc`, autoload `Game`)
+- `scripts/ui/`, `scenes/`, `ui/theme.tres` – ekrany i wygląd
+- `translations/strings.csv` – teksty dla gracza (klucze, kolumny `pl` i `en`)
+- `tests/` – testy bez okna, `tools/` – budowanie, zrzuty, CI
+- Zapisy gracza: `user://saves/characters/<id>.json` (postać) i `user://saves/worlds/<id>.json` (świat)

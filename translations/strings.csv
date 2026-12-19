@@ -1,0 +1,53 @@
+keys,pl,en
+GAME_TITLE,Voxel RPG,Voxel RPG
+GAME_TAGLINE,Nieskończony świat czeka na bohatera,An endless world awaits its hero
+MENU_PLAY,Graj,Play
+MENU_OPTIONS,Opcje,Options
+MENU_CHANGELOG,Co nowego,What's new
+MENU_ROADMAP,Plan prac,Roadmap
+MENU_QUIT,Wyjście,Quit
+VERSION,Wersja %s,Version %s
+VERSION_BUILD,Wersja %s (kompilacja %d),Version %s (build %d)
+BACK,Wstecz,Back
+CANCEL,Anuluj,Cancel
+CREATE,Utwórz,Create
+DELETE,Usuń,Delete
+CHARACTERS_TITLE,Postacie,Characters
+CHARACTERS_NEW,Nowa postać,New character
+CHARACTERS_NEXT,Dalej,Next
+CHARACTERS_EMPTY,Nie masz jeszcze postaci. Stwórz pierwszą!,You have no characters yet. Create your first one!
+CHARACTERS_CREATE_TITLE,Nowa postać,New character
+CHARACTERS_NAME_HINT,Imię postaci,Character name
+CHARACTERS_DELETE_CONFIRM,"Usunąć postać „%s”? Tego nie da się cofnąć.","Delete the character ""%s""? This cannot be undone."
+CHARACTERS_LEVEL,Poziom %d,Level %d
+WORLDS_TITLE,Światy,Worlds
+WORLDS_NEW,Nowy świat,New world
+WORLDS_ENTER,Wejdź do świata,Enter the world
+WORLDS_EMPTY,Nie masz jeszcze świata. Stwórz pierwszy!,You have no worlds yet. Create your first one!
+WORLDS_CREATE_TITLE,Nowy świat,New world
+WORLDS_NAME_HINT,Nazwa świata,World name
+WORLDS_SEED_HINT,Ziarno (puste = losowe),Seed (empty = random)
+WORLDS_DELETE_CONFIRM,"Usunąć świat „%s”? Tego nie da się cofnąć.","Delete the world ""%s""? This cannot be undone."
+WORLDS_SEED,Ziarno: %s,Seed: %s
+CREATED_AT,Utworzono: %s,Created: %s
+LAST_PLAYED_AT,Ostatnia gra: %s,Last played: %s
+ERROR_NAME_EMPTY,Wpisz nazwę.,Type a name.
+OPTIONS_LANGUAGE,Język,Language
+OPTIONS_UPDATES,Aktualizacje,Updates
+OPTIONS_VERSION,Wersja,Version
+UPDATE_CHECK,Sprawdź aktualizacje,Check for updates
+UPDATE_CHECKING,"Sprawdzam, czy jest nowa wersja...",Checking for a new version...
+UPDATE_UP_TO_DATE,Masz najnowszą wersję.,You have the latest version.
+UPDATE_AVAILABLE,Jest nowa wersja (kompilacja %d)!,A new version is available (build %d)!
+UPDATE_DOWNLOAD,Aktualizuj,Update
+UPDATE_DOWNLOADING,Pobieranie... %d%%,Downloading... %d%%
+UPDATE_READY,Pobrano! Zamknij grę i otwórz ją ponownie.,Downloaded! Close the game and open it again.
+UPDATE_CLOSE_GAME,Zamknij grę,Close the game
+UPDATE_NEED_FULL,Ta wersja wymaga pobrania całej gry.,This version needs a full download.
+UPDATE_GET_FULL,Pobierz całą grę,Download the full game
+UPDATE_ERROR,Nie udało się sprawdzić aktualizacji. Sprawdź internet.,Could not check for updates. Check your internet connection.
+UPDATE_RETRY,Spróbuj ponownie,Try again
+UPDATE_ONLY_EXPORTED,Aktualizacje działają w zainstalowanej grze (nie w edytorze).,Updates work in the installed game (not in the editor).
+UPDATE_SEE_MENU,Nowa wersja czeka w menu głównym.,A new version is waiting in the main menu.
+INFO_MISSING,Brak pliku z opisem.,The document is missing.
+WORLD_PLACEHOLDER,"%s w świecie „%s” (ziarno %s). Teren pojawi się w etapie M1.","%s in the world ""%s"" (seed %s). The terrain arrives in milestone M1."

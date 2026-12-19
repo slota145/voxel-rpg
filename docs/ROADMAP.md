@@ -5,14 +5,14 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
 
 ## M0 – Szkielet gry
 
-- [ ] Projekt Godot 4.7, ustawienia PC i Android, warstwy kolizji, akcje wejścia
-- [ ] Menu główne (graj, opcje, „Co nowego”, „Plan prac”, wyjście), działa dotykiem
-- [ ] Lista postaci: tworzenie (imię), usuwanie, wybór
-- [ ] Lista światów: tworzenie (nazwa, ziarno), usuwanie, wybór; zapis postaci i świata osobno
-- [ ] Okno „Co nowego” i „Plan prac” z plików danych w grze
-- [ ] Automatyczne aktualizacje z GitHuba (paczka `.pck`, wzór z Watra Mobile)
-- [ ] CI: testy, build Windows, Linux i APK
-- [ ] Testy bez okna (headless)
+- [x] Projekt Godot 4.7, ustawienia PC i Android, warstwy kolizji, akcje wejścia
+- [x] Menu główne (graj, opcje, „Co nowego”, „Plan prac”, wyjście), działa dotykiem
+- [x] Lista postaci: tworzenie (imię), usuwanie, wybór
+- [x] Lista światów: tworzenie (nazwa, ziarno), usuwanie, wybór; zapis postaci i świata osobno
+- [x] Okno „Co nowego” i „Plan prac” z plików danych w grze
+- [x] Automatyczne aktualizacje z GitHuba (paczka `.pck`, wzór z Watra Mobile)
+- [x] CI: testy, build Windows, Linux i APK
+- [x] Testy bez okna (headless)
 
 ## M1 – Teren i postać
 

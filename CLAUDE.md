@@ -7,7 +7,8 @@ z przedziałami poziomów, lochy, łup z rzadkościami i legendami, udawani grac
 **Wizja: `docs/GDD.md`** (przeczytaj przed implementacją gameplayu; punkty [DO USTALENIA] rozstrzyga autor).
 **Plan: `docs/ROADMAP.md`.**
 
-Projekt jest na starcie (repozytorium bez kodu). Pierwszy etap: M0 – szkielet gry.
+Stan: M0 (szkielet gry) gotowy – menu, postacie, światy, aktualizacje, CI. Następny etap: M1 (teren i postać).
+Jak uruchomić testy, buildy i zrzuty ekranu oraz struktura folderów: `README.md`.
 
 ## Współpraca
 
@@ -15,6 +16,7 @@ Projekt jest na starcie (repozytorium bez kodu). Pierwszy etap: M0 – szkielet 
 - Bądź miły i entuzjastyczny, proponuj pomysły, ale **wyraźnie oddzielaj je od ustaleń**
   i nie dodawaj funkcji bez zgody autora. Bądź szczery, gdy coś jest ryzykowne lub zbyt pracochłonne.
 - Wybory dla autora zadawaj w formie ankiety (opcje do kliknięcia, rekomendacja na pierwszym miejscu).
+- Autor zgadza się na scalanie PR do `main` bez pytania, gdy praca jest skończona, a testy i CI przechodzą.
 - Styl wizualny: voxelowy w duchu gatunku, ale **nie kopia konkretnej gry** (własne postacie, modele, HUD, nazwy).
   Zrzuty z innych gier nie trafiają do repozytorium (jest publiczne).
 
@@ -27,8 +29,14 @@ Projekt jest na starcie (repozytorium bez kodu). Pierwszy etap: M0 – szkielet 
 - Dane (przedmioty, rzadkości, biomy, surowce, wrogowie) jako zasoby/pliki danych, nie stałe w kodzie.
 - Teksty dla gracza przez system tłumaczeń (klucze), od startu.
 - Commituj pliki `*.uid` i `*.import`; nie commituj `.godot/` i `build/`.
+- Każda zmiana widoczna dla gracza: wpis w `docs/CHANGELOG.md` (gra pokazuje go w „Co nowego”);
+  zrobione punkty planu odhaczaj w `docs/ROADMAP.md` (gra pokazuje go w „Plan prac”).
+- Nowe teksty: klucz w `translations/strings.csv` z kolumnami `pl` i `en` (test sprawdza, czy niczego nie brakuje).
+- Przed commitem: `tests/run_tests.sh`; przy zmianach wyglądu obejrzyj `tools/screenshot.sh`.
 
 ## Aktualizacje gry
 
-Wzór: `Watra-Mobile/scripts/updater.gd` (paczka `.pck` + `version.json`, poziom APK podbijany przy zmianach
-`project.godot`, `export_presets.cfg`, samego updatera albo wersji Godota). Przenieść i dostosować w M0.
+`scripts/core/updater.gd` (przeniesiony z Watra Mobile): CI publikuje w wydaniu GitHuba `nightly` paczki
+`game-android.pck` i `game-desktop.pck` oraz `version.json`; gra pobiera samą paczkę. Przy zmianach
+`project.godot`, `export_presets.cfg`, samego updatera albo wersji Godota **podbij `BASE_LEVEL`**
+(gra poprosi wtedy o pełne pobranie; CI odmówi publikacji, gdy tego zabraknie).
