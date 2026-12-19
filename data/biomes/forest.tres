@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Biome" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/biome.gd" id="1_s8i2t"]
+
+[resource]
+script = ExtResource("1_s8i2t")
+id = "forest"
+name_key = "REGION_NAME_FOREST"
+hill_scale = 0.9
+mountain_amount = 0.2
+grass_color = Color(0.34, 0.63, 0.25, 1)
+grass_alt_color = Color(0.42, 0.68, 0.27, 1)
+tree_density = 0.55
+canopy_color = Color(0.2, 0.47, 0.2, 1)
+canopy_alt_color = Color(0.27, 0.55, 0.22, 1)
+trunk_height = Vector2i(6, 10)
+canopy_radius = Vector2i(3, 5)

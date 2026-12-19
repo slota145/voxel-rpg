@@ -42,9 +42,12 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
 - `scripts/core/` – logika bez widoku (zapisy `SaveStore`, `Updater`, `MarkdownDoc`, autoload `Game`)
 - `scripts/world/` – teren: `TerrainGenerator` (wysokość i kolor kolumny z ziarna), `ChunkMesher` (siatka kawałka),
   `LodTree` (które kawałki i jak szczegółowe), `TerrainStreamer` (budowanie w tle), scena świata;
+  regiony i biomy: `WorldRegions` (podział świata, poziomy, nazwy), `TreePlanter` (drzewa);
   mapy: `ExplorationMap` (co postać odkryła), `MapPainter` (obrazki minimapy), `MapMesher` (makieta mapy 3D)
 - `scripts/player/` – postać (ruch, kamera, animacja dłoni i stóp), `scenes/player.tscn` – jej model z klocków
 - `data/terrain/default.tres` – parametry terenu (morze, góry, tarasy, kolory)
+- `data/regions/default.tres` – regiony (rozmiar, przedziały poziomów, klimat, sylaby nazw),
+  `data/biomes/*.tres` – biomy (kształt terenu, kolory trawy, gęstość i wygląd drzew)
 - `scripts/ui/`, `scenes/`, `ui/theme.tres` – ekrany i wygląd (w tym `Minimap` i `WorldMap`)
 - `translations/strings.csv` – teksty dla gracza (klucze, kolumny `pl` i `en`)
 - `tests/` – testy bez okna, `tools/` – budowanie, zrzuty, CI

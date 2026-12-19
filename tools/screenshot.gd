@@ -95,7 +95,80 @@ func _run() -> void:
 	map.zoom(0.45)
 	await _save(out + "/17_map_close.png")
 	map.close()
+	# the other biomes: go to the nearest forest and mountain region
+	var n := 18
+	for biome in ["forest", "mountains"]:
+		var spot := _find_biome(gen, biome)
+		if spot == Vector2i.MAX:
+			print("no ", biome, " found")
+			continue
+		var top := -1000
+		for dz in range(-2, 3):
+			for dx in range(-2, 3):
+				top = maxi(top, gen.height_at(spot.x + dx, spot.y + dz))
+		var place := Vector3((spot.x + 0.5) * 0.5, top * 0.5 + 0.1, (spot.y + 0.5) * 0.5)
+		player.global_position = place
+		player.velocity = Vector3.ZERO
+		player.frozen = true  # wait in the air until the ground is built
+		var terrain: TerrainStreamer = current_scene.get_node("%Terrain")
+		for i in 900:
+			await process_frame
+			player.global_position = place
+			if terrain.is_ready_at(player.global_position) and terrain.pending_count() == 0:
+				break
+		player.frozen = false
+		player.camera_rig.yaw = 0.6
+		player.camera_rig.pitch = -0.3
+		player.get_node("%Arm").spring_length = 9.0
+		current_scene.current_region = Vector2i(1 << 30, 0)  # announce the region again
+		current_scene.reveal_around_player()
+		await create_timer(0.8).timeout  # frames are slow without a GPU: wait by the clock
+		await _save(out + "/%d_%s_banner.png" % [n, biome])
+		player.camera_rig.pitch = -0.5
+		player.get_node("%Arm").spring_length = 30.0
+		for i in 240:  # let the banner fade
+			await process_frame
+		await _save(out + "/%d_%s.png" % [n + 1, biome])
+		player.get_node("%Arm").spring_length = 4.5
+		n += 2
+	# a big discovered area around the start shows region borders and names on the map
+	player.global_position = start
+	var explored: ExplorationMap = current_scene.exploration
+	explored.reveal(Vector2i(int(start.x * 2), int(start.z * 2)), 1300.0)
+	current_scene.open_map()
+	for i in 600:
+		await process_frame
+		if map.is_built():
+			break
+	map.zoom(3.0)
+	await _save(out + "/%d_map_regions.png" % n)
+	map.close()
 	quit()
+
+
+## The highest land column (below snow) near the centre of the nearest region of a biome.
+func _find_biome(gen: TerrainGenerator, biome: String) -> Vector2i:
+	var best_id := Vector2i.MAX
+	for z in range(-4, 5):
+		for x in range(-4, 5):
+			var id := Vector2i(x, z)
+			var c := gen.regions.center_of(id)
+			if gen.regions.biome_of(id).id == biome and gen.continent_at(int(c.x), int(c.y)) > 0.3:
+				if best_id == Vector2i.MAX or c.length() < gen.regions.center_of(best_id).length():
+					best_id = id
+	if best_id == Vector2i.MAX:
+		return best_id
+	var center := Vector2i(gen.regions.center_of(best_id))
+	var best := center
+	var best_h := -1000
+	for z in range(-600, 601, 40):
+		for x in range(-600, 601, 40):
+			var p := center + Vector2i(x, z)
+			var h := gen.height_at(p.x, p.y)
+			if h > best_h and h < gen.config.sea_level + gen.config.snow_height - 8:
+				best_h = h
+				best = p
+	return best
 
 
 func _shot(scene: String, path: String, frames := 6) -> void:

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RegionConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/biome.gd" id="1_nvylt"]
+[ext_resource type="Resource" path="res://data/biomes/meadow.tres" id="2_rw235"]
+[ext_resource type="Resource" path="res://data/biomes/forest.tres" id="3_30ad3"]
+[ext_resource type="Resource" path="res://data/biomes/mountains.tres" id="4_f7beu"]
+[ext_resource type="Script" path="res://scripts/world/region_config.gd" id="5_ser5n"]
+
+[resource]
+script = ExtResource("5_ser5n")
+biomes = Array[ExtResource("1_nvylt")]([ExtResource("2_rw235"), ExtResource("3_30ad3"), ExtResource("4_f7beu")])
+name_starts = PackedStringArray("Val", "Ter", "Aes", "El", "Mor", "Kar", "Bel", "Dor", "Sil", "Fen", "Gal", "Hal", "Ir", "Lun", "Ost", "Ryn", "Tal", "Ves", "Zar", "Or", "Ner", "Ced", "Ul", "Bra", "Thal", "Quen", "Ash", "Myr")
+name_middles = PackedStringArray("", "", "", "a", "e", "i", "o", "an", "el", "or", "ir", "un")
+name_ends = PackedStringArray("ren", "dum", "mir", "wyn", "gard", "mor", "eth", "ia", "os", "an", "el", "ith", "und", "ra", "eon", "ar", "ros", "vale", "dor", "en")

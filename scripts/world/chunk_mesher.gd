@@ -4,6 +4,8 @@ extends RefCounted
 ## At detail level L a chunk is CELLS << L columns wide. Near chunks (levels 0-1) have CELLS x CELLS cells,
 ## far ones FAR_CELLS x FAR_CELLS bigger cells (hidden by distance and fog), so far terrain stays cheap. Only visible faces are made: the top of each column and the walls down to
 ## lower neighbours. Walls on the chunk border reach SKIRT cells lower to hide cracks between levels.
+## Trees (TreePlanter) whose trunk stands in the chunk are added too: block balls up to level 0,
+## simple box trees up to TREE_LEVEL, none farther (forests there are just darker grass). Trunks collide, canopies not.
 
 const CELLS := 32
 const FAR_CELLS := 16
@@ -12,6 +14,8 @@ const FAR_LEVEL := 2
 const SKIRT := 4
 ## Walls get darker towards the bottom (cheap depth, the "voxel" shading).
 const WALL_SHADE := 0.18
+## Farthest level that still has trees.
+const TREE_LEVEL := 2
 
 const _DIRS: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]
 
@@ -59,7 +63,7 @@ static func build(gen: TerrainGenerator, key: Vector3i, with_collision: bool) ->
 				max_drop = maxi(max_drop, h - heights[(j + d.y) * size + i + d.x])
 			var top := gen.top_color(col_x, col_z, h, max_drop / step)
 			var side := gen.side_color(col_x, col_z, top)
-			var lip := top if top.g > top.r and top.g > top.b else side
+			var lip := top if TerrainGenerator.is_grass(top) else side
 			var x0 := (i - 1) * cell
 			var z0 := (j - 1) * cell
 			var x1 := x0 + cell
@@ -84,6 +88,11 @@ static func build(gen: TerrainGenerator, key: Vector3i, with_collision: bool) ->
 				else:
 					add_wall(verts, normals, colors, indices, n, x0, x1, z0, z1, b, y, lip.darkened(WALL_SHADE), lip)
 
+	var solid := indices.size()
+	if key.z <= TREE_LEVEL:
+		var trees := TreePlanter.trees_in(gen, Rect2i(origin, Vector2i(chunk_columns(key.z), chunk_columns(key.z))))
+		solid = TreePlanter.add_trees(trees, origin, bs, key.z == 0, verts, normals, colors, indices)
+
 	if verts.is_empty():
 		return {"arrays": [], "faces": PackedVector3Array()}
 	var arrays := []
@@ -94,8 +103,8 @@ static func build(gen: TerrainGenerator, key: Vector3i, with_collision: bool) ->
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var faces := PackedVector3Array()
 	if with_collision:
-		faces.resize(indices.size())
-		for k in indices.size():
+		faces.resize(solid)
+		for k in solid:
 			faces[k] = verts[indices[k]]
 	return {"arrays": arrays, "faces": faces}
 

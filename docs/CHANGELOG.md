@@ -4,6 +4,12 @@ Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
 ## W przygotowaniu – Regiony i biomy (M2)
 
+- **Regiony**: świat dzieli się na krainy szerokie na ok. 1,2 km, każda z nazwą (np. „Las Varen”) i przedziałem
+  poziomów. Im dalej od startu, tym wyższe poziomy (1–10, 10–20… aż po regiony końcowe 60+).
+  Przy wejściu do regionu na chwilę pojawia się jego nazwa.
+- **Biomy**: łąki (start zawsze na łące), lasy i góry. Teren łagodnie przechodzi z jednego w drugi.
+- **Drzewa**: okrągłe korony z bloczków, gęste w lasach, rzadkie na łąkach. Pnie są twarde, pod koronami można przejść.
+- Na mapie 3D widać granice regionów, ich nazwy i poziomy oraz drzewka w lasach; na minimapie korony drzew.
 - **Minimapa** w prawym górnym rogu: północ zawsze u góry, strzałka pokazuje, gdzie patrzy postać.
   Dotknij jej, żeby otworzyć mapę.
 - **Mapa świata 3D** (klawisz M, przycisk Back na padzie albo dotknięcie minimapy): odkryty teren jako makieta

@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/terrain_streamer.gd" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/touch_jump_pressed.png" id="6"]
 [ext_resource type="Script" path="res://scripts/ui/minimap.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/ui/world_map.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/ui/region_banner.gd" id="9"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.3, 0.52, 0.9, 1)
@@ -94,6 +95,19 @@ offset_right = -24.0
 offset_bottom = 244.0
 grow_horizontal = 0
 script = ExtResource("7")
+
+[node name="RegionBanner" type="VBoxContainer" parent="Hud"]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -400.0
+offset_top = 90.0
+offset_right = 400.0
+offset_bottom = 190.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("9")
 
 [node name="WorldMap" type="Control" parent="Hud"]
 unique_name_in_owner = true
