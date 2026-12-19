@@ -7,6 +7,8 @@ extends Node
 signal died
 ## A hit landed on the player: result is "hit", "blocked", "parried" or "dodged".
 signal hit_taken(amount: float, result: String)
+## A legendary weapon's effect happened.
+signal legend_triggered(legend: Legend)
 
 enum State { READY, LIGHT, HEAVY, DODGE, BLOCK, DEAD }
 
@@ -40,6 +42,12 @@ var state := State.READY
 var combo := 0
 ## Seconds the last stamina-costing move failed for want of stamina (the HUD flashes the bar).
 var stamina_short := 10.0
+## Numbers from the level and the worn items (set_stats).
+var stats: PlayerStats
+var rng := RandomNumberGenerator.new()
+## Tests: a fixed chance of legend effects and critical hits (negative: the real ones).
+var forced_legend_chance := -1.0
+var forced_crit_chance := -1.0
 
 var _player: Player
 var _t := 0.0
@@ -55,20 +63,30 @@ func _ready() -> void:
 		setup(load("res://data/combat/default.tres"), 1)
 
 
-func setup(combat_config: CombatConfig, start_level: int) -> void:
+func setup(combat_config: CombatConfig, start_level: int, inventory: Inventory = null) -> void:
 	config = combat_config
 	level = start_level
 	vitals = Vitals.new(config.player_max_health(level), config.stamina)
-	vitals.stamina_regen = config.stamina_regen
 	vitals.stamina_delay = config.stamina_delay
-	vitals.health_regen = config.regen_per_second
 	vitals.health_delay = config.regen_delay
+	set_stats(PlayerStats.compute(level, inventory, config))
+	vitals.heal_full()
+
+
+## New numbers (other items worn, a new level); health keeps its share of the maximum.
+func set_stats(value: PlayerStats) -> void:
+	stats = value
+	vitals.set_max_health(stats.max_health)
+	vitals.max_stamina = stats.max_stamina
+	vitals.stamina = minf(vitals.stamina, vitals.max_stamina)
+	vitals.stamina_regen = config.stamina_regen * stats.stamina_regen
+	vitals.health_regen = config.regen_per_second * stats.health_regen
 
 
 ## A new level: more health, and the bars fill up.
-func set_level(value: int) -> void:
+func set_level(value: int, inventory: Inventory = null) -> void:
 	level = value
-	vitals.set_max_health(config.player_max_health(level))
+	set_stats(PlayerStats.compute(level, inventory, config))
 	vitals.heal_full()
 
 
@@ -132,12 +150,12 @@ func step(delta: float, move_dir: Vector3) -> void:
 			elif input.block:
 				_set_state(State.BLOCK)
 		State.LIGHT:
-			var length := LIGHT_TIMES[combo - 1]
+			var length := LIGHT_TIMES[combo - 1] / stats.attack_speed
 			if light:
 				_queued = true
-			if not _hit_done and _t >= LIGHT_HITS[combo - 1]:
+			if not _hit_done and _t >= LIGHT_HITS[combo - 1] / stats.attack_speed:
 				_hit_done = true
-				_strike(config.combo_multipliers[combo - 1], LIGHT_RANGE, LIGHT_ARC, false)
+				_strike(config.combo_multipliers[combo - 1], LIGHT_RANGE + stats.reach, LIGHT_ARC, false)
 			if dodge and _hit_done:
 				_start_dodge(move_dir)
 			elif _t >= length:
@@ -147,10 +165,10 @@ func step(delta: float, move_dir: Vector3) -> void:
 					_since_swing = 0.0
 					_set_state(State.READY)
 		State.HEAVY:
-			if not _hit_done and _t >= HEAVY_HIT:
+			if not _hit_done and _t >= HEAVY_HIT / stats.attack_speed:
 				_hit_done = true
-				_strike(config.heavy_multiplier, HEAVY_RANGE, HEAVY_ARC, true)
-			if _t >= HEAVY_TIME:
+				_strike(config.heavy_multiplier, HEAVY_RANGE + stats.reach, HEAVY_ARC, true)
+			if _t >= HEAVY_TIME / stats.attack_speed:
 				combo = 0
 				_set_state(State.READY)
 		State.DODGE:
@@ -184,9 +202,9 @@ func action_name() -> String:
 func action_progress() -> float:
 	match state:
 		State.LIGHT:
-			return _t / LIGHT_TIMES[combo - 1]
+			return _t / LIGHT_TIMES[combo - 1] * stats.attack_speed
 		State.HEAVY:
-			return _t / HEAVY_TIME
+			return _t / HEAVY_TIME * stats.attack_speed
 		State.DODGE:
 			return _t / DODGE_TIME
 		State.DEAD:
@@ -212,7 +230,8 @@ func extra_velocity() -> Vector3:
 		State.LIGHT:
 			return facing_dir() * LUNGE_SPEED if _t < 0.12 else Vector3.ZERO
 		State.HEAVY:
-			return facing_dir() * LUNGE_SPEED * 1.5 if _t > HEAVY_HIT - 0.12 and _t < HEAVY_HIT + 0.05 else Vector3.ZERO
+			var hit := HEAVY_HIT / stats.attack_speed
+			return facing_dir() * LUNGE_SPEED * 1.5 if _t > hit - 0.12 and _t < hit + 0.05 else Vector3.ZERO
 	return Vector3.ZERO
 
 
@@ -235,8 +254,9 @@ func facing_dir() -> Vector3:
 	return Vector3(-sin(yaw), 0, -cos(yaw))
 
 
-## An enemy attack reaches the player; from: where it comes from. Returns what happened.
-func receive_hit(amount: float, from: Vector3) -> String:
+## An enemy attack reaches the player; from: where it comes from; armour softens it by the enemy's level.
+## Returns what happened.
+func receive_hit(amount: float, from: Vector3, enemy_level := 1) -> String:
 	if state == State.DEAD:
 		return "none"
 	var result := "hit"
@@ -248,12 +268,13 @@ func receive_hit(amount: float, from: Vector3) -> String:
 		if to.length() < 0.01 or to.normalized().dot(facing_dir()) > 0.1:
 			result = "parried" if _t <= PARRY_WINDOW else "blocked"
 	var taken := 0.0
+	amount = roundf(amount * (1.0 - stats.reduction(config, enemy_level)))
 	match result:
 		"hit":
 			taken = vitals.damage(amount)
 		"blocked":
-			taken = vitals.damage(roundf(amount * config.block_damage))
-			vitals.drain(config.block_cost)
+			taken = vitals.damage(roundf(amount * stats.block_damage))
+			vitals.drain(config.block_cost * stats.block_cost)
 	_show_hit(taken, result)
 	hit_taken.emit(taken, result)
 	if vitals.is_dead():
@@ -328,9 +349,10 @@ func _aim(move_dir: Vector3) -> void:
 		_player.visual.rotation.y = atan2(-dir.x, -dir.z)
 
 
-## Hits every enemy in front within reach.
+## Hits every enemy in front within reach; a legendary weapon may add its effect.
 func _strike(multiplier: float, reach: float, arc: float, heavy: bool) -> void:
 	var forward := facing_dir()
+	var hit_any := false
 	for enemy in enemies():
 		var to := enemy.global_position - _player.global_position
 		if absf(to.y) > 2.5:
@@ -341,7 +363,48 @@ func _strike(multiplier: float, reach: float, arc: float, heavy: bool) -> void:
 			continue
 		if d > 0.3 and to.normalized().dot(forward) < arc:
 			continue
-		enemy.take_hit(config.player_hit(level, enemy.level, multiplier), heavy, _player.global_position)
+		_hit_enemy(enemy, multiplier, heavy, _player.global_position)
+		hit_any = true
+	if hit_any:
+		for legend in stats.legends:
+			var chance := forced_legend_chance if forced_legend_chance >= 0.0 else legend.chance
+			if rng.randf() < chance:
+				_legend(legend)
+
+
+func _hit_enemy(enemy: Enemy, multiplier: float, heavy: bool, from: Vector3) -> void:
+	var crit_chance := forced_crit_chance if forced_crit_chance >= 0.0 else stats.crit
+	var crit := rng.randf() < crit_chance
+	var amount := config.player_hit(stats.weapon_damage, level, enemy.level, multiplier * (PlayerStats.CRIT_DAMAGE if crit else 1.0))
+	enemy.take_hit(amount, heavy, from, crit)
+
+
+## A legendary effect: a shockwave ahead, a lightning beam forward, or a phantom axe around the player.
+func _legend(legend: Legend) -> void:
+	var forward := facing_dir()
+	var origin := _player.global_position
+	var center := origin
+	match legend.effect:
+		Legend.Effect.SHOCKWAVE:
+			center = origin + forward * 1.6
+		Legend.Effect.LIGHTNING:
+			center = origin + Vector3(0, 1.1, 0)
+	for enemy in enemies():
+		var to := enemy.global_position - center
+		if absf(enemy.global_position.y - origin.y) > 3.0:
+			continue
+		to.y = 0.0
+		var inside := false
+		if legend.effect == Legend.Effect.LIGHTNING:
+			var along := to.dot(forward)
+			var side := (to - forward * along).length()
+			inside = along > -0.5 and along < legend.size and side < 1.0 + enemy.radius()
+		else:
+			inside = to.length() - enemy.radius() < legend.size
+		if inside:
+			_hit_enemy(enemy, legend.power, legend.effect == Legend.Effect.SHOCKWAVE, center)
+	LegendEffect.spawn(_effects(), legend, center, forward)
+	legend_triggered.emit(legend)
 
 
 ## Moves the player out of enemies' bodies (bumping into them, without climbing on top); not while rolling.

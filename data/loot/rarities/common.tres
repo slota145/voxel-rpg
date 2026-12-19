@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemRarity" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/item_rarity.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "common"
+name_key = "RARITY_COMMON"
+color = Color(0.86, 0.86, 0.86, 1)
+weight = 55
+affixes = 0
+power = 1.0
+salvage_bonus = 0
+essence = false

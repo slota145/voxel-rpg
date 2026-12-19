@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemBase" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/item_base.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "hood"
+name_key = "ITEM_HOOD"
+slot = 2
+kind = "hood"
+two_handed = false
+weight = 1
+armor = 3
+block = 0.2
+materials = PackedStringArray("cloth")

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemBase" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/item_base.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "hammer"
+name_key = "ITEM_HAMMER"
+slot = 0
+kind = "hammer"
+two_handed = false
+weight = 2
+damage = 12.5
+speed = 0.82
+reach = 0
+materials = PackedStringArray("ore", "wood")

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemBase" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/item_base.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "shield_iron"
+name_key = "ITEM_SHIELD_IRON"
+slot = 1
+kind = "shield"
+two_handed = false
+weight = 1
+armor = 8
+block = 0.05
+materials = PackedStringArray("ore", "wood")

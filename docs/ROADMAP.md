@@ -34,7 +34,7 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
 
 ## M4 – Łup
 
-- [ ] Przedmioty, rzadkości, losowe cechy, ekwipunek, pierwsze legendy
+- [x] Przedmioty, rzadkości, losowe cechy, ekwipunek, pierwsze legendy
 
 ## Dalej (kolejność do ustalenia)
 

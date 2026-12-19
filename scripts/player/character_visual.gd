@@ -3,7 +3,7 @@ extends Node3D
 ## The look of a character: head and body, with hands and feet floating beside it (no arms or legs, GDD 4).
 ## Animation is done in code: feet step, hands swing, the body bobs and leans. Parts are in player.tscn.
 ## Fighting poses (set_action) are laid over the walking: sword swings, the block, the roll, falling down.
-## The sword is built from boxes in the right hand.
+## Worn items (set_equipment) show as weapon models in the hands, a helmet, and armour colours.
 
 ## Steps per metre walked.
 const STEP_RATE := 1.35
@@ -23,7 +23,10 @@ var heavy_windup := 0.6
 var _phase := 0.0
 var _time := 0.0
 var _base: Dictionary = {}  # part -> starting position
-var _sword: Node3D
+var _worn: Array[Node3D] = []
+## The main weapon needs both hands; the other hand holds a shield.
+var two_handed := false
+var shield := false
 
 @onready var _body: Node3D = %Body
 @onready var _head: Node3D = %Head
@@ -36,23 +39,94 @@ var _sword: Node3D
 func _ready() -> void:
 	for part: Node3D in [_body, _head, _hand_l, _hand_r, _foot_l, _foot_r]:
 		_base[part] = part.position
-	_sword = _make_sword()
-	_hand_r.add_child(_sword)
 
 
-func _make_sword() -> Node3D:
-	var sword := Node3D.new()
-	sword.name = "Sword"
-	var steel := _material(Color(0.84, 0.88, 0.94), 0.35)
-	var gold := _material(Color(0.86, 0.66, 0.24), 0.5)
-	var leather := _material(Color(0.36, 0.22, 0.13), 0.9)
-	_box(sword, Vector3(0.06, 0.2, 0.06), Vector3(0, 0.0, 0), leather)
-	_box(sword, Vector3(0.08, 0.06, 0.08), Vector3(0, -0.12, 0), gold)
-	_box(sword, Vector3(0.3, 0.06, 0.08), Vector3(0, 0.12, 0), gold)
-	_box(sword, Vector3(0.09, 0.66, 0.03), Vector3(0, 0.48, 0), steel)
-	_box(sword, Vector3(0.05, 0.08, 0.03), Vector3(0, 0.85, 0), steel)
-	sword.position = Vector3(0, 0.02, 0)
-	return sword
+## Shows the worn items (GDD 8): weapons and shield in the hands, helmet or hood, armour colours on the body,
+## hands and feet, an amulet on the chest. inventory null: bare-handed, plain clothes.
+func set_equipment(inventory: Inventory) -> void:
+	for node: Node in _worn:
+		node.queue_free()
+	_worn.clear()
+	two_handed = false
+	shield = false
+	var config := inventory.config if inventory else null
+	var main := inventory.worn(ItemBase.Slot.WEAPON) if inventory else null
+	var off := inventory.worn(ItemBase.Slot.OFFHAND) if inventory else null
+	var weapon := ItemModels.held(main, config) if main else null
+	if weapon:
+		weapon.position = Vector3(0, 0.02, 0)
+		_wear(_hand_r, weapon)
+		two_handed = main.is_two_handed()
+	var other := ItemModels.held(off, config) if off else null
+	if other:
+		shield = off.base.is_shield()
+		other.position = Vector3(-0.06, 0.0, -0.1) if shield else Vector3(0, 0.02, 0)
+		_wear(_hand_l, other)
+	var head := inventory.worn(ItemBase.Slot.HEAD) if inventory else null
+	if head:
+		var c := ItemModels.main_color(head, config)
+		var m := ItemModels._material(c, 0.5 if head.base.kind == "helmet" else 0.9)
+		if head.base.kind == "helmet":
+			_wear(_head, _piece(Vector3(0.72, 0.24, 0.66), Vector3(0, 0.27, 0.02), m))
+			_wear(_head, _piece(Vector3(0.06, 0.3, 0.5), Vector3(-0.35, 0.06, 0.04), m))
+			_wear(_head, _piece(Vector3(0.06, 0.3, 0.5), Vector3(0.35, 0.06, 0.04), m))
+			_wear(_head, _piece(Vector3(0.07, 0.24, 0.04), Vector3(0, 0.1, -0.3), m))
+		else:
+			_wear(_head, _piece(Vector3(0.74, 0.28, 0.68), Vector3(0, 0.26, 0.03), m))
+			_wear(_head, _piece(Vector3(0.74, 0.5, 0.14), Vector3(0, 0.06, 0.3), m))
+			_wear(_head, _piece(Vector3(0.06, 0.4, 0.6), Vector3(-0.36, 0.08, 0.05), m))
+			_wear(_head, _piece(Vector3(0.06, 0.4, 0.6), Vector3(0.36, 0.08, 0.05), m))
+	var chest := inventory.worn(ItemBase.Slot.CHEST) if inventory else null
+	_recolor(_body, ItemModels.main_color(chest, config) if chest else Color.TRANSPARENT)
+	if chest and chest.base.kind == "plate":
+		var m := ItemModels._material(ItemModels.main_color(chest, config), 0.45)
+		_wear(_body, _piece(Vector3(0.24, 0.1, 0.46), Vector3(-0.32, 0.22, 0), m))
+		_wear(_body, _piece(Vector3(0.24, 0.1, 0.46), Vector3(0.32, 0.22, 0), m))
+	elif chest and chest.base.kind == "robe":
+		var m := ItemModels._material(ItemModels.main_color(chest, config), 0.9)
+		_wear(_body, _piece(Vector3(0.66, 0.18, 0.46), Vector3(0, -0.3, 0), m))
+	var hands := inventory.worn(ItemBase.Slot.HANDS) if inventory else null
+	for hand: Node3D in [_hand_l, _hand_r]:
+		_recolor(hand, ItemModels.main_color(hands, config) if hands else Color.TRANSPARENT)
+		hand.scale = Vector3.ONE * (1.15 if hands and hands.base.kind == "gauntlets" else 1.0)
+	var feet := inventory.worn(ItemBase.Slot.FEET) if inventory else null
+	for foot: Node3D in [_foot_l, _foot_r]:
+		_recolor(foot, ItemModels.main_color(feet, config) if feet else Color.TRANSPARENT)
+		foot.scale = Vector3.ONE * (1.12 if feet and feet.base.kind == "greaves" else 1.0)
+	var amulet := inventory.worn(ItemBase.Slot.AMULET) if inventory else null
+	if amulet:
+		var gem := ItemModels._material(ItemModels.main_color(amulet, config), 0.2)
+		gem.emission_enabled = true
+		gem.emission = gem.albedo_color
+		gem.emission_energy_multiplier = 0.4
+		_wear(_body, _piece(Vector3(0.1, 0.1, 0.04), Vector3(0, 0.12, -0.23), gem))
+
+
+func _wear(parent: Node3D, node: Node3D) -> void:
+	parent.add_child(node)
+	_worn.append(node)
+
+
+func _piece(size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = material
+	m.mesh = mesh
+	m.position = at
+	m.layers = 2
+	return m
+
+
+## Gives a part the colour of what is worn on it (TRANSPARENT: back to its own colour).
+func _recolor(part: Node3D, color: Color) -> void:
+	var mesh := part as MeshInstance3D
+	if mesh == null:
+		return
+	if color == Color.TRANSPARENT:
+		mesh.material_override = null
+	else:
+		mesh.material_override = _material(color, 0.6)
 
 
 static func _material(color: Color, roughness: float) -> StandardMaterial3D:
@@ -165,6 +239,17 @@ func animate(delta: float, speed: float, on_floor: bool, vertical_speed: float, 
 		"dead":
 			roll = PI * 0.5 * minf(1.0, t * 3.0)
 			fast = true
+	if shield and action == "block":
+		targets[_hand_l] = Vector3(0.3, 0.14, -0.34)
+		targets[_hand_r] = Vector3(-0.05, 0.0, 0.05)
+		hand_r = Basis(Vector3.RIGHT, SWORD_REST)
+	if two_handed and action != "dodge" and action != "dead":
+		if action == "":
+			targets[_hand_r] = (targets.get(_hand_r, Vector3.ZERO) as Vector3) + Vector3(-0.28, 0.02, -0.12)
+			hand_r = Basis(Vector3.RIGHT, -0.75)
+		# both hands on the grip
+		var grip: Vector3 = _base[_hand_r] + (targets.get(_hand_r, Vector3.ZERO) as Vector3)
+		targets[_hand_l] = grip + hand_r * Vector3(0, -0.18, 0) - (_base[_hand_l] as Vector3)
 	var w := 1.0 - exp(-SMOOTH * delta)
 	var wf := 1.0 - exp(-SMOOTH * 3.0 * delta) if fast else w
 	for part: Node3D in targets:

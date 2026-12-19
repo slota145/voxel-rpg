@@ -8,6 +8,8 @@ extends Node3D
 ## Fighting (GDD 6, 7): enemy camps come to life around the player (EnemySpawner); defeated enemies give
 ## experience and levels (saved with the character); a fallen player loses part of the experience and comes
 ## back at the last shrine.
+## Loot (GDD 8): defeated enemies may leave a glowing bag (LootBag); walking up to it puts the items into the
+## character's bag (Inventory, saved with the character). I / Tab / the Bag button open the InventoryScreen.
 
 const WATER_COLOR := Color(0.18, 0.45, 0.78, 0.78)
 ## Sky colour at the horizon: distant terrain fades into it.
@@ -23,6 +25,9 @@ const SHRINE_DISCOVER_DISTANCE := 8.0
 const TRAVEL_OFFSET := Vector2i(0, 5)
 ## Seconds between falling and the panel with the way back.
 const DEATH_PANEL_DELAY := 1.4
+## Walking this close (metres) to a loot bag picks it up; bags farther than LOOT_FORGET are removed.
+const LOOT_PICKUP_DISTANCE := 1.6
+const LOOT_FORGET := 160.0
 
 var generator: TerrainGenerator
 var loading := true
@@ -35,6 +40,13 @@ var combat_config: CombatConfig = load("res://data/combat/default.tres")
 ## The character's level and experience (saved in its file).
 var level: CharacterLevel
 var spawner := EnemySpawner.new()
+var loot_config: LootConfig = load("res://data/loot/default.tres")
+## What the character carries and wears (saved in its file).
+var inventory: Inventory
+var loot_roller: LootRoller
+var loot_rng := RandomNumberGenerator.new()
+var _loot_root := Node3D.new()
+var _bag_full_shown := 0.0
 ## The player has fallen and waits to come back.
 var dead := false
 var _death_shown := false
@@ -69,6 +81,8 @@ var _spawn_position := Vector3.ZERO
 @onready var _death_panel: Control = %Death
 @onready var _death_info: Label = %DeathInfo
 @onready var _respawn: Button = %Respawn
+@onready var _bag_button: Button = %BagButton
+@onready var _inventory_screen: InventoryScreen = %InventoryScreen
 
 
 func _ready() -> void:
@@ -83,7 +97,17 @@ func _ready() -> void:
 	_character = Game.character()
 	level = CharacterLevel.from_character(combat_config, _character)
 	_player.touch_mode = Game.touch_controls()
-	_player.combat.setup(combat_config, level.level)
+	inventory = Inventory.for_character(loot_config, combat_config, _character)
+	loot_roller = LootRoller.new(loot_config, combat_config)
+	loot_rng.randomize()
+	_player.combat.setup(combat_config, level.level, inventory)
+	_player.visual.set_equipment(inventory)
+	inventory.changed.connect(_on_inventory_changed)
+	_loot_root.name = "Loot"
+	_loot_root.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(_loot_root)
+	_inventory_screen.setup(inventory, combat_config, level)
+	_inventory_screen.closed.connect(_update_hud)
 	_player.combat.died.connect(_on_player_died)
 	_hud.combat = _player.combat
 	_hud.level = level
@@ -116,9 +140,10 @@ func _ready() -> void:
 
 	_touch.visible = Game.touch_controls()
 	_touch.input = _player.input
-	_touch.blockers = [_menu_button, _minimap]
+	_touch.blockers = [_menu_button, _bag_button, _minimap]
 	_controls_hint.text = "CONTROLS_TOUCH" if Game.touch_controls() else "CONTROLS_PC"
 	_menu_button.pressed.connect(set_paused.bind(true))
+	_bag_button.pressed.connect(open_inventory)
 	_resume.pressed.connect(set_paused.bind(false))
 	_quit.pressed.connect(quit_to_menu)
 	_respawn.pressed.connect(respawn)
@@ -167,6 +192,8 @@ func _process(delta: float) -> void:
 		return
 	if get_tree().paused:
 		return
+	update_loot()
+	_bag_full_shown = maxf(0.0, _bag_full_shown - delta)
 	_reveal_timer += delta
 	if _reveal_timer >= REVEAL_INTERVAL:
 		_reveal_timer = 0.0
@@ -267,8 +294,9 @@ func _on_enemy_killed(enemy: Enemy) -> void:
 	FloatingText.spawn(self, enemy.global_position + Vector3(0, enemy.type.size + 1.6, 0), tr("COMBAT_XP") % xp, PlayerHud.XP, 0.9)
 	var gained := level.add_xp(xp)
 	_character_dirty = true
+	_drop_loot(enemy)
 	if gained > 0:
-		_player.combat.set_level(level.level)
+		_player.combat.set_level(level.level, inventory)
 		_banner.show_message(tr("LEVEL_UP"), tr("LEVEL_UP_SUB") % level.level)
 		save_progress()
 
@@ -316,6 +344,7 @@ func save_progress() -> void:
 		Game.saves.save_progress(Game.world_id, Game.character_id, progress)
 	if _character_dirty and not _character.is_empty():
 		level.write_to(_character)
+		_character["inventory"] = inventory.to_dict()
 		Game.saves.save_character(_character)
 		_character_dirty = false
 
@@ -335,7 +364,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		set_paused(not paused)
-	elif event.is_action_pressed("map") and not paused and not loading and not dead:
+	elif event.is_action_pressed("inventory") and not paused and not loading and not dead and not _map.is_open():
+		get_viewport().set_input_as_handled()
+		if _inventory_screen.is_open():
+			_inventory_screen.close()
+		else:
+			open_inventory()
+	elif event.is_action_pressed("map") and not paused and not loading and not dead and not _inventory_screen.is_open():
 		get_viewport().set_input_as_handled()
 		if _map.is_open():
 			_map.close()
@@ -351,6 +386,9 @@ func set_paused(value: bool) -> void:
 	if _map.is_open():
 		_map.close()  # Esc / back on the map closes the map
 		return
+	if _inventory_screen.is_open():
+		_inventory_screen.close()
+		return
 	paused = value
 	if value:
 		save_progress()
@@ -360,7 +398,7 @@ func set_paused(value: bool) -> void:
 
 
 func open_map() -> void:
-	if loading or paused or dead or _map.is_open():
+	if loading or paused or dead or _map.is_open() or _inventory_screen.is_open():
 		return
 	reveal_around_player()
 	_map.open()
@@ -372,11 +410,12 @@ func _on_map_closed() -> void:
 
 
 func _update_hud() -> void:
-	var map := _map.is_open()
+	var map := _map.is_open() or _inventory_screen.is_open()
 	get_tree().paused = paused or map
 	_pause_panel.visible = paused
 	_death_panel.visible = _death_shown and not paused and not map
 	_menu_button.visible = not paused and not map
+	_bag_button.visible = not paused and not map
 	_minimap.visible = not paused and not map
 	_hud.visible = not paused and not map
 	_touch.visible = Game.touch_controls() and not paused and not map and not dead
@@ -386,8 +425,78 @@ func _update_hud() -> void:
 
 ## On PC the mouse turns the camera while playing; it is freed for menus and the map.
 func _update_mouse() -> void:
-	var capture := not paused and not loading and not dead and not _map.is_open() and not Game.touch_controls()
+	var capture := not paused and not loading and not dead and not _map.is_open() and not _inventory_screen.is_open() \
+		and not Game.touch_controls()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
+
+
+# --- loot ---
+
+func open_inventory() -> void:
+	if loading or paused or dead or _map.is_open() or _inventory_screen.is_open():
+		return
+	_inventory_screen.open()
+	_update_hud()
+
+
+func _on_inventory_changed() -> void:
+	_player.combat.set_stats(PlayerStats.compute(level.level, inventory, combat_config))
+	_player.visual.set_equipment(inventory)
+	_character_dirty = true
+
+
+## A defeated enemy may leave a bag with items at its feet.
+func _drop_loot(enemy: Enemy) -> void:
+	var items := loot_roller.drop(enemy.type, enemy.level, loot_rng)
+	if not items.is_empty():
+		drop_bag(items, enemy.global_position)
+
+
+func drop_bag(items: Array[Item], at: Vector3) -> LootBag:
+	var bag := LootBag.create(items, loot_config)
+	_loot_root.add_child(bag)
+	bag.global_position = at
+	return bag
+
+
+func loot_bags() -> Array[LootBag]:
+	var result: Array[LootBag] = []
+	for child in _loot_root.get_children():
+		if child is LootBag and not child.is_queued_for_deletion():
+			result.append(child)
+	return result
+
+
+## Picks up the bags the player walked up to and forgets the ones left far behind.
+func update_loot() -> void:
+	if dead:
+		return
+	var me := _player.global_position
+	for bag in loot_bags():
+		var d := bag.global_position.distance_to(me)
+		if d > LOOT_FORGET:
+			bag.queue_free()
+		elif d <= LOOT_PICKUP_DISTANCE and absf(bag.global_position.y - me.y) < 2.0:
+			_pick_up(bag)
+
+
+func _pick_up(bag: LootBag) -> void:
+	var height := 2.2
+	var left: Array[Item] = []
+	for item in bag.items:
+		if inventory.add(item):
+			FloatingText.spawn(self, _player.global_position + Vector3(0, height, 0), item.display_name(), item.rarity.color, 0.8)
+			height += 0.35
+		else:
+			left.append(item)
+	if left.is_empty():
+		bag.queue_free()
+		save_progress()
+		return
+	bag.items = left
+	if _bag_full_shown <= 0.0:
+		_bag_full_shown = 3.0
+		FloatingText.spawn(self, _player.global_position + Vector3(0, height, 0), tr("LOOT_BAG_FULL"), Color(1.0, 0.45, 0.35), 0.8)
 
 
 func quit_to_menu() -> void:

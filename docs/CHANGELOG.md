@@ -2,6 +2,26 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## 0.5.0 – Łup (M4)
+
+- **Łup z wrogów**: pokonany wróg czasem zostawia **świecący worek** w kolorze najrzadszego przedmiotu
+  (rzadkie i lepsze mają też słup światła). Wystarczy do niego podejść – nazwa przedmiotu pojawia się nad postacią.
+- **Pięć rzadkości**: zwykły (szary), niezwykły (zielony), rzadki (niebieski), epicki (fioletowy), legendarny
+  (pomarańczowy). Rzadsze przedmioty są silniejsze i mają więcej **losowych cech** (np. +zdrowie, +% obrażeń,
+  +% szybkości ataku, szansa na trafienie krytyczne). Przedmioty mają poziom wroga, z którego wypadły.
+- **Bronie**: miecze, topory i młoty – **jednoręczne i dwuręczne** (dwuręczne biją mocniej, ale wolniej).
+  W drugiej ręce **tarcza** (lepszy blok) albo **druga broń jednoręczna** (szybciej i mocniej, słabszy blok).
+- **Zbroja**: hełm albo kaptur, napierśnik, skórzany kaftan albo szata, rękawice, buty, amulet i pierścień.
+  Wszystko, co postać nosi, **widać na niej** – kolor zależy od materiału i poziomu przedmiotu.
+- **Trzy pierwsze legendy**: **Trzęsienie Ziemi** (młot dwuręczny – fala uderzeniowa), **Burzowy Szept**
+  (miecz – wiązka błyskawic) i **Widmowy Wir** (topór – widmowy topór zatacza krąg wokół postaci).
+- **Plecak** (przycisk „Plecak”, klawisz I albo Tab): 30 miejsc, założone rzeczy, liczby postaci, opis przedmiotu
+  i porównanie z tym, co postać nosi. Drugie dotknięcie przedmiotu zakłada go albo zdejmuje.
+- **Rozbieranie** niepotrzebnych rzeczy na **surowce** według materiału i poziomu (np. metal z poziomów 1–10 –
+  miedź, 11–20 – żelazo), a z rzadszych także **esencje**. Przycisk „Rozbierz zwykłe” czyści plecak jednym ruchem.
+- Plecak i założone rzeczy zapisują się w postaci. Nowa postać zaczyna ze zwykłym mieczem.
+- Ta wersja wymaga pobrania całej gry (nowy numer wersji).
+
 ## 0.4.0 – Walka (M3)
 
 - **Miecz**: trzy szybkie ciosy składają się w kombinację (ostatni jest mocniejszy), do tego mocny, szeroki atak.

@@ -77,9 +77,9 @@ func player_max_health(level: int) -> float:
 	return roundf(player_health * level_scale(level))
 
 
-## Damage of a player hit on an enemy; multiplier: combo step or heavy attack.
-func player_hit(level: int, enemy_level: int, multiplier: float) -> float:
-	return roundf(player_damage * level_scale(level) * multiplier * gap_factor(level, enemy_level))
+## Damage of a player hit on an enemy: weapon damage (PlayerStats), multiplier: combo step or heavy attack.
+func player_hit(weapon_damage: float, level: int, enemy_level: int, multiplier: float) -> float:
+	return roundf(weapon_damage * multiplier * gap_factor(level, enemy_level))
 
 
 func enemy_max_health(type: EnemyType, level: int) -> float:

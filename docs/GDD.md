@@ -104,10 +104,20 @@ i rozwój postaci.
 
 ## 8. Łup i przedmioty
 
-- **Rzadkości** (propozycja): zwykły, niezwykły, rzadki, epicki, legendarny.
-- **Legendy z unikalnymi efektami** (np. strzały odbijające się między wrogami, ogień przy uniku).
-- Losowe cechy przedmiotów zależne od rzadkości i poziomu.
-- **Plecaki i torby** (z tkanin) powiększają ekwipunek.
+- **Rzadkości** (ustalone): zwykły, niezwykły, rzadki, epicki, legendarny. Rzadsze są silniejsze i mają więcej losowych cech.
+- **Miejsca na postaci** (ustalone): broń, druga ręka, głowa, tułów, dłonie, stopy, amulet, pierścień.
+- **Bronie** (ustalone, na start): miecze, topory i młoty, jednoręczne i dwuręczne. Druga ręka: tarcza
+  albo druga broń jednoręczna; broń dwuręczna zajmuje obie ręce.
+- **Losowe cechy** zależne od rzadkości i poziomu przedmiotu (poziom = poziom wroga, z którego wypadł).
+- **Łup na ziemi** (ustalone): świecący worek w kolorze rzadkości, podniesienie przez podejście.
+- **Wygląd** (ustalone): wszystko, co postać nosi, widać na niej (bryłki), kolor według materiału i poziomu.
+- **Legendy z unikalnymi efektami** (pierwsze trzy, pomysł autora; nazwy to propozycje):
+  Trzęsienie Ziemi – młot dwuręczny, szansa na falę uderzeniową przy trafieniu;
+  Burzowy Szept – miecz jednoręczny, szansa na wiązkę błyskawic;
+  Widmowy Wir – topór, szansa, że widmowy topór zatoczy krąg wokół postaci.
+- **Plecak**: 30 miejsc (ustalone). **Plecaki i torby** (z tkanin) powiększą go później.
+- **Rozbieranie** (ustalone): niepotrzebne przedmioty rozbiera się na surowce według materiału i poziomu
+  (drabinka z sekcji 9; biżuteria daje kamienie szlachetne), rzadsze dają więcej i esencję swojej rzadkości.
 
 ## 9. Surowce, crafting i handel
 

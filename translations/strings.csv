@@ -97,3 +97,128 @@ DEATH_NO_XP_LOST,Bez straty doświadczenia,No experience lost
 DEATH_RESPAWN_SHRINE,Wróć do kapliczki,Return to the shrine
 DEATH_RESPAWN_START,Wróć na start,Return to the start
 RESPAWNING,Powrót... (%d),Returning... (%d)
+HUD_BAG,Plecak,Bag
+BAG_TITLE,Plecak,Bag
+BAG_TAB_ITEMS,Przedmioty,Items
+BAG_TAB_MATERIALS,Surowce,Materials
+BAG_CLOSE,Zamknij,Close
+BAG_EQUIP,Załóż,Wear
+BAG_EQUIP_OFFHAND,Do drugiej ręki,To the other hand
+BAG_UNEQUIP,Zdejmij,Take off
+BAG_SALVAGE,Rozbierz,Salvage
+BAG_SALVAGE_SURE,Na pewno rozebrać?,Salvage for sure?
+BAG_SALVAGE_COMMON,Rozbierz zwykłe,Salvage common
+BAG_NO_COMMON,W plecaku nie ma zwykłych przedmiotów.,There are no common items in the bag.
+BAG_SALVAGED,Rozebrane! Zdobyte surowce:,Salvaged! Materials gained:
+BAG_COUNT,Plecak: %d / %d,Bag: %d / %d
+BAG_PICK,"Wybierz przedmiot. Dotknij go drugi raz, żeby go założyć albo zdjąć.",Pick an item. Tap it again to wear it or take it off.
+BAG_EMPTY_SLOT,Nic tu nie masz.,Nothing here yet.
+BAG_INSTEAD,Zamiast: %s,Instead of: %s
+BAG_AFTER,Po założeniu:,After wearing it:
+BAG_NO_CHANGE,bez zmian,no change
+BAG_NO_MATERIALS,"Nie masz jeszcze surowców. Rozbieraj niepotrzebne przedmioty, żeby je zdobyć.",No materials yet. Salvage items you don't need to get some.
+LOOT_BAG_FULL,Plecak jest pełny!,The bag is full!
+SLOT_WEAPON,Broń,Weapon
+SLOT_OFFHAND,Druga ręka,Other hand
+SLOT_HEAD,Głowa,Head
+SLOT_CHEST,Tułów,Chest
+SLOT_HANDS,Dłonie,Hands
+SLOT_FEET,Stopy,Feet
+SLOT_AMULET,Amulet,Amulet
+SLOT_RING,Pierścień,Ring
+ITEM_KIND_ONE_HANDED,Broń jednoręczna,One-handed weapon
+ITEM_KIND_TWO_HANDED,Broń dwuręczna,Two-handed weapon
+ITEM_LEVEL,Poziom %d,Level %d
+ITEM_DAMAGE,Obrażenia: %d,Damage: %d
+ITEM_SPEED,Szybkość ataku: %d%%,Attack speed: %d%%
+ITEM_ARMOR,Pancerz: %d,Armour: %d
+ITEM_BLOCK,Blok zatrzymuje %d%% obrażeń,Blocking stops %d%% of damage
+STATS_TITLE,Postać,Character
+STATS_DAMAGE,Obrażenia: %d,Damage: %d
+STATS_SPEED,Szybkość ataku: %d%%,Attack speed: %d%%
+STATS_HEALTH,Zdrowie: %d,Health: %d
+STATS_STAMINA,Wytrzymałość: %d,Stamina: %d
+STATS_ARMOR,Pancerz: %d (−%d%% obrażeń),Armour: %d (−%d%% damage)
+STATS_CRIT,Trafienie krytyczne: %d%%,Critical hit: %d%%
+STATS_SHORT_DAMAGE,obrażenia,damage
+STATS_SHORT_SPEED,szybkość %,speed %
+STATS_SHORT_HEALTH,zdrowie,health
+STATS_SHORT_STAMINA,wytrzymałość,stamina
+STATS_SHORT_ARMOR,pancerz,armour
+STATS_SHORT_CRIT,kryt. %,crit %
+EQUIP_NOTHING,Nic tu nie ma.,There is nothing here.
+EQUIP_LEVEL,Potrzebny poziom %d.,Needs level %d.
+EQUIP_NOT_OFFHAND,Do drugiej ręki pasuje tylko broń jednoręczna albo tarcza.,Only a one-handed weapon or a shield fits the other hand.
+EQUIP_BAG_FULL,Plecak jest pełny – zrób w nim miejsce.,The bag is full – make some room.
+RARITY_COMMON,Zwykły,Common
+RARITY_UNCOMMON,Niezwykły,Uncommon
+RARITY_RARE,Rzadki,Rare
+RARITY_EPIC,Epicki,Epic
+RARITY_LEGENDARY,Legendarny,Legendary
+ITEM_SWORD,Miecz,Sword
+ITEM_AXE,Topór,Axe
+ITEM_HAMMER,Młot,Hammer
+ITEM_GREATSWORD,Miecz dwuręczny,Greatsword
+ITEM_GREATAXE,Topór dwuręczny,Greataxe
+ITEM_GREATHAMMER,Młot dwuręczny,Greathammer
+ITEM_SHIELD_WOOD,Drewniana tarcza,Wooden shield
+ITEM_SHIELD_IRON,Okuta tarcza,Iron-bound shield
+ITEM_HELMET,Hełm,Helmet
+ITEM_HOOD,Kaptur,Hood
+ITEM_PLATE,Napierśnik,Breastplate
+ITEM_JERKIN,Skórzany kaftan,Leather jerkin
+ITEM_ROBE,Szata,Robe
+ITEM_GLOVES,Rękawice,Gloves
+ITEM_GAUNTLETS,Rękawice płytowe,Gauntlets
+ITEM_BOOTS,Buty,Boots
+ITEM_GREAVES,Nagolenniki,Greaves
+ITEM_AMULET,Amulet,Amulet
+ITEM_RING,Pierścień,Ring
+AFFIX_HEALTH,+%d zdrowia,+%d health
+AFFIX_ARMOR,+%d pancerza,+%d armour
+AFFIX_STAMINA,+%d wytrzymałości,+%d stamina
+AFFIX_DAMAGE,+%d%% obrażeń,+%d%% damage
+AFFIX_ATTACK_SPEED,+%d%% szybkości ataku,+%d%% attack speed
+AFFIX_CRIT,+%d%% szansy na trafienie krytyczne,+%d%% critical hit chance
+AFFIX_HEALTH_REGEN,+%d%% odnawiania zdrowia,+%d%% health regeneration
+AFFIX_STAMINA_REGEN,+%d%% odnawiania wytrzymałości,+%d%% stamina regeneration
+LEGEND_EARTHSHAKER,Trzęsienie Ziemi,Earthshaker
+LEGEND_EARTHSHAKER_EFFECT,"Legenda: trafienie ma %d%% szans wywołać falę uderzeniową, która rani wszystkich wrogów wokół.",Legend: a hit has a %d%% chance to set off a shockwave that hurts all enemies around.
+LEGEND_STORMWHISPER,Burzowy Szept,Stormwhisper
+LEGEND_STORMWHISPER_EFFECT,Legenda: trafienie ma %d%% szans wystrzelić przed siebie wiązkę błyskawic.,Legend: a hit has a %d%% chance to shoot a beam of lightning ahead.
+LEGEND_PHANTOM_WHIRL,Widmowy Wir,Phantom Whirl
+LEGEND_PHANTOM_WHIRL_EFFECT,"Legenda: trafienie ma %d%% szans przywołać widmowy topór, który zatacza krąg wokół ciebie i rani wrogów.",Legend: a hit has a %d%% chance to call a phantom axe that sweeps a circle around you and hurts enemies.
+MAT_ESSENCE_UNCOMMON,Niezwykła esencja,Uncommon essence
+MAT_ESSENCE_RARE,Rzadka esencja,Rare essence
+MAT_ESSENCE_EPIC,Epicka esencja,Epic essence
+MAT_ESSENCE_LEGENDARY,Legendarna esencja,Legendary essence
+MAT_ORE_1,Miedź,Copper
+MAT_ORE_2,Żelazo,Iron
+MAT_ORE_3,Srebro,Silver
+MAT_ORE_4,Ciemne żelazo,Dark iron
+MAT_ORE_5,Szkarłatny kruszec,Crimson ore
+MAT_ORE_6,Żarowiec,Emberite
+MAT_LEATHER_1,Cienka skóra,Thin leather
+MAT_LEATHER_2,Skóra,Leather
+MAT_LEATHER_3,Gruba skóra,Thick leather
+MAT_LEATHER_4,Twarda skóra,Hardened leather
+MAT_LEATHER_5,Łuska,Scale
+MAT_LEATHER_6,Smocza skóra,Dragon hide
+MAT_WOOD_1,Brzoza,Birch
+MAT_WOOD_2,Dąb,Oak
+MAT_WOOD_3,Sosna górska,Mountain pine
+MAT_WOOD_4,Cis bagienny,Bog yew
+MAT_WOOD_5,Drewno pustynne,Desert wood
+MAT_WOOD_6,Drewno żarowe,Emberwood
+MAT_CLOTH_1,Len,Linen
+MAT_CLOTH_2,Wełna,Wool
+MAT_CLOTH_3,Płótno,Canvas
+MAT_CLOTH_4,Jedwab,Silk
+MAT_CLOTH_5,Runiczna tkanina,Runecloth
+MAT_CLOTH_6,Tkanina cienia,Shadowcloth
+MAT_GEM_1,Kwarc,Quartz
+MAT_GEM_2,Ametyst,Amethyst
+MAT_GEM_3,Szafir,Sapphire
+MAT_GEM_4,Szmaragd,Emerald
+MAT_GEM_5,Rubin,Ruby
+MAT_GEM_6,Diament,Diamond
