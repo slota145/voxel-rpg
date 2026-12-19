@@ -1,11 +1,14 @@
 class_name WorldProgress
 extends RefCounted
-## What one character achieved in one world (GDD 5.1): the discovered map and the discovered shrines.
+## What one character achieved in one world (GDD 5.1): the discovered map and shrines, the shrine to come back to.
 ## Saved by SaveStore (progress/<world>_<character>.json). Pure data.
 
 var exploration := ExplorationMap.new()
 ## Ids of discovered shrines (RegionPlaces.Shrine.id) -> true.
 var shrines: Dictionary = {}
+## The shrine the character comes back to after falling in a fight: the last one discovered, visited
+## or travelled to ("" = none yet: back to the start).
+var last_shrine := ""
 var _dirty := false
 
 
@@ -18,6 +21,16 @@ func discover_shrine(id: String) -> bool:
 	if shrines.has(id):
 		return false
 	shrines[id] = true
+	last_shrine = id
+	_dirty = true
+	return true
+
+
+## Remembers the shrine to come back to; returns false when it already was the one.
+func set_last_shrine(id: String) -> bool:
+	if last_shrine == id:
+		return false
+	last_shrine = id
 	_dirty = true
 	return true
 
@@ -35,7 +48,7 @@ func mark_saved() -> void:
 func to_dict() -> Dictionary:
 	var ids := shrines.keys()
 	ids.sort()
-	return {"exploration": exploration.to_dict(), "shrines": ids}
+	return {"exploration": exploration.to_dict(), "shrines": ids, "last_shrine": last_shrine}
 
 
 static func from_dict(data: Dictionary) -> WorldProgress:
@@ -47,4 +60,5 @@ static func from_dict(data: Dictionary) -> WorldProgress:
 	if ids is Array:
 		for id: Variant in ids:
 			p.shrines[str(id)] = true
+	p.last_shrine = str(data.get("last_shrine", ""))
 	return p

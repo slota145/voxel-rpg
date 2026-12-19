@@ -1,0 +1,95 @@
+class_name EnemyCamps
+extends RefCounted
+## Where enemies live (GDD 7): camps of 1-3 enemies spread over the land, chosen from the world seed.
+## The kind comes from the region's biome (Biome.enemies), the level from the land (WorldRegions.level_at).
+## No camps in the sea, near shrines, villages or the start. Pure logic, cached per cell.
+
+const SALT := 401
+
+
+class Camp:
+	extends RefCounted
+	## The cell it belongs to (its id).
+	var cell: Vector2i
+	var column: Vector2i
+	var type: EnemyType
+	var level := 1
+	var count := 1
+
+
+var generator: TerrainGenerator
+var config: CombatConfig
+var _start := Vector2i.ZERO
+var _cache: Dictionary = {}  # cell -> Camp or null
+
+
+func _init(gen: TerrainGenerator, combat_config: CombatConfig, start: Vector2i) -> void:
+	generator = gen
+	config = combat_config
+	_start = start
+
+
+## Camps whose centre is within a distance (columns) of a column.
+func camps_near(column: Vector2i, distance: float) -> Array[Camp]:
+	var result: Array[Camp] = []
+	var size := config.camp_cell
+	var reach := ceili(distance / size)
+	var home := Vector2i(floori(float(column.x) / size), floori(float(column.y) / size))
+	for dz in range(-reach, reach + 1):
+		for dx in range(-reach, reach + 1):
+			var camp := camp_in(home + Vector2i(dx, dz))
+			if camp and Vector2(camp.column - column).length() <= distance:
+				result.append(camp)
+	return result
+
+
+## The camp of a cell, or null when the cell has none.
+func camp_in(cell: Vector2i) -> Camp:
+	if _cache.has(cell):
+		return _cache[cell]
+	var camp := _make(cell)
+	_cache[cell] = camp
+	return camp
+
+
+func _make(cell: Vector2i) -> Camp:
+	var regions := generator.regions
+	if float(regions.hash_of(cell.x, cell.y, SALT) % 10000) / 10000.0 >= config.camp_chance:
+		return null
+	var size := config.camp_cell
+	var margin := 6
+	var column := cell * size + Vector2i(
+		margin + regions.hash_of(cell.x, cell.y, SALT + 1) % (size - 2 * margin),
+		margin + regions.hash_of(cell.x, cell.y, SALT + 2) % (size - 2 * margin))
+	if generator.height_at(column.x, column.y) <= generator.config.sea_level + 1:
+		return null
+	if Vector2(column - _start).length() < config.safe_from_start:
+		return null
+	if not _away_from_places(column):
+		return null
+	var region := regions.region_at(column.x, column.y)
+	var enemies := regions.biome_of(region).enemies
+	if enemies.is_empty():
+		return null
+	var camp := Camp.new()
+	camp.cell = cell
+	camp.column = column
+	camp.type = enemies[regions.hash_of(cell.x, cell.y, SALT + 3) % enemies.size()]
+	var r := regions.region(region)
+	var spread := regions.hash_of(cell.x, cell.y, SALT + 4) % (2 * config.level_spread + 1) - config.level_spread
+	camp.level = clampi(regions.level_at(column.x, column.y) + spread, r.level_min, r.level_max)
+	var group := camp.type.group
+	camp.count = group.x + regions.hash_of(cell.x, cell.y, SALT + 5) % (group.y - group.x + 1)
+	return camp
+
+
+func _away_from_places(column: Vector2i) -> bool:
+	var p := Vector2(column)
+	var places := generator.places
+	for s in places.sites_around(generator, column):
+		if s.has_capital() and p.distance_to(Vector2(s.capital)) < places.config.village_radius + config.safe_from_villages:
+			return false
+		for shrine in s.shrines:
+			if p.distance_to(Vector2(shrine.column)) < config.safe_from_shrines:
+				return false
+	return true

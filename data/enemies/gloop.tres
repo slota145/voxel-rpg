@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_type.gd" id="1_et"]
+
+[resource]
+script = ExtResource("1_et")
+id = "gloop"
+name_key = "ENEMY_GLOOP"
+attack = 0
+health = 36.0
+damage = 11.0
+xp_factor = 1.0
+speed = 2.8
+notice_range = 12.0
+attack_range = 5.5
+hit_radius = 1.7
+windup = 0.85
+recover = 0.9
+cooldown = 1.4
+group = Vector2i(2, 3)
+size = 0.9
+color = Color(0.36, 0.82, 0.62, 1)
+alt_color = Color(0.2, 0.62, 0.48, 1)
+detail_color = Color(0.1, 0.12, 0.16, 1)

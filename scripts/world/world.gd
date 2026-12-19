@@ -5,6 +5,9 @@ extends Node3D
 ## Shrines near the player stand in the world as ShrineViews; walking up to one discovers it, and the map can
 ## take the player to any discovered shrine (fast travel).
 ## What the character discovers here is saved per world and character (SaveStore.save_progress).
+## Fighting (GDD 6, 7): enemy camps come to life around the player (EnemySpawner); defeated enemies give
+## experience and levels (saved with the character); a fallen player loses part of the experience and comes
+## back at the last shrine.
 
 const WATER_COLOR := Color(0.18, 0.45, 0.78, 0.78)
 ## Sky colour at the horizon: distant terrain fades into it.
@@ -18,6 +21,8 @@ const AUTOSAVE_INTERVAL := 20.0
 const SHRINE_DISCOVER_DISTANCE := 8.0
 ## Where the player lands after fast travel: this many columns south of the shrine (in front of it).
 const TRAVEL_OFFSET := Vector2i(0, 5)
+## Seconds between falling and the panel with the way back.
+const DEATH_PANEL_DELAY := 1.4
 
 var generator: TerrainGenerator
 var loading := true
@@ -26,6 +31,13 @@ var progress: WorldProgress
 var exploration: ExplorationMap
 ## The region the player is in (WorldRegions id).
 var current_region := Vector2i(1 << 30, 0)
+var combat_config: CombatConfig = load("res://data/combat/default.tres")
+## The character's level and experience (saved in its file).
+var level: CharacterLevel
+var spawner := EnemySpawner.new()
+## The player has fallen and waits to come back.
+var dead := false
+var _death_shown := false
 
 var _reveal_timer := 0.0
 var _save_timer := 0.0
@@ -33,6 +45,9 @@ var _shrine_views: Dictionary = {}  # shrine id -> ShrineView
 var _shrine_tick := 0
 var _loading_text := "LOADING_WORLD"
 var _shrines_root := Node3D.new()
+var _character: Dictionary = {}
+var _character_dirty := false
+var _spawn_position := Vector3.ZERO
 
 @onready var _env: WorldEnvironment = %Environment
 @onready var _sun: DirectionalLight3D = %Sun
@@ -50,6 +65,10 @@ var _shrines_root := Node3D.new()
 @onready var _controls_hint: Label = %ControlsHint
 @onready var _resume: Button = %Resume
 @onready var _quit: Button = %Quit
+@onready var _hud: PlayerHud = %PlayerHud
+@onready var _death_panel: Control = %Death
+@onready var _death_info: Label = %DeathInfo
+@onready var _respawn: Button = %Respawn
 
 
 func _ready() -> void:
@@ -60,6 +79,20 @@ func _ready() -> void:
 	_player.generator = generator
 	_player.spawn_point = Vector3((spawn.x + 0.5) * bs, generator.height_at(spawn.x, spawn.y) * bs + 0.05, (spawn.y + 0.5) * bs)
 	_player.global_position = _player.spawn_point
+	_spawn_position = _player.spawn_point
+	_character = Game.character()
+	level = CharacterLevel.from_character(combat_config, _character)
+	_player.touch_mode = Game.touch_controls()
+	_player.combat.setup(combat_config, level.level)
+	_player.combat.died.connect(_on_player_died)
+	_hud.combat = _player.combat
+	_hud.level = level
+	spawner.name = "Enemies"
+	spawner.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(spawner)
+	spawner.setup(generator, combat_config, _player, spawn)
+	spawner.active = false  # until the land is ready
+	spawner.enemy_killed.connect(_on_enemy_killed)
 	_terrain.generator = generator
 	_terrain.target = _player
 	_water.position.y = _player.water_height()
@@ -88,7 +121,9 @@ func _ready() -> void:
 	_menu_button.pressed.connect(set_paused.bind(true))
 	_resume.pressed.connect(set_paused.bind(false))
 	_quit.pressed.connect(quit_to_menu)
+	_respawn.pressed.connect(respawn)
 	_pause_panel.hide()
+	_death_panel.hide()
 	_loading_panel.show()
 
 
@@ -124,6 +159,7 @@ func _process(delta: float) -> void:
 		if _terrain.is_ready_at(_player.global_position):
 			loading = false
 			_player.frozen = false
+			spawner.active = true
 			_loading_panel.hide()
 			reveal_around_player()
 			update_shrines()
@@ -172,9 +208,12 @@ func update_shrines() -> void:
 			_shrines_root.add_child(view)
 			view.setup(shrine, bs, progress.has_shrine(shrine.id))
 			_shrine_views[shrine.id] = view
+		var near_it := Vector2(shrine.column - column).length() * bs <= SHRINE_DISCOVER_DISTANCE
 		if progress.has_shrine(shrine.id):
 			minimap_shrines.append(shrine)
-		elif Vector2(shrine.column - column).length() * bs <= SHRINE_DISCOVER_DISTANCE:
+			if near_it:
+				progress.set_last_shrine(shrine.id)
+		elif near_it:
 			discover_shrine(shrine)
 			minimap_shrines.append(shrine)
 	for id: String in _shrine_views.keys():
@@ -195,29 +234,90 @@ func discover_shrine(shrine: RegionPlaces.Shrine) -> void:
 
 ## Fast travel: the player appears in front of a discovered shrine once the land there is built.
 func travel_to(shrine: RegionPlaces.Shrine) -> void:
-	if not progress.has_shrine(shrine.id):
+	if not progress.has_shrine(shrine.id) or dead:
 		return
 	if _map.is_open():
 		_map.close()
+	progress.set_last_shrine(shrine.id)
+	_place_player(shrine.column + TRAVEL_OFFSET, "TRAVELING")
+
+
+## Puts the player at a column (facing north) and waits for the land there to be built.
+func _place_player(spot: Vector2i, loading_text: String) -> void:
 	var bs := generator.config.block_size
-	var spot := shrine.column + TRAVEL_OFFSET
+	spawner.active = false
+	spawner.clear_all()
 	_player.velocity = Vector3.ZERO
 	_player.global_position = Vector3((spot.x + 0.5) * bs, generator.height_at(spot.x, spot.y) * bs + 0.05, (spot.y + 0.5) * bs)
 	_player.visual.rotation.y = 0.0  # facing north, towards the shrine
 	_player.camera_rig.yaw = 0.0
 	_player.frozen = true
 	loading = true
-	_loading_text = "TRAVELING"
-	_loading_label.text = tr("TRAVELING") % 0
+	_loading_text = loading_text
+	_loading_label.text = tr(loading_text) % 0
 	_loading_panel.show()
 	_touch.release_all()
 	_update_mouse()
 
 
-## Saves what was discovered, if anything new.
+# --- fighting ---
+
+func _on_enemy_killed(enemy: Enemy) -> void:
+	var xp := combat_config.kill_xp(enemy.type, enemy.level, level.level)
+	FloatingText.spawn(self, enemy.global_position + Vector3(0, enemy.type.size + 1.6, 0), tr("COMBAT_XP") % xp, PlayerHud.XP, 0.9)
+	var gained := level.add_xp(xp)
+	_character_dirty = true
+	if gained > 0:
+		_player.combat.set_level(level.level)
+		_banner.show_message(tr("LEVEL_UP"), tr("LEVEL_UP_SUB") % level.level)
+		save_progress()
+
+
+func _on_player_died() -> void:
+	dead = true
+	spawner.active = false
+	var lost := level.lose_on_death()
+	_character_dirty = true
+	save_progress()
+	_death_info.text = tr("DEATH_XP_LOST") % lost if lost > 0 else tr("DEATH_NO_XP_LOST")
+	_respawn.text = tr("DEATH_RESPAWN_SHRINE") if _respawn_shrine() else tr("DEATH_RESPAWN_START")
+	_touch.release_all()
+	await get_tree().create_timer(DEATH_PANEL_DELAY, false).timeout
+	if dead:
+		_death_shown = true
+		_update_hud()
+		_respawn.grab_focus()
+
+
+## The shrine the fallen player comes back to, or null (then: the start).
+func _respawn_shrine() -> RegionPlaces.Shrine:
+	if progress.last_shrine.is_empty() or not progress.has_shrine(progress.last_shrine):
+		return null
+	return generator.places.shrine_by_id(generator, progress.last_shrine)
+
+
+## Back on the feet at the last shrine (or the start), with full health.
+func respawn() -> void:
+	if not dead:
+		return
+	dead = false
+	_death_shown = false
+	_player.combat.revive()
+	var shrine := _respawn_shrine()
+	var bs := generator.config.block_size
+	var spot := shrine.column + TRAVEL_OFFSET if shrine else Vector2i(floori(_spawn_position.x / bs), floori(_spawn_position.z / bs))
+	_place_player(spot, "RESPAWNING")
+	_update_hud()
+
+
+## Saves what was discovered and the character's experience, if anything new.
 func save_progress() -> void:
 	if progress != null and progress.is_dirty():
 		Game.saves.save_progress(Game.world_id, Game.character_id, progress)
+	if _character_dirty and not _character.is_empty():
+		level.write_to(_character)
+		Game.saves.save_character(_character)
+		_character_dirty = false
 
 
 func _notification(what: int) -> void:
@@ -235,7 +335,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		set_paused(not paused)
-	elif event.is_action_pressed("map") and not paused and not loading:
+	elif event.is_action_pressed("map") and not paused and not loading and not dead:
 		get_viewport().set_input_as_handled()
 		if _map.is_open():
 			_map.close()
@@ -260,7 +360,7 @@ func set_paused(value: bool) -> void:
 
 
 func open_map() -> void:
-	if loading or paused or _map.is_open():
+	if loading or paused or dead or _map.is_open():
 		return
 	reveal_around_player()
 	_map.open()
@@ -275,16 +375,18 @@ func _update_hud() -> void:
 	var map := _map.is_open()
 	get_tree().paused = paused or map
 	_pause_panel.visible = paused
+	_death_panel.visible = _death_shown and not paused and not map
 	_menu_button.visible = not paused and not map
 	_minimap.visible = not paused and not map
-	_touch.visible = Game.touch_controls() and not paused and not map
+	_hud.visible = not paused and not map
+	_touch.visible = Game.touch_controls() and not paused and not map and not dead
 	_touch.release_all()
 	_update_mouse()
 
 
 ## On PC the mouse turns the camera while playing; it is freed for menus and the map.
 func _update_mouse() -> void:
-	var capture := not paused and not loading and not _map.is_open() and not Game.touch_controls()
+	var capture := not paused and not loading and not dead and not _map.is_open() and not Game.touch_controls()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
 
 

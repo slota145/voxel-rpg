@@ -81,13 +81,23 @@ i rozwój postaci.
   (np. wojownik, łowca, mag, łotrzyk – nazwy i liczba **[DO USTALENIA]**). Można mieszać.
 - **Poziomy bez limitu, miękki próg na 60:** do 60 normalne tempo, potem bardzo wolne wbijanie
   (dalej dają punkty, ale rzadko).
-- **Śmierć łagodna:** powrót przy ostatniej kapliczce, drobna kara **[DO USTALENIA]** (np. chwilowe osłabienie).
+- **Śmierć łagodna:** powrót przy ostatniej odkrytej lub odwiedzonej kapliczce (bez kapliczki: na starcie);
+  kara: utrata 10% doświadczenia potrzebnego do następnego poziomu, nigdy całego poziomu.
+- Doświadczenie za pokonanych wrogów; słabsi o kilka poziomów dają coraz mniej, silniejsi trochę więcej.
+  Nowy poziom: więcej zdrowia i obrażeń.
 
 ## 7. Walka
 
 - **Zręcznościowa, z trzeciej osoby:** atak lekki/ciężki, kombinacje, unik (przewrót), blok/parada,
-  umiejętności z drzewka, wytrzymałość lub mana **[DO USTALENIA]**.
-- Wrogowie z czytelnymi zapowiedziami ataków (telegrafy), bossowie z fazami.
+  umiejętności z drzewka. **Wytrzymałość** (szybko wraca) ogranicza przewroty, mocne ataki i blokowanie.
+- Na start (M3) **miecz**: kombinacja trzech ciosów, mocny atak; inne bronie przyjdą z łupem.
+  Przewrót chwilowo chroni przed ciosami, blok przyjmuje część obrażeń, blok tuż przed ciosem to parada
+  (bez obrażeń, wróg traci równowagę).
+- Wrogowie z czytelnymi zapowiedziami ataków (telegrafy: czerwone pole na ziemi wypełnia się do ciosu), bossowie z fazami.
+- **Pierwsi wrogowie** żyją w obozach (1–3 sztuki), różni w biomach: Glutek (łąki, skok na miejsce gracza),
+  Kłowiec (lasy, szarża po prostej), Głazownik (góry, uderzenie w ziemię wokół siebie).
+  Poziom wroga zależy od miejsca: rośnie z odległością od startu, w granicach przedziału regionu.
+  Wioski, kapliczki i okolica startu są bezpieczne.
 - Sterowanie dotykiem od razu: **pływająca gałka ruchu** (pojawia się tam, gdzie dotkniesz lewą połową ekranu),
   przeciąganie kamery prawą połową, przyciski ataku, uniku i umiejętności.
 - Na PC kamera obraca się ruchem myszy (kursor przechwycony, Esc go zwalnia i otwiera pauzę).

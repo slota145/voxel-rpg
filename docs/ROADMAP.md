@@ -29,8 +29,8 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
 
 ## M3 – Walka
 
-- [ ] Ataki, kombinacje, unik, blok; pierwsi wrogowie z zapowiedziami ataków
-- [ ] Zdrowie, śmierć i powrót przy kapliczce, poziomy i doświadczenie
+- [x] Ataki, kombinacje, unik, blok; pierwsi wrogowie z zapowiedziami ataków
+- [x] Zdrowie, śmierć i powrót przy kapliczce, poziomy i doświadczenie
 
 ## M4 – Łup
 

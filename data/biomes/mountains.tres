@@ -1,6 +1,9 @@
 [gd_resource type="Resource" script_class="Biome" format=3]
 
 [ext_resource type="Script" path="res://scripts/world/biome.gd" id="1_7nlqv"]
+[ext_resource type="Resource" path="res://data/enemies/golem.tres" id="e_golem"]
+[ext_resource type="Resource" path="res://data/enemies/tusker.tres" id="e_tusker"]
+[ext_resource type="Script" path="res://scripts/combat/enemy_type.gd" id="s_enemy_type"]
 
 [resource]
 script = ExtResource("1_7nlqv")
@@ -14,3 +17,4 @@ tree_density = 0.12
 canopy_color = Color(0.16, 0.4, 0.26, 1)
 canopy_alt_color = Color(0.2, 0.45, 0.3, 1)
 trunk_color = Color(0.38, 0.26, 0.17, 1)
+enemies = Array[ExtResource("s_enemy_type")]([ExtResource("e_golem"), ExtResource("e_golem"), ExtResource("e_tusker")])

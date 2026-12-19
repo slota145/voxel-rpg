@@ -1,7 +1,8 @@
 extends SceneTree
 ## Screenshots of every menu screen with sample data (for checking the look without a phone).
 ## Needs a window: tools/screenshot.sh (Linux, also in the cloud) or
-## godot --path . --resolution 1280x720 -s res://tools/screenshot.gd -- <output folder> [language]
+## godot --path . --resolution 1280x720 -s res://tools/screenshot.gd -- <output folder> [language] [fight]
+## With "fight" only the fighting shots are taken (quicker).
 
 const SAVES := "user://screenshot_saves"
 
@@ -28,6 +29,15 @@ func _run() -> void:
 	game.saves.create_world("Wyspy Mgły", "")
 	game.character_id = aria.id
 	game.world_id = vale.id
+	if args.size() > 2 and args[2] == "fight":
+		change_scene_to_file(game.WORLD)
+		for i in 1200:
+			await process_frame
+			if current_scene and current_scene.get("loading") == false:
+				break
+		await _fight_shots(out, 28)
+		quit()
+		return
 
 	await _shot(game.MAIN_MENU, out + "/01_main_menu.png")
 	await _shot(game.CHARACTERS, out + "/02_characters.png")
@@ -191,7 +201,97 @@ func _run() -> void:
 		map.show_list()
 		await _save(out + "/%d_map_shrines.png" % (n + 2))
 	map.close()
+	await _place(player, gen, Vector2i(int(start.x * 2), int(start.z * 2)))
+	await _fight_shots(out, n + 3)
 	quit()
+
+
+## Fights near the start: attack warnings of every enemy kind, a swing, the touch buttons, falling, a new level.
+func _fight_shots(out: String, n: int) -> void:
+	var world: Node = current_scene
+	var player: Player = world.get_node("%Player")
+	var spawner: EnemySpawner = world.spawner
+	spawner.active = false
+	spawner.clear_all()
+	var gloop: EnemyType = load("res://data/enemies/gloop.tres")
+	var tusker: EnemyType = load("res://data/enemies/tusker.tres")
+	var golem: EnemyType = load("res://data/enemies/golem.tres")
+	var arm: SpringArm3D = player.get_node("%Arm")
+	arm.spring_length = 7.0
+	player.camera_rig.yaw = 0.0
+	player.camera_rig.pitch = -0.42
+	player.visual.rotation.y = 0.0
+	var here := player.global_position
+	# a gloop about to leap and a tusker about to charge
+	var g := spawner.spawn_enemy(gloop, 2, here + Vector3(3.5, 0, -5.0))
+	var t := spawner.spawn_enemy(tusker, 3, here + Vector3(-4.0, 0, -7.5))
+	g.vitals.health *= 0.6
+	await _freeze_in_windup([g, t], 0.6)
+	await _save(out + "/%d_fight_warnings.png" % n)
+	g.queue_free()
+	t.queue_free()
+	# a boulderkin's slam, the player blocking
+	var b := spawner.spawn_enemy(golem, 4, here + Vector3(0.5, 0, -2.8))
+	player.input.block = true
+	await _freeze_in_windup([b], 0.75)
+	player.camera_rig.yaw = 0.5
+	await _save(out + "/%d_fight_golem.png" % (n + 1))
+	player.input.block = false
+	b.queue_free()
+	# sword moves, seen from the side, stopped half-way
+	var target := spawner.spawn_enemy(gloop, 1, here + Vector3(0, 0, -2.4))
+	target.process_mode = Node.PROCESS_MODE_DISABLED
+	target.vitals.max_health = 10000.0
+	target.vitals.heal_full()
+	player.camera_rig.yaw = PI * 0.5
+	player.camera_rig.pitch = -0.2
+	arm.spring_length = 4.5
+	var poses := [["attack", 1, 4], ["attack", 3, 8], ["heavy", 1, 40], ["dodge", 1, 11]]
+	var shots: Array[Image] = []
+	for pose: Array in poses:
+		player.process_mode = Node.PROCESS_MODE_INHERIT
+		for k in 60:
+			await physics_frame
+		player.visual.rotation.y = 0.0
+		for i in int(pose[1]):
+			player.input.set(pose[0], true)
+			for k in (int(pose[2]) if i == int(pose[1]) - 1 else 20):
+				await physics_frame
+		player.process_mode = Node.PROCESS_MODE_DISABLED
+		await _save(out + "/%d_fight_%s%d.png" % [n + 2, pose[0], pose[1]])
+	player.process_mode = Node.PROCESS_MODE_INHERIT
+	arm.spring_length = 7.0
+	player.camera_rig.yaw = -0.6
+	player.camera_rig.pitch = -0.42
+	# touch buttons
+	world.get_node("%TouchControls").show()
+	await _save(out + "/%d_fight_touch.png" % (n + 3))
+	world.get_node("%TouchControls").hide()
+	target.queue_free()
+	# a new level
+	world.level.xp = world.level.xp_to_next() - 1
+	var last := spawner.spawn_enemy(gloop, 1, here + Vector3(0, 0, -2.2))
+	last.take_hit(1000.0, true, player.global_position)
+	await create_timer(0.8).timeout
+	await _save(out + "/%d_level_up.png" % (n + 4))
+	# falling
+	player.combat.receive_hit(10000.0, here + Vector3(0, 0, -2))
+	await create_timer(world.DEATH_PANEL_DELAY + 0.6).timeout
+	await _save(out + "/%d_death.png" % (n + 5))
+
+
+## Waits until the enemies wind up an attack, then stops them with their warnings this full.
+func _freeze_in_windup(enemies: Array[Enemy], fill: float) -> void:
+	var waiting := enemies.duplicate()
+	for i in 2000:
+		await process_frame
+		for e: Enemy in waiting.duplicate():
+			if e.state == Enemy.State.WINDUP and e._t >= e.type.windup * fill * 0.8:
+				e.process_mode = Node.PROCESS_MODE_DISABLED
+				e._telegraph.set_progress(fill)
+				waiting.erase(e)
+		if waiting.is_empty():
+			break
 
 
 ## Puts the player on a column (on the highest ground nearby) and waits until the land there is built.

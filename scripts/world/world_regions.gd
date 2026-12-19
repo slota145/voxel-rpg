@@ -219,6 +219,14 @@ func levels_for_ring(ring: int) -> Vector2i:
 	return Vector2i(low, low + config.endgame_width)
 
 
+## Level of the land at a column: from the bottom of its region's range near the start side of the ring
+## to the top at its far side, so the danger grows smoothly while walking away from the start.
+func level_at(x: int, z: int) -> int:
+	var r := region(region_at(x, z))
+	var t := clampf((Vector2(x, z).length() - r.ring * config.ring_width) / config.ring_width, 0.0, 1.0)
+	return clampi(r.level_min + roundi(t * (r.level_max - r.level_min)), r.level_min, r.level_max)
+
+
 func _warped(x: int, z: int) -> Vector2:
 	return Vector2(x + _warp_x.get_noise_2d(x, z) * config.warp_amount, z + _warp_z.get_noise_2d(x, z) * config.warp_amount)
 
