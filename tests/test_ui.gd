@@ -68,20 +68,23 @@ func run() -> void:
 
 	await _tap(worlds.get_node("%Next"))
 	await wait_frames(3)
-	var placeholder: Node = current_scene
-	check(placeholder.name == "World", "Enter opens the world")
-	check(placeholder.get_node("%Info").text.contains("Aria") and placeholder.get_node("%Info").text.contains("Smocza Dolina"),
-		"world screen names the character and the world")
-	check(placeholder.block_count > 100, "voxel island built from the seed")
+	var world_scene: Node = current_scene
+	check(world_scene.name == "World", "Enter opens the world")
 	check(int(game.character().last_played) > 0 and int(game.world().last_played) > 0, "last played saved")
+	for i in 1500:
+		await process_frame
+		if not world_scene.loading:
+			break
+	check(not world_scene.loading, "the world loads")
+	world_scene.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await wait_frames(2)
+	check(world_scene.paused and world_scene.get_node("%Pause").visible, "Android back pauses the game")
+	await _tap(world_scene.get_node("%Quit"))
+	check(current_scene.name == "MainMenu" and not paused, "Quit returns to the menu")
 
-	placeholder.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-	await wait_frames(3)
-	check(current_scene.name == "WorldSelect", "Android back returns to the worlds")
-	current_scene.go_back()
-	await wait_frames(3)
-	check(current_scene.name == "CharacterSelect", "back returns to the characters")
-	check(current_scene.selected_id() == game.character_id, "the chosen character stays selected")
+	await _tap(current_scene.get_node("%Play"))
+	check(current_scene.name == "CharacterSelect" and current_scene.selected_id() == game.character_id,
+		"the chosen character stays selected")
 	current_scene.go_back()
 	await wait_frames(3)
 	check(current_scene.name == "MainMenu", "back returns to the menu")

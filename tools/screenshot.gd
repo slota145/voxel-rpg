@@ -42,7 +42,37 @@ func _run() -> void:
 	game.info_doc = "roadmap"
 	await _shot(game.INFO, out + "/07_roadmap.png")
 	await _shot(game.OPTIONS, out + "/08_options.png")
-	await _shot(game.WORLD, out + "/09_world.png", 30)
+	change_scene_to_file(game.WORLD)
+	for i in 1200:
+		await process_frame
+		if current_scene and current_scene.get("loading") == false:
+			break
+	for i in 90:  # distant chunks
+		await process_frame
+	await _save(out + "/09_world.png")
+	var player: Node3D = current_scene.get_node("%Player")
+	player.camera_rig.yaw += PI * 0.75
+	player.camera_rig.pitch = -0.35
+	await _save(out + "/10_world_view.png")
+	player.camera_rig.yaw += PI * 0.5
+	player.camera_rig.pitch = -0.2
+	Input.action_press("move_left")
+	Input.action_press("sprint")
+	for i in 40:
+		await physics_frame
+	await _save(out + "/11_world_run.png")
+	Input.action_release("move_left")
+	Input.action_release("sprint")
+	current_scene.get_node("%TouchControls").show()
+	await _save(out + "/12_world_touch.png")
+	current_scene.get_node("%TouchControls").hide()
+	player.camera_rig.pitch = -1.2
+	player.get_node("%Arm").spring_length = 60.0
+	await _save(out + "/13_world_above.png")
+	player.get_node("%Arm").spring_length = 4.5
+	current_scene.set_paused(true)
+	await _save(out + "/14_pause.png")
+	current_scene.set_paused(false)
 	quit()
 
 
@@ -54,7 +84,7 @@ func _shot(scene: String, path: String, frames := 6) -> void:
 
 
 func _save(path: String) -> void:
-	for i in 3:
+	for i in 6:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(path)

@@ -7,7 +7,7 @@ z przedziałami poziomów, lochy, łup z rzadkościami i legendami, udawani grac
 **Wizja: `docs/GDD.md`** (przeczytaj przed implementacją gameplayu; punkty [DO USTALENIA] rozstrzyga autor).
 **Plan: `docs/ROADMAP.md`.**
 
-Stan: M0 (szkielet gry) gotowy – menu, postacie, światy, aktualizacje, CI. Następny etap: M1 (teren i postać).
+Stan: M0 (szkielet) i M1 (teren i postać) gotowe. Następny etap: M2 (regiony i biomy).
 Jak uruchomić testy, buildy i zrzuty ekranu oraz struktura folderów: `README.md`.
 
 ## Współpraca
@@ -39,4 +39,5 @@ Jak uruchomić testy, buildy i zrzuty ekranu oraz struktura folderów: `README.m
 `scripts/core/updater.gd` (przeniesiony z Watra Mobile): CI publikuje w wydaniu GitHuba `nightly` paczki
 `game-android.pck` i `game-desktop.pck` oraz `version.json`; gra pobiera samą paczkę. Przy zmianach
 `project.godot`, `export_presets.cfg`, samego updatera albo wersji Godota **podbij `BASE_LEVEL`**
-(gra poprosi wtedy o pełne pobranie; CI odmówi publikacji, gdy tego zabraknie).
+(gra poprosi wtedy o pełne pobranie; CI odmówi publikacji, gdy tego zabraknie). Zmiana `config/version`
+też jest zmianą `project.godot` – wersję podbijaj na koniec etapu razem z `BASE_LEVEL` i `version/name` w presecie Androida.

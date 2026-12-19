@@ -1,10 +1,14 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=11 format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/world_placeholder.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/ui/safe_area.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/world/terrain_streamer.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3"]
+[ext_resource type="Script" path="res://scripts/ui/touch_controls.gd" id="4"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch_jump.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch_jump_pressed.png" id="6"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
-sky_top_color = Color(0.32, 0.55, 0.92, 1)
+sky_top_color = Color(0.3, 0.52, 0.9, 1)
 sky_horizon_color = Color(0.72, 0.85, 0.98, 1)
 ground_bottom_color = Color(0.3, 0.45, 0.7, 1)
 ground_horizon_color = Color(0.72, 0.85, 0.98, 1)
@@ -17,67 +21,162 @@ background_mode = 2
 sky = SubResource("sky")
 ambient_light_source = 2
 ambient_light_color = Color(0.85, 0.9, 1, 1)
-ambient_light_energy = 0.45
+ambient_light_energy = 0.5
 tonemap_mode = 2
-
-[sub_resource type="StandardMaterial3D" id="block_mat"]
-vertex_color_use_as_albedo = true
-vertex_color_is_srgb = true
+fog_enabled = true
 
 [node name="World" type="Node3D"]
+process_mode = 3
 script = ExtResource("1")
 
 [node name="Environment" type="WorldEnvironment" parent="."]
+unique_name_in_owner = true
 environment = SubResource("env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
+unique_name_in_owner = true
 transform = Transform3D(0.81915206, 0.46984634, -0.32898995, 0, 0.57357645, 0.81915206, 0.57357645, -0.6710101, 0.46984634, 0, 10, 0)
-shadow_enabled = false
+shadow_enabled = true
+directional_shadow_max_distance = 60.0
 
-[node name="Blocks" type="MeshInstance3D" parent="."]
+[node name="Terrain" type="Node3D" parent="."]
 unique_name_in_owner = true
-material_override = SubResource("block_mat")
+process_mode = 1
+script = ExtResource("2")
 
-[node name="Pivot" type="Node3D" parent="."]
+[node name="Water" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
+process_mode = 1
+cast_shadow = 0
 
-[node name="Camera" type="Camera3D" parent="Pivot"]
-transform = Transform3D(1, 0, 0, 0, 0.866025, 0.5, 0, -0.5, 0.866025, 0, 12, 18)
-fov = 60.0
+[node name="Player" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+process_mode = 1
 
 [node name="Hud" type="CanvasLayer" parent="."]
 
-[node name="SafeArea" type="MarginContainer" parent="Hud"]
+[node name="TouchControls" type="Control" parent="Hud"]
+unique_name_in_owner = true
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("2")
+script = ExtResource("4")
 
-[node name="Rows" type="VBoxContainer" parent="Hud/SafeArea"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Back" type="Button" parent="Hud/SafeArea/Rows"]
+[node name="Jump" type="TouchScreenButton" parent="Hud/TouchControls"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 64)
-layout_mode = 2
-size_flags_horizontal = 0
-text = "BACK"
+texture_normal = ExtResource("5")
+texture_pressed = ExtResource("6")
+action = "jump"
 
-[node name="Space" type="Control" parent="Hud/SafeArea/Rows"]
-layout_mode = 2
-size_flags_vertical = 3
-mouse_filter = 2
+[node name="MenuButton" type="Button" parent="Hud"]
+unique_name_in_owner = true
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 184.0
+offset_bottom = 88.0
+text = "PAUSE_MENU"
 
-[node name="Panel" type="PanelContainer" parent="Hud/SafeArea/Rows"]
-layout_mode = 2
-size_flags_horizontal = 4
+[node name="Loading" type="Control" parent="Hud"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="Info" type="Label" parent="Hud/SafeArea/Rows/Panel"]
+[node name="Background" type="ColorRect" parent="Hud/Loading"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.07, 0.09, 0.16, 1)
+
+[node name="LoadingLabel" type="Label" parent="Hud/Loading"]
 unique_name_in_owner = true
 auto_translate_mode = 2
-layout_mode = 2
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -400.0
+offset_top = -30.0
+offset_right = 400.0
+offset_bottom = 30.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"HeaderLabel"
+theme_override_font_sizes/font_size = 32
 horizontal_alignment = 1
+
+[node name="Pause" type="Control" parent="Hud"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Shade" type="ColorRect" parent="Hud/Pause"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.55)
+
+[node name="Box" type="PanelContainer" parent="Hud/Pause"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -280.0
+offset_top = -100.0
+offset_right = 280.0
+offset_bottom = 100.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Rows" type="VBoxContainer" parent="Hud/Pause/Box"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Hud/Pause/Box/Rows"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "PAUSE_TITLE"
+horizontal_alignment = 1
+
+[node name="ControlsHint" type="Label" parent="Hud/Pause/Box/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "CONTROLS_PC"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Resume" type="Button" parent="Hud/Pause/Box/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+text = "PAUSE_RESUME"
+
+[node name="Quit" type="Button" parent="Hud/Pause/Box/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+text = "PAUSE_QUIT"

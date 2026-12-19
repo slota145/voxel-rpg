@@ -50,4 +50,14 @@ UPDATE_RETRY,Spróbuj ponownie,Try again
 UPDATE_ONLY_EXPORTED,Aktualizacje działają w zainstalowanej grze (nie w edytorze).,Updates work in the installed game (not in the editor).
 UPDATE_SEE_MENU,Nowa wersja czeka w menu głównym.,A new version is waiting in the main menu.
 INFO_MISSING,Brak pliku z opisem.,The document is missing.
-WORLD_PLACEHOLDER,"%s w świecie „%s” (ziarno %s). Teren pojawi się w etapie M1.","%s in the world ""%s"" (seed %s). The terrain arrives in milestone M1."
+LOADING_WORLD,Wczytywanie świata... (%d),Loading the world... (%d)
+PAUSE_MENU,Menu,Menu
+PAUSE_TITLE,Pauza,Paused
+PAUSE_RESUME,Wróć do gry,Resume
+PAUSE_QUIT,Wyjdź do menu,Quit to menu
+CONTROLS_PC,"WASD – ruch, Shift – bieg, Spacja – skok, mysz – kamera, Esc – pauza","WASD – move, Shift – run, Space – jump, mouse – camera, Esc – pause"
+CONTROLS_TOUCH,"Lewa strona ekranu – ruch (mocno wychyl, by biec), prawa – kamera, strzałka – skok","Left side of the screen – move (push far to run), right side – camera, arrow – jump"
+OPTIONS_QUALITY,Grafika,Graphics
+QUALITY_LOW,Niska (zasięg 160 m),Low (160 m view)
+QUALITY_MEDIUM,Średnia (zasięg 320 m),Medium (320 m view)
+QUALITY_HIGH,Wysoka (zasięg 640 m),High (640 m view)

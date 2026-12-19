@@ -14,6 +14,12 @@ const ROADMAP_PATH := "res://docs/ROADMAP.md"
 
 ## Languages in Options (code: name in that language, deliberately not translated).
 const LANGUAGES := {"pl": "Polski", "en": "English"}
+## Graphics quality presets (Options): view distance in metres and sun shadows.
+const QUALITY := {
+	"low": {"view": 160.0, "shadows": false},
+	"medium": {"view": 320.0, "shadows": true},
+	"high": {"view": 640.0, "shadows": true},
+}
 
 var saves := SaveStore.new()
 var settings_path := "user://settings.cfg"
@@ -65,6 +71,25 @@ func set_language(code: String) -> void:
 		code = default_language()
 	TranslationServer.set_locale(code)
 	settings.set_value("game", "language", code)
+
+
+func quality() -> String:
+	var q := str(settings.get_value("graphics", "quality", default_quality()))
+	return q if QUALITY.has(q) else default_quality()
+
+
+func set_quality(q: String) -> void:
+	settings.set_value("graphics", "quality", q if QUALITY.has(q) else default_quality())
+
+
+## Phones start with the light preset.
+static func default_quality() -> String:
+	return "low" if OS.has_feature("mobile") else "medium"
+
+
+## Touch controls in the world: on phones, or on PC with the --touch argument (testing with the mouse).
+static func touch_controls() -> bool:
+	return OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()
 
 
 ## The system language if the game has it, otherwise English.
