@@ -6,6 +6,7 @@ extends RefCounted
 ## lower neighbours. Walls on the chunk border reach SKIRT cells lower to hide cracks between levels.
 ## Trees (TreePlanter) whose trunk stands in the chunk are added too: block balls up to level 0,
 ## simple box trees up to TREE_LEVEL, none farther (forests there are just darker grass). Trunks collide, canopies not.
+## Village houses (HouseMesher) whose footprint starts in the chunk are added up to HOUSE_LEVEL; they collide.
 
 const CELLS := 32
 const FAR_CELLS := 16
@@ -16,6 +17,8 @@ const SKIRT := 4
 const WALL_SHADE := 0.18
 ## Farthest level that still has trees.
 const TREE_LEVEL := 2
+## Farthest level that still has village houses (they are few, so they are seen from far away).
+const HOUSE_LEVEL := 4
 
 const _DIRS: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]
 
@@ -88,6 +91,9 @@ static func build(gen: TerrainGenerator, key: Vector3i, with_collision: bool) ->
 				else:
 					add_wall(verts, normals, colors, indices, n, x0, x1, z0, z1, b, y, lip.darkened(WALL_SHADE), lip)
 
+	if key.z <= HOUSE_LEVEL:
+		var houses := HouseMesher.houses_in(gen, Rect2i(origin, Vector2i(chunk_columns(key.z), chunk_columns(key.z))))
+		HouseMesher.add_houses(houses, origin, bs, gen.regions.config.foundation_color, verts, normals, colors, indices)
 	var solid := indices.size()
 	if key.z <= TREE_LEVEL:
 		var trees := TreePlanter.trees_in(gen, Rect2i(origin, Vector2i(chunk_columns(key.z), chunk_columns(key.z))))

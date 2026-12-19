@@ -38,3 +38,25 @@ extends Resource
 @export var name_starts: PackedStringArray = []
 @export var name_middles: PackedStringArray = []
 @export var name_ends: PackedStringArray = []
+
+@export_group("Places")
+## The capital village: radius of the flattened ground and of the stone square in its middle (columns).
+@export var village_radius := 70
+@export var square_radius := 16
+## Width of the strip around flattened places where the ground eases back into the land (columns).
+@export var flatten_blend := 40
+## Number of houses (a range) and their size in columns.
+@export var house_count := Vector2i(8, 13)
+@export var house_size := Vector2i(8, 13)
+## Wall height of houses in blocks.
+@export var wall_height := Vector2i(6, 8)
+@export var wall_colors: PackedColorArray = [Color(0.93, 0.88, 0.76), Color(0.86, 0.74, 0.56), Color(0.78, 0.62, 0.45)]
+@export var roof_colors: PackedColorArray = [Color(0.75, 0.3, 0.22), Color(0.3, 0.42, 0.68), Color(0.45, 0.33, 0.25),
+	Color(0.32, 0.55, 0.35)]
+@export var foundation_color := Color(0.55, 0.55, 0.58)
+@export var square_color := Color(0.7, 0.68, 0.62)
+@export var path_color := Color(0.66, 0.52, 0.36)
+## Fast travel shrines outside the capital, per region; their pads (radius in columns) and spacing (columns).
+@export var shrines_per_region := 5
+@export var shrine_pad := 5
+@export var shrine_spacing := 300

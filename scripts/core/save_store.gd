@@ -97,26 +97,28 @@ func delete_world(id: String) -> bool:
 
 # --- progress of a character in a world ---
 
-## The map a character discovered in a world (empty when none yet).
-func load_exploration(world_id: String, character_id: String) -> ExplorationMap:
+## What a character achieved in a world: discovered map and shrines (empty when nothing yet).
+func load_progress(world_id: String, character_id: String) -> WorldProgress:
 	var path := _progress_path(world_id, character_id)
 	if path.is_empty() or not FileAccess.file_exists(path):
-		return ExplorationMap.new()
+		return WorldProgress.new()
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not data is Dictionary:
 		push_warning("Broken progress file: %s" % path)
-		return ExplorationMap.new()
-	return ExplorationMap.from_dict(data.get("exploration", {}))
+		return WorldProgress.new()
+	return WorldProgress.from_dict(data)
 
 
-func save_exploration(world_id: String, character_id: String, map: ExplorationMap) -> bool:
+func save_progress(world_id: String, character_id: String, progress: WorldProgress) -> bool:
 	var path := _progress_path(world_id, character_id)
 	if path.is_empty():
 		return false
 	DirAccess.make_dir_recursive_absolute(root.path_join(PROGRESS))
-	if not _write_file(path, {"format": FORMAT, "exploration": map.to_dict()}):
+	var data := progress.to_dict()
+	data["format"] = FORMAT
+	if not _write_file(path, data):
 		return false
-	map.dirty = false
+	progress.mark_saved()
 	return true
 
 

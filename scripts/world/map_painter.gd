@@ -49,6 +49,18 @@ static func paint_tile(gen: TerrainGenerator, tile: Vector2i) -> Image:
 				var shade := clampf(1.0 + (h - nw) * SHADE, 0.72, 1.3)
 				color = Color(color.r * shade, color.g * shade, color.b * shade)
 			img.set_pixel(i, j, color)
+	# village houses: roofs seen from above
+	var tile_rect := Rect2i(origin, Vector2i.ONE * tile_columns())
+	for sites in gen.places.sites_around(gen, tile_rect.get_center()):
+		for house in sites.houses:
+			if not house.rect.intersects(tile_rect):
+				continue
+			var a := (house.rect.position - origin) / PIXEL
+			var b := (house.rect.end - origin) / PIXEL
+			for j in range(maxi(0, a.y), mini(TILE_PX, b.y)):
+				for i in range(maxi(0, a.x), mini(TILE_PX, b.x)):
+					var edge := i == a.x or j == a.y or i == b.x - 1 or j == b.y - 1
+					img.set_pixel(i, j, house.roof.darkened(0.3) if edge else house.roof)
 	# tree tops as round blobs (crowns of trees standing just outside the tile can reach in)
 	var reach := 18
 	for tree in TreePlanter.trees_in(gen, Rect2i(origin - Vector2i(reach, reach), Vector2i.ONE * (tile_columns() + 2 * reach))):

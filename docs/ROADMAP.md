@@ -24,7 +24,7 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
 
 - [x] Podział świata na regiony, poziom z odległości od startu, biom z klimatu
 - [x] Pierwsze biomy: polana, las, góry
-- [ ] Stolica regionu i kapliczki szybkiej podróży (odkrywanie, podróż)
+- [x] Stolica regionu i kapliczki szybkiej podróży (odkrywanie, podróż)
 - [x] Mapa świata i minimapa
 
 ## M3 – Walka

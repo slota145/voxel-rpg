@@ -62,7 +62,6 @@ QUALITY_LOW,Niska (zasięg 160 m),Low (160 m view)
 QUALITY_MEDIUM,Średnia (zasięg 320 m),Medium (320 m view)
 QUALITY_HIGH,Wysoka (zasięg 640 m),High (640 m view)
 COMPASS_NORTH,N,N
-MAP_TITLE,Mapa świata,World map
 MAP_LOADING,Rysowanie mapy...,Drawing the map...
 MAP_TURN_LEFT,Obróć w lewo,Turn left
 MAP_TURN_RIGHT,Obróć w prawo,Turn right
@@ -74,3 +73,12 @@ REGION_NAME_MEADOW,Łąki %s,%s Meadows
 REGION_NAME_FOREST,Las %s,%s Forest
 REGION_NAME_MOUNTAINS,Góry %s,%s Mountains
 REGION_LEVELS,Poziom %d–%d,Level %d–%d
+SHRINE_NAME,Kapliczka %s,%s Shrine
+SHRINE_CAPITAL,Stolica %s,%s (capital)
+SHRINE_DISCOVERED,Odkryto kapliczkę,Shrine discovered
+TRAVELING,Podróż... (%d),Travelling... (%d)
+MAP_SHRINES,Kapliczki,Shrines
+MAP_TRAVEL,Podróżuj,Travel
+MAP_CANCEL,Anuluj,Cancel
+MAP_NO_SHRINES,"Nie odkryto jeszcze żadnej kapliczki. Podejdź do kapliczki, żeby ją odkryć.","No shrines discovered yet. Walk up to a shrine to discover it."
+MAP_SHRINE_ROW,%s (%s km),%s (%s km)

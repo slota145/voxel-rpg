@@ -14,11 +14,14 @@ const FOG_CELLS := 40
 const KEEP_TILES := 4
 const FRAME := Color(0.11, 0.15, 0.27, 1.0)
 const ARROW := Color(1.0, 0.82, 0.32)
+const SHRINE := Color(0.45, 0.95, 1.0)
 
 var generator: TerrainGenerator
 var exploration: ExplorationMap
 ## Whose position and facing the minimap follows (the player).
 var target: Player
+## Discovered shrines nearby (drawn as glowing diamonds).
+var shrines: Array[RegionPlaces.Shrine] = []
 
 var _textures: Dictionary = {}  # tile -> ImageTexture
 var _tasks: Dictionary = {}  # tile -> WorkerThreadPool task id
@@ -181,6 +184,14 @@ func _draw_fog() -> void:
 
 
 func _draw_overlay() -> void:
+	for shrine in shrines:
+		var p := _to_screen(Vector2(shrine.column) + Vector2(0.5, 0.5))
+		if not Rect2(Vector2.ZERO, size).grow(-4).has_point(p):
+			continue
+		var diamond := PackedVector2Array([p + Vector2(0, -8), p + Vector2(6, 0), p + Vector2(0, 8), p + Vector2(-6, 0)])
+		_overlay.draw_colored_polygon(diamond, SHRINE)
+		diamond.append(diamond[0])
+		_overlay.draw_polyline(diamond, FRAME, 2.0, true)
 	if target != null:
 		var c := size / 2.0
 		var angle := target.visual.rotation.y

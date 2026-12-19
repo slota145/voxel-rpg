@@ -1,6 +1,7 @@
 class_name RegionBanner
 extends VBoxContainer
-## The name and levels of a region, shown for a few seconds at the top of the screen when the player enters it.
+## The name and levels of a region, shown for a few seconds at the top of the screen when the player enters it
+## (and other short news, like a discovered shrine).
 
 const FADE_IN := 0.5
 const HOLD := 3.0
@@ -33,8 +34,13 @@ func _ready() -> void:
 
 ## Shows a region's name and levels, then fades out.
 func show_region(region: WorldRegions.Region) -> void:
-	_name.text = region.display_name()
-	_levels.text = tr("REGION_LEVELS") % [region.level_min, region.level_max]
+	show_message(region.display_name(), tr("REGION_LEVELS") % [region.level_min, region.level_max])
+
+
+## Shows any title and line under it (already translated), then fades out.
+func show_message(title: String, subtitle: String) -> void:
+	_name.text = title
+	_levels.text = subtitle
 	if _tween:
 		_tween.kill()
 	_tween = create_tween()

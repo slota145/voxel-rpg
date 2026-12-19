@@ -41,23 +41,28 @@ func _test_progress_saves() -> void:
 	var w2: Dictionary = saves.create_world("B", "2")
 	var c: Dictionary = saves.create_character("Aria")
 	var c2: Dictionary = saves.create_character("Bo")
-	check(saves.load_exploration(w.id, c.id).discovered_count() == 0, "new character sees nothing")
-	var map := ExplorationMap.new()
+	check(saves.load_progress(w.id, c.id).exploration.discovered_count() == 0, "new character sees nothing")
+	var progress := WorldProgress.new()
+	var map := progress.exploration
 	map.reveal(Vector2i(100, 100), 80.0)
-	check(saves.save_exploration(w.id, c.id, map) and not map.dirty, "progress saved")
-	var other := ExplorationMap.new()
+	check(progress.discover_shrine("0_0_1") and not progress.discover_shrine("0_0_1"), "a shrine is discovered once")
+	check(saves.save_progress(w.id, c.id, progress) and not progress.is_dirty(), "progress saved")
+	var loaded := saves.load_progress(w.id, c.id)
+	check(loaded.has_shrine("0_0_1") and not loaded.has_shrine("0_0_2"), "discovered shrines saved")
+	var other_progress := WorldProgress.new()
+	var other := other_progress.exploration
 	other.reveal(Vector2i(0, 0), 40.0)
-	saves.save_exploration(w2.id, c.id, other)
-	saves.save_exploration(w.id, c2.id, other)
-	check(saves.load_exploration(w.id, c.id).discovered_count() == map.discovered_count(), "progress loaded")
-	check(saves.load_exploration(w.id, c2.id).discovered_count() == other.discovered_count(),
+	saves.save_progress(w2.id, c.id, other_progress)
+	saves.save_progress(w.id, c2.id, other_progress)
+	check(saves.load_progress(w.id, c.id).exploration.discovered_count() == map.discovered_count(), "progress loaded")
+	check(saves.load_progress(w.id, c2.id).exploration.discovered_count() == other.discovered_count(),
 		"another character has its own discoveries")
-	check(not saves.save_exploration("../x", c.id, map), "bad ids are refused")
+	check(not saves.save_progress("../x", c.id, progress), "bad ids are refused")
 	saves.delete_world(w.id)
-	check(saves.load_exploration(w.id, c.id).discovered_count() == 0, "deleting a world deletes its progress")
-	check(saves.load_exploration(w2.id, c.id).discovered_count() > 0, "other worlds keep their progress")
+	check(saves.load_progress(w.id, c.id).exploration.discovered_count() == 0, "deleting a world deletes its progress")
+	check(saves.load_progress(w2.id, c.id).exploration.discovered_count() > 0, "other worlds keep their progress")
 	saves.delete_character(c.id)
-	check(saves.load_exploration(w2.id, c.id).discovered_count() == 0, "deleting a character deletes its progress")
+	check(saves.load_progress(w2.id, c.id).exploration.discovered_count() == 0, "deleting a character deletes its progress")
 
 
 func _test_painter(gen: TerrainGenerator) -> void:
@@ -172,10 +177,75 @@ func _test_world() -> void:
 	await wait_frames(2)
 	check(not paused, "closing the map resumes the game")
 
+	# shrines: walking up to one discovers it, the map lists it, fast travel takes the player there
+	var bs := gen.config.block_size
+	var home := player.global_position
+	var column := Vector2i(floori(home.x / bs), floori(home.z / bs))
+	var near := gen.places.shrines_near(gen, column, 4000.0)
+	near.sort_custom(func(a: RegionPlaces.Shrine, b: RegionPlaces.Shrine) -> bool:
+		return Vector2(a.column - column).length() < Vector2(b.column - column).length())
+	check(not near.is_empty(), "there are shrines around the start")
+	if not near.is_empty():
+		var shrine: RegionPlaces.Shrine = near[0]
+		check(not world.progress.has_shrine(shrine.id), "shrines start undiscovered")
+		await _teleport(world, player, shrine.column + Vector2i(4, 4))
+		world.update_shrines()
+		check(world.progress.has_shrine(shrine.id), "walking up to a shrine discovers it")
+		check(banner.shown_text() == tr("SHRINE_DISCOVERED"), "the discovery is announced")
+		var view := world.get_node_or_null("Shrines/Shrine_" + shrine.id) as ShrineView
+		check(view != null and view.discovered, "the shrine stands in the world and glows")
+		check(minimap.shrines.has(shrine), "the minimap shows the discovered shrine")
+
+		await _teleport(world, player, column)
+		world.open_map()
+		for i in 300:
+			await process_frame
+			if map.is_built():
+				break
+		check(map.discovered_shrines().has(shrine), "the map knows the discovered shrine")
+		map.show_list()
+		await wait_frames(2)
+		check(map._list.visible and map._list_rows.get_child_count() >= 1, "the shrine list opens")
+		map.select(shrine)
+		check(map.selected == shrine and map._selection.visible, "a shrine can be picked")
+		map._travel_button.pressed.emit()
+		check(not map.visible and world.loading and player.frozen, "travelling closes the map and loads the land there")
+		for i in 1500:
+			await process_frame
+			if not world.loading:
+				break
+		await physics(30)
+		var at := Vector2(player.global_position.x, player.global_position.z) / bs
+		check(not world.loading and at.distance_to(Vector2(shrine.column)) < 10.0,
+			"fast travel arrives at the shrine (%.1f columns away)" % at.distance_to(Vector2(shrine.column)))
+		check(player.is_on_floor(), "standing on the ground after travel")
+
 	var count: int = world.exploration.discovered_count()
+	var shrines: int = world.progress.shrines.size()
 	world.quit_to_menu()
 	await wait_frames(3)
-	check(game.saves.load_exploration(w.id, c.id).discovered_count() == count, "discoveries saved on quit (%d)" % count)
+	var saved: WorldProgress = game.saves.load_progress(w.id, c.id)
+	check(saved.exploration.discovered_count() == count and saved.shrines.size() == shrines,
+		"discoveries saved on quit (%d cells, %d shrines)" % [count, shrines])
+
+
+## Puts the player on a column and waits until the land there is built.
+func _teleport(world: Node, player: Player, column: Vector2i) -> void:
+	var gen: TerrainGenerator = world.generator
+	var bs := gen.config.block_size
+	player.frozen = true
+	player.global_position = Vector3((column.x + 0.5) * bs, gen.height_at(column.x, column.y) * bs + 0.1, (column.y + 0.5) * bs)
+	var terrain: TerrainStreamer = world.get_node("%Terrain")
+	for i in 1500:
+		await process_frame
+		if terrain.is_ready_at(player.global_position):
+			break
+	player.frozen = false
+
+
+func physics(count: int) -> void:
+	for i in count:
+		await physics_frame
 
 
 func _cells_in(exploration: ExplorationMap, map: WorldMap) -> int:

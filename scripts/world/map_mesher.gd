@@ -102,6 +102,7 @@ static func build(gen: TerrainGenerator, exploration: ExplorationMap, first_cell
 					[Vector3(a.x, a.y, a.z), Vector3(b.x, a.y, a.z), Vector3(b.x, a.y, b.z), Vector3(a.x, a.y, b.z)], BORDER, BORDER)
 			if h > sea + 1 and TerrainGenerator.is_grass(top):
 				_add_trees(verts, normals, colors, indices, mix, cell, Vector3(x0, y, z0))
+	_add_houses(gen, exploration, first_cell, size, regions, verts, normals, colors, indices)
 	if verts.is_empty():
 		return {"arrays": [], "cells": 0, "regions": {}}
 	var arrays := []
@@ -129,3 +130,26 @@ static func _add_trees(verts: PackedVector3Array, normals: PackedVector3Array, c
 ## A terrain height (blocks) in map units.
 static func height_units(gen: TerrainGenerator, blocks: int) -> float:
 	return float(blocks) / ExplorationMap.CELL * EXAGGERATION
+
+
+## Little houses of the villages in discovered cells.
+static func _add_houses(gen: TerrainGenerator, exploration: ExplorationMap, first_cell: Vector2i, size: int,
+		regions: Dictionary, verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray,
+		indices: PackedInt32Array) -> void:
+	var cell := float(ExplorationMap.CELL)
+	for region: Vector2i in regions:
+		var sites := gen.places.sites(gen, region)
+		for house in sites.houses:
+			var c := Vector2(house.rect.get_center())
+			if not exploration.is_discovered(ExplorationMap.cell_of(Vector2i(c))):
+				continue
+			var p := c / cell - Vector2(first_cell)
+			if p.x < 0 or p.y < 0 or p.x > size or p.y > size:
+				continue
+			var half := Vector2(house.rect.size) / cell / 2.0
+			var y := height_units(gen, house.floor_height)
+			var a := Vector3(p.x - half.x, y, p.y - half.y)
+			var b := Vector3(p.x + half.x, y + 0.35, p.y + half.y)
+			TreePlanter.add_box(verts, normals, colors, indices, a, b, house.wall, false)
+			TreePlanter.add_box(verts, normals, colors, indices, a + Vector3(-0.06, 0.35, -0.06), b + Vector3(0.06, 0.22, 0.06),
+				house.roof, false)

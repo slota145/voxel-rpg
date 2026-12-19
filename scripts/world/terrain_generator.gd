@@ -1,7 +1,8 @@
 class_name TerrainGenerator
 extends RefCounted
 ## The world's terrain as a pure function of the seed: height and colour of every block column,
-## shaped by the biomes of the world's regions (WorldRegions) and dotted with trees (TreePlanter).
+## shaped by the biomes of the world's regions (WorldRegions), flattened under villages and shrines
+## (RegionPlaces) and dotted with trees (TreePlanter).
 ## The terrain is never changed by the player (GDD 4), so nothing about it is saved.
 ## Read-only after creation, so worker threads may call it at the same time.
 ## Coordinates: column (x, z) in blocks; heights in blocks (1 block = config.block_size metres).
@@ -9,6 +10,7 @@ extends RefCounted
 var config: TerrainConfig
 var world_seed: int
 var regions: WorldRegions
+var places: RegionPlaces
 
 var _continents := FastNoiseLite.new()
 var _hills := FastNoiseLite.new()
@@ -21,6 +23,7 @@ func _init(seed_value: int, terrain_config: TerrainConfig = null, region_config:
 	world_seed = seed_value
 	config = terrain_config if terrain_config else load("res://data/terrain/default.tres")
 	regions = WorldRegions.new(seed_value, region_config)
+	places = RegionPlaces.new(regions.config)
 	var base := (seed_value ^ (seed_value >> 32)) & 0x7fffffff
 	_setup(_continents, base, config.continent_frequency, 5, FastNoiseLite.FRACTAL_FBM)
 	_setup(_hills, base + 1, config.hill_frequency, 3, FastNoiseLite.FRACTAL_FBM)
@@ -40,10 +43,27 @@ static func _setup(noise: FastNoiseLite, seed_value: int, frequency: float, octa
 ## Height of the column's top in blocks (the top face is at height * block_size metres).
 func height_at(x: int, z: int) -> int:
 	var c := continent_at(x, z)
-	var sea := config.sea_level
 	if c < 0.0:
-		return sea - 1 - int(minf(1.0, -c / 0.25) * config.ocean_depth)
+		return _sea_floor(c)
 	var mix := regions.mix_at(x, z)
+	# villages and shrines stand on exactly their own level; around them the land eases back
+	return roundi(places.flatten(self, mix.region, x, z, _terrace(_land_height(x, z, c, mix))))
+
+
+## Height before villages and shrines flatten the ground (used to find their places), not terraced.
+func raw_height_at(x: int, z: int) -> float:
+	var c := continent_at(x, z)
+	if c < 0.0:
+		return _sea_floor(c)
+	return _land_height(x, z, c, regions.mix_at(x, z))
+
+
+func _sea_floor(c: float) -> int:
+	return config.sea_level - 1 - int(minf(1.0, -c / 0.25) * config.ocean_depth)
+
+
+func _land_height(x: int, z: int, c: float, mix: WorldRegions.Mix) -> float:
+	var sea := config.sea_level
 	var inland := smoothstep(0.0, config.coast_width, c)
 	var h := sea + 1.0 + inland * config.plains_height
 	h += (_hills.get_noise_2d(x, z) * 0.5 + 0.5) * config.hill_height * mix.hill_scale * inland
@@ -53,6 +73,10 @@ func height_at(x: int, z: int) -> int:
 	if mask > 0.0:
 		var ridge := _mountains.get_noise_2d(x, z) * 0.5 + 0.5
 		h += ridge * ridge * config.mountain_height * mask
+	return h
+
+
+func _terrace(h: float) -> int:
 	var step := float(config.terrace_step)
 	var terraced := floorf(h / step) * step + step * smoothstep(0.75, 1.0, fposmod(h, step) / step)
 	return roundi(lerpf(h, terraced, config.terrace_strength))
@@ -81,6 +105,11 @@ func top_color(x: int, z: int, height: int, max_drop: int, mix: WorldRegions.Mix
 	else:
 		if mix == null:
 			mix = regions.mix_at(x, z)
+		match places.ground_at(self, mix.region, x, z):
+			"square", "pad":
+				return _jitter(regions.config.square_color, x, z)
+			"path":
+				return _jitter(regions.config.path_color, x, z)
 		var patch := smoothstep(-0.2, 0.3, _patches.get_noise_2d(x, z))
 		color = mix.grass_color.lerp(mix.grass_alt_color, patch)
 	return _jitter(color, x, z)

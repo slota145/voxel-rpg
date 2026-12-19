@@ -1,6 +1,6 @@
 extends "res://tests/test_base.gd"
 ## Regions and biomes (GDD 5.2): split of the world, levels from the distance, biomes from the climate,
-## names, smooth borders, trees.
+## names, smooth borders, trees. Places of regions (GDD 5.3): capital villages and shrines.
 
 
 func run() -> void:
@@ -10,6 +10,7 @@ func run() -> void:
 	_test_levels(regions)
 	_test_biomes(gen, regions)
 	_test_trees(gen, regions)
+	_test_places(gen, regions)
 
 
 func _test_regions(gen: TerrainGenerator, regions: WorldRegions) -> void:
@@ -168,7 +169,101 @@ func _center_of_biome(gen: TerrainGenerator, regions: WorldRegions, biome: Strin
 				var id := Vector2i(x, z)
 				if regions.biome_of(id).id != biome:
 					continue
-				var c := Vector2i(regions.center_of(id))
-				if gen.continent_at(c.x, c.y) > 0.4 and gen.height_at(c.x, c.y) < gen.config.sea_level + gen.config.rock_height - 10:
+				# beside the centre: the capital village (no trees) is usually right at it
+				var c := Vector2i(regions.center_of(id)) + Vector2i(320, 260)
+				var village := gen.places.sites(gen, id).capital
+				if village != Vector2i.MAX and Vector2(c - village).length() < 260:
+					c = Vector2i(regions.center_of(id)) - Vector2i(320, 260)
+				if regions.region_at(c.x, c.y) == id and gen.continent_at(c.x, c.y) > 0.4 \
+						and gen.height_at(c.x, c.y) < gen.config.sea_level + gen.config.rock_height - 10:
 					return c
 	return Vector2i.ZERO
+
+
+func _test_places(gen: TerrainGenerator, regions: WorldRegions) -> void:
+	var capitals := 0
+	var shrine_total := 0
+	var flat := true
+	var dry := true
+	var inside := true
+	var spaced := true
+	var houses_ok := true
+	var clear := true
+	var ids := {}
+	for z in range(-2, 3):
+		for x in range(-2, 3):
+			var id := Vector2i(x, z)
+			var s := gen.places.sites(gen, id)
+			var cfg := regions.config
+			if s.has_capital():
+				capitals += 1
+				var c := s.capital
+				inside = inside and regions.region_at(c.x, c.y) == id
+				dry = dry and s.capital_height > gen.config.sea_level + 2
+				for k in 12:
+					var p := c + Vector2i(Vector2.from_angle(k * 0.52) * (cfg.village_radius - 2) * float(k % 3 + 1) / 3.0)
+					flat = flat and gen.height_at(p.x, p.y) == s.capital_height
+				houses_ok = houses_ok and s.houses.size() >= cfg.house_count.x
+				for i in s.houses.size():
+					var house := s.houses[i]
+					for j in range(i + 1, s.houses.size()):
+						houses_ok = houses_ok and not house.rect.intersects(s.houses[j].rect)
+					houses_ok = houses_ok and Vector2(house.rect.get_center() - c).length() < cfg.village_radius
+				for tree in TreePlanter.trees_in(gen, Rect2i(c - Vector2i(80, 80), Vector2i(160, 160))):
+					clear = clear and Vector2(tree.column - c).length() > cfg.village_radius
+				check_capital_shrine(s)
+			for shrine in s.shrines:
+				shrine_total += int(not shrine.capital)
+				ids[shrine.id] = true
+				dry = dry and shrine.height > gen.config.sea_level + 2
+				flat = flat and gen.height_at(shrine.column.x + 3, shrine.column.y - 2) == shrine.height
+				inside = inside and regions.region_at(shrine.column.x, shrine.column.y) == id
+				for other in s.shrines:
+					if other != shrine and not shrine.capital and not other.capital:
+						spaced = spaced and Vector2(other.column - shrine.column).length() >= cfg.shrine_spacing
+	check(capitals >= 15, "most regions have a capital (%d of 25)" % capitals)
+	check(shrine_total >= 25 * 3, "regions have shrines (%d outside capitals in 25 regions)" % shrine_total)
+	check(inside, "capitals and shrines lie in their own region")
+	check(dry and flat, "villages and shrine pads are dry, flat ground")
+	check(spaced, "shrines keep apart")
+	check(houses_ok, "villages: enough houses, none overlapping, all inside")
+	check(clear, "no trees in villages")
+	var first := gen.places.sites(gen, Vector2i(0, 0))
+	var again := TerrainGenerator.new(42).places.sites(TerrainGenerator.new(42), Vector2i(0, 0))
+	check(first.capital == again.capital and first.shrines.size() == again.shrines.size(), "same seed, same places")
+	if not first.shrines.is_empty():
+		var shrine := first.shrines[first.shrines.size() - 1]
+		check(gen.places.shrine_by_id(gen, shrine.id).column == shrine.column, "shrines are found by id")
+		check(not shrine.display_name().is_empty(), "shrines have names (%s)" % shrine.display_name())
+
+	# a village chunk: houses are solid and the square is paved
+	var village: RegionPlaces.Sites = null
+	for z in range(-2, 3):
+		for x in range(-2, 3):
+			var s := gen.places.sites(gen, Vector2i(x, z))
+			if village == null and s.has_capital():
+				village = s
+	var house := village.houses[0]
+	var key := Vector3i(floori(house.rect.position.x / 32.0), floori(house.rect.position.y / 32.0), 0)
+	var built := ChunkMesher.build(gen, key, true)
+	var origin := ChunkMesher.chunk_origin(key)
+	var bs := gen.config.block_size
+	var wall_x := (house.rect.position.x - origin.x) * bs
+	var mid_z := (house.rect.get_center().y - origin.y + 0.5) * bs
+	var y := (house.floor_height + 3) * bs
+	var hit := false
+	for k in range(0, built.faces.size(), 3):
+		if Geometry3D.segment_intersects_triangle(Vector3(wall_x - 1.0, y, mid_z), Vector3(wall_x + 0.2, y, mid_z),
+				built.faces[k], built.faces[k + 1], built.faces[k + 2]):
+			hit = true
+			break
+	check(hit, "house walls are solid")
+	var square := gen.top_color(village.capital.x + 2, village.capital.y, village.capital_height, 0)
+	check(square.is_equal_approx(regions.config.square_color) or absf(square.r - regions.config.square_color.r) < 0.05,
+		"the village square is paved")
+
+
+func check_capital_shrine(s: RegionPlaces.Sites) -> void:
+	var has := s.shrines.any(func(sh: RegionPlaces.Shrine) -> bool: return sh.capital and sh.column == s.capital)
+	if not has:
+		check(false, "capital %s has a shrine on its square" % s.region)
