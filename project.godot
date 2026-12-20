@@ -146,6 +146,10 @@ locale/translations=PackedStringArray("res://translations/strings.pl.translation
 3d_physics/layer_6="pickups"
 3d_physics/layer_7="triggers"
 
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
 [rendering]
 
 renderer/rendering_method="mobile"

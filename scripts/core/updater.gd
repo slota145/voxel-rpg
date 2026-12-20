@@ -20,7 +20,7 @@ extends Node
 signal state_changed(state: String)
 
 ## Base level of the install: bump on every change a pack cannot carry (see above).
-const BASE_LEVEL := 5
+const BASE_LEVEL := 6
 const RELEASE_URL := "https://github.com/slota145/voxel-rpg/releases/download/nightly/"
 ## Page with full downloads (APK, Windows and Linux builds), opened when a pack is not enough.
 const FULL_DOWNLOAD_URL := "https://github.com/slota145/voxel-rpg/releases/tag/nightly"

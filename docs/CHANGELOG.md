@@ -2,6 +2,15 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Poprawki: napisy i płynność
+
+- **Napisy po aktualizacji:** nowe teksty (pauza, enchanty, zestawy, tryb deweloperski) pokazywały się jako
+  surowe nazwy w rodzaju `PAUSE_OPTIONS`. Gra wczytuje teraz tłumaczenia z pobranej aktualizacji.
+- **Dużo wrogów naraz już nie spowalnia gry:** zmiana silnika fizyki na szybszy (Jolt). Ruch wrogów
+  po terenie kosztuje teraz około 20 razy mniej, więc 10 golemów naraz nie powoduje lagów.
+- Przywołani w trybie deweloperskim duzi wrogowie (np. golemy) nie stoją już w sobie nawzajem.
+- Ta wersja wymaga jednorazowo pełnego pobrania gry (zmiana ustawień silnika).
+
 ## Bonusy zestawów (część 4)
 
 - **Trzy różne enchanty z jednego zestawu na jednym przedmiocie** budzą bonus zestawu. Siła bonusu rośnie

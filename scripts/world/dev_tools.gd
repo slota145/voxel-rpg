@@ -138,8 +138,9 @@ func summon(type: EnemyType, level: int, count: int) -> Array[Enemy]:
 	var forward := p.combat.facing_dir()
 	var side := Vector3(-forward.z, 0.0, forward.x)
 	var spawner := world.animals if type.flees else world.spawner
+	var spread := maxf(SUMMON_SPREAD, type.size * 1.4)  # big ones do not stand inside each other
 	for i in count:
-		var offset := (i - (count - 1) * 0.5) * SUMMON_SPREAD
+		var offset := (i - (count - 1) * 0.5) * spread
 		var at := p.global_position + forward * (SUMMON_DISTANCE + type.size) + side * offset
 		result.append(spawner.spawn_enemy(type, clampi(level, 1, MAX_LEVEL), at))
 	return result
