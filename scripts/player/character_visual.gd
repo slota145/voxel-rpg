@@ -369,8 +369,10 @@ func animate(delta: float, speed: float, on_floor: bool, vertical_speed: float, 
 	_hand_l.basis = _hand_l.basis.orthonormalized().slerp(hand_l, w)
 	if action != "dodge" and action != "dead" and tool.is_empty():
 		var heads := weapon_style == "axe" or weapon_style == "hammer"
-		_keep_above_ground(_hand_r, _reach_r, TIP_CLEARANCE + (0.15 if heads else 0.0))
-		_keep_above_ground(_hand_l, _reach_l if dual else 0.0, TIP_CLEARANCE + (0.15 if _off_style != "blade" else 0.0))
+		# two weapons lowered at rest: a head needs less room than in a swing (it slants down like a blade)
+		var head_room := 0.1 if stanced and dual else 0.15
+		_keep_above_ground(_hand_r, _reach_r, TIP_CLEARANCE + (head_room if heads else 0.0))
+		_keep_above_ground(_hand_l, _reach_l if dual else 0.0, TIP_CLEARANCE + (head_room if _off_style != "blade" else 0.0))
 	_body.rotation.x = lerp_angle(_body.rotation.x, lean, w)
 	# kept within -PI..PI: after a full spin the body stops at "one turn", which is the same as facing forward
 	_body.rotation.y = wrapf(lerp_angle(_body.rotation.y, twist, wf), -PI, PI)
@@ -426,9 +428,11 @@ func _stance(sway: float, lift: float) -> Dictionary:
 			edge = Vector3(0.0, -1.0, 0.0)
 			grip = -0.24
 	if dual:
-		r = Vector3(0.02, -0.02, -0.14)
-		dir = Vector3(0.6, -0.22, -0.75)
-		edge = Vector3(0.3, -1.0, 0.0)
+		# hands a little up, wrists bent: the blades slant down towards the ground, out and forward
+		r = Vector3(0.0, 0.12, -0.12)
+		dir = Vector3(0.75, -0.5, -0.45)
+	if weapon_style == "blade" or dual:
+		edge = _edge_of(weapon_style, dir)
 	r += up + Vector3(0, 0, -sway)
 	result.r = r
 	result.hand_r = _aim(dir, edge)
@@ -439,12 +443,18 @@ func _stance(sway: float, lift: float) -> Dictionary:
 	elif dual:
 		result.l = Vector3(-r.x, r.y, r.z + 2.0 * sway)
 		var m := Basis.from_scale(Vector3(-1, 1, 1))
-		result.hand_l = m * _aim(dir, edge) * m
+		result.hand_l = m * _aim(dir, _edge_of(_off_style, dir)) * m
 	elif shield:
 		# the shield before the left half of the body, turned a little outwards
 		result.l = Vector3(0.24, 0.1, -0.32) + up + Vector3(0, 0, sway * 0.5)
 		result.hand_l = Basis(Vector3.UP, 0.3)
 	return result
+
+
+## Where a weapon held along dir shows its edge at rest: a blade its edge (not its flat) to the front and the
+## ground; a lowered axe or hammer its head down.
+static func _edge_of(style: String, dir: Vector3) -> Vector3:
+	return dir.cross(Vector3.UP) if style == "blade" or dir.y >= 0.0 else Vector3.DOWN
 
 
 ## A hand turn that points the held weapon along dir, with its edge (or head's face, the weapon's -z) towards

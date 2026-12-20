@@ -2,6 +2,11 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Poprawki postaw
+
+- Miecze w postawie pokazują ostrze (krawędź) do przodu, a nie płaską stronę.
+- Dwie bronie: dłonie trochę wyżej, nadgarstki zgięte – ostrza (także topora i młota) idą skosem w dół, na boki.
+
 ## Postawy z bronią
 
 - Postać trzyma broń jak wojownik gotowy do walki, osobno dla każdego rodzaju broni:
