@@ -32,8 +32,25 @@ var info_doc := "changelog"
 
 
 func _ready() -> void:
+	if Updater.pack_loaded:
+		reload_translations()
 	load_settings()
 	get_tree().node_added.connect(_on_node_added)
+
+
+## Loads the translations again, from the downloaded update pack: the engine loads them at start, before the
+## Updater mounts the pack, so texts added after the installed build would show as raw keys.
+func reload_translations() -> void:
+	var fresh: Array[Translation] = []
+	for path: String in ProjectSettings.get_setting("internationalization/locale/translations", PackedStringArray()):
+		var t := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE) as Translation
+		if t:
+			fresh.append(t)
+	if fresh.is_empty():
+		return
+	TranslationServer.clear()
+	for t in fresh:
+		TranslationServer.add_translation(t)
 
 
 ## Every button clicks softly when pressed.

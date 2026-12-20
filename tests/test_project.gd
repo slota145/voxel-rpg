@@ -85,6 +85,14 @@ func _check_translations() -> void:
 	for locale: String in LOCALES:
 		TranslationServer.set_locale(locale)
 		check(tr("MENU_PLAY") != "MENU_PLAY", "translations loaded for %s" % locale)
+	# Jolt: the built-in engine was ~20x slower at enemies sliding over the terrain (10 golems lagged)
+	check(ProjectSettings.get_setting("physics/3d/physics_engine") == "Jolt Physics", "Jolt is the physics engine")
+	# after an update pack is mounted the translations are loaded again (texts newer than the install)
+	game.reload_translations()
+	TranslationServer.set_locale("pl")
+	check(tr("MENU_PLAY") != "MENU_PLAY" and tr("PAUSE_OPTIONS") != "PAUSE_OPTIONS", "translations load again from the pack")
+	TranslationServer.set_locale("en")
+	check(tr("MENU_PLAY") != "MENU_PLAY", "in every language")
 
 
 ## Constant-like strings that are not translation keys.
