@@ -2,6 +2,14 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Kamera zza ramienia i bez powtórek
+
+- **Kamera zza ramienia**: nowa opcja w **Opcjach** („Kamera”). Kamera przesuwa się nad prawe ramię,
+  postać stoi z boku ekranu i nie zasłania ciosów ani wrogów. Domyślnie wyłączona.
+- **Bez powtórek**: postać nigdy nie uderza dwa razy z rzędu w tym samym kierunku – gdy wylosowany wariant
+  szedłby tak samo jak poprzedni cios, gra wybiera inny albo prowadzi cios w drugą stronę.
+- Ekran Opcji można przewijać, gdy się nie mieści.
+
 ## Różnorodne ciosy
 
 - **Nowe serie ciosów** dla każdej broni: **miecz** tnie szybko na zmianę z obu stron (skos z jednej góry,

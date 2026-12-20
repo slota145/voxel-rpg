@@ -53,71 +53,87 @@ theme_type_variation = &"HeaderLabel"
 text = "MENU_OPTIONS"
 vertical_alignment = 1
 
-[node name="Panel" type="PanelContainer" parent="SafeArea/Rows"]
+[node name="Scroll" type="ScrollContainer" parent="SafeArea/Rows"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Panel" type="PanelContainer" parent="SafeArea/Rows/Scroll"]
 custom_minimum_size = Vector2(760, 0)
 layout_mode = 2
-size_flags_horizontal = 4
+size_flags_horizontal = 6
 
-[node name="Grid" type="GridContainer" parent="SafeArea/Rows/Panel"]
+[node name="Grid" type="GridContainer" parent="SafeArea/Rows/Scroll/Panel"]
 layout_mode = 2
 theme_override_constants/h_separation = 32
 theme_override_constants/v_separation = 20
 columns = 2
 
-[node name="LanguageLabel" type="Label" parent="SafeArea/Rows/Panel/Grid"]
+[node name="LanguageLabel" type="Label" parent="SafeArea/Rows/Scroll/Panel/Grid"]
 layout_mode = 2
 text = "OPTIONS_LANGUAGE"
 
-[node name="Language" type="OptionButton" parent="SafeArea/Rows/Panel/Grid"]
+[node name="Language" type="OptionButton" parent="SafeArea/Rows/Scroll/Panel/Grid"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="QualityLabel" type="Label" parent="SafeArea/Rows/Panel/Grid"]
+[node name="QualityLabel" type="Label" parent="SafeArea/Rows/Scroll/Panel/Grid"]
 layout_mode = 2
 text = "OPTIONS_QUALITY"
 
-[node name="Quality" type="OptionButton" parent="SafeArea/Rows/Panel/Grid"]
+[node name="Quality" type="OptionButton" parent="SafeArea/Rows/Scroll/Panel/Grid"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SoundLabel" type="Label" parent="SafeArea/Rows/Panel/Grid"]
+[node name="SoundLabel" type="Label" parent="SafeArea/Rows/Scroll/Panel/Grid"]
 layout_mode = 2
 text = "OPTIONS_SOUND"
 
-[node name="Sound" type="CheckButton" parent="SafeArea/Rows/Panel/Grid"]
+[node name="Sound" type="CheckButton" parent="SafeArea/Rows/Scroll/Panel/Grid"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "OPTIONS_SOUND_HINT"
 
-[node name="DevLabel" type="Label" parent="SafeArea/Rows/Panel/Grid"]
+[node name="ShoulderLabel" type="Label" parent="SafeArea/Rows/Scroll/Panel/Grid"]
+layout_mode = 2
+text = "OPTIONS_CAMERA"
+
+[node name="Shoulder" type="CheckButton" parent="SafeArea/Rows/Scroll/Panel/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "OPTIONS_CAMERA_HINT"
+
+[node name="DevLabel" type="Label" parent="SafeArea/Rows/Scroll/Panel/Grid"]
 layout_mode = 2
 text = "OPTIONS_DEV_MODE"
 
-[node name="DevMode" type="CheckButton" parent="SafeArea/Rows/Panel/Grid"]
+[node name="DevMode" type="CheckButton" parent="SafeArea/Rows/Scroll/Panel/Grid"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "OPTIONS_DEV_MODE_HINT"
 
-[node name="UpdatesLabel" type="Label" parent="SafeArea/Rows/Panel/Grid"]
+[node name="UpdatesLabel" type="Label" parent="SafeArea/Rows/Scroll/Panel/Grid"]
 layout_mode = 2
 size_flags_vertical = 0
 text = "OPTIONS_UPDATES"
 
-[node name="Updates" type="VBoxContainer" parent="SafeArea/Rows/Panel/Grid"]
+[node name="Updates" type="VBoxContainer" parent="SafeArea/Rows/Scroll/Panel/Grid"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
-[node name="UpdateNote" type="Label" parent="SafeArea/Rows/Panel/Grid/Updates"]
+[node name="UpdateNote" type="Label" parent="SafeArea/Rows/Scroll/Panel/Grid/Updates"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 custom_minimum_size = Vector2(320, 0)
@@ -125,17 +141,17 @@ layout_mode = 2
 theme_type_variation = &"MutedLabel"
 autowrap_mode = 3
 
-[node name="CheckUpdates" type="Button" parent="SafeArea/Rows/Panel/Grid/Updates"]
+[node name="CheckUpdates" type="Button" parent="SafeArea/Rows/Scroll/Panel/Grid/Updates"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 text = "UPDATE_CHECK"
 
-[node name="VersionLabel" type="Label" parent="SafeArea/Rows/Panel/Grid"]
+[node name="VersionLabel" type="Label" parent="SafeArea/Rows/Scroll/Panel/Grid"]
 layout_mode = 2
 text = "OPTIONS_VERSION"
 
-[node name="Version" type="Label" parent="SafeArea/Rows/Panel/Grid"]
+[node name="Version" type="Label" parent="SafeArea/Rows/Scroll/Panel/Grid"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
