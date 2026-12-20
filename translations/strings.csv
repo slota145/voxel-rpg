@@ -295,3 +295,5 @@ DEV_WORLD_START,Start świata,World start
 DEV_WORLD_NO_BIOME,Nie znaleziono takiej krainy w pobliżu,No such land nearby
 OPTIONS_SOUND,Dźwięki,Sound
 OPTIONS_SOUND_HINT,Efekty dźwiękowe,Sound effects
+OPTIONS_CAMERA,Kamera,Camera
+OPTIONS_CAMERA_HINT,Zza ramienia,Over the shoulder

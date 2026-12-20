@@ -21,6 +21,11 @@ var _shake_t := 0.0
 var _punch := 0.0
 var _punch_dir := Vector3.ZERO
 var _fov := 75.0
+## Over the shoulder (Options): how far the camera sits to the right of the character (m), eased in and out.
+const SHOULDER_OFFSET := 0.85
+const SHOULDER_LIFT := 0.1
+var _side := 0.0
+var _game: Node  # the Game autoload (looked up by path: scripts used in tests can't name it)
 
 @onready var _player: Player = get_parent()
 @onready var _arm: SpringArm3D = %Arm
@@ -31,6 +36,7 @@ func _ready() -> void:
 	top_level = true  # follows the player by code, not by turning with it
 	_arm.add_excluded_object(_player.get_rid())
 	_fov = _camera.fov
+	_game = get_node_or_null("/root/Game")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -45,6 +51,11 @@ func _process(delta: float) -> void:
 	turn(_player.input.take_look())
 	global_position = _player.global_position + Vector3(0, TARGET_HEIGHT + _player.visual.position.y, 0)
 	rotation = Vector3(pitch, yaw, 0)
+	var want := 1.0 if _game and _game.shoulder_camera() else 0.0
+	_side = move_toward(_side, want, delta * 3.0)
+	if _side > 0.0:
+		var k := smoothstep(0.0, 1.0, _side)
+		global_position += Basis(Vector3.UP, yaw) * Vector3(SHOULDER_OFFSET * k, SHOULDER_LIFT * k, 0)
 	_shake_t += delta
 	trauma = maxf(0.0, trauma - delta * 2.2)
 	var k := trauma * trauma

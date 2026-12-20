@@ -67,10 +67,16 @@ var _whooshed := false
 ## forces one (tools, tests).
 var _variant := 0
 var variant_override := -1
+## The current move runs backwards (from and to swapped) to avoid repeating the last direction.
+var _reversed := false
+## Direction the last move's weapon travelled (to avoid two blows the same way in a row).
+var _last_dir := Vector3.ZERO
 ## Diagonal cuts are this steep (radians from flat): about 26 degrees.
 const SLANT := 0.45
 ## Weapon tips are kept at least this high above the feet (visual units), so blades don't sink into the ground.
 const TIP_CLEARANCE := 0.12
+## Two blows whose directions are closer than this (dot product) count as "the same way".
+const SAME_WAY := 0.6
 
 @onready var _body: Node3D = %Body
 @onready var _head: Node3D = %Head
@@ -425,7 +431,7 @@ func _attack_pose(move: String, t: float) -> Dictionary:
 		# a new move: pick its variant, the whoosh is still to come
 		_whoosh_move = move
 		_whooshed = false
-		_variant = variant_override if variant_override >= 0 else randi() % 6
+		_pick_variant(move)
 	_whoosh_t = t
 	var sw := _swing_of(move)
 	var heavy := move == "heavy"
@@ -569,7 +575,49 @@ static func _spun(offset: Vector3, base: Vector3, spin: Basis) -> Vector3:
 ## The timing comes from the move itself (PlayerCombat.impact_of).
 func _swing_of(move: String) -> Dictionary:
 	var variants := _variants_of(move)
-	return variants[_variant % variants.size()]
+	var sw: Dictionary = variants[_variant % variants.size()]
+	if _reversed:
+		sw = sw.duplicate()
+		sw.from = sw.to
+		sw.to = variants[_variant % variants.size()].from
+	return sw
+
+
+## Picks the variant of a new move at random, but never one whose weapon travels the same way as the last
+## move's did; when every variant would, a cut is played backwards instead (slams and spins may repeat).
+func _pick_variant(move: String) -> void:
+	_reversed = false
+	if variant_override >= 0:
+		_variant = variant_override
+		return
+	var variants := _variants_of(move)
+	var fresh: Array[int] = []
+	for i in variants.size():
+		if _direction_of(variants[i]).dot(_last_dir) < SAME_WAY:
+			fresh.append(i)
+	if not fresh.is_empty():
+		_variant = fresh[randi() % fresh.size()]
+	else:
+		_variant = randi() % variants.size()
+		var sw: Dictionary = variants[_variant]
+		_reversed = not sw.get("thrust", false) and sw.get("spin", 0.0) == 0.0 and float(sw.get("over", 0.35)) >= 0.0
+	_last_dir = _direction_of(_swing_of(move))
+
+
+## Which way a swing moves the weapon: from where its hand starts to where it lands (character space),
+## normalised. Stabs count by the hand that stabs; spins are their own kind.
+func _direction_of(sw: Dictionary) -> Vector3:
+	var left: bool = sw.get("left", false) and not sw.get("both", false)
+	if sw.get("spin", 0.0) != 0.0:
+		return Vector3.UP
+	if sw.get("thrust", false):
+		return Vector3(0.7 if left else -0.7, 0, -0.7)
+	var plane := Basis.from_euler(sw.get("plane", Vector3.ZERO))
+	var r: float = sw.get("radius", 0.42)
+	var start := plane * Basis(Vector3.UP, float(sw.get("from", -1.3))) * Vector3(0, 0, -r)
+	var end := plane * Basis(Vector3.UP, float(sw.get("to", 1.3))) * Vector3(0, 0, -r)
+	var d := (end - start).normalized()
+	return Vector3(-d.x, d.y, d.z) if left else d
 
 
 ## The ways a move can swing for the current weapon. Each weapon has its own combo: blades cut quickly

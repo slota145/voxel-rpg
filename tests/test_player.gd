@@ -138,6 +138,27 @@ func run() -> void:
 	check(lowest > 0.0, "weapon tips stay above the ground (lowest %.2f)" % lowest)
 	check(kinds.size() >= 30, "moves come in many different swings (%d)" % kinds.size())
 	visual.variant_override = -1
+	# two blows in a row never go the same way (light combos; heavy slams and spins may repeat)
+	var repeats := 0
+	var blows := 0
+	for setup: Array in [["blade", false, false], ["blade", true, false], ["axe", false, false], ["hammer", true, false], ["blade", false, true]]:
+		visual.weapon_style = setup[0]
+		visual.two_handed = setup[1]
+		visual.dual = setup[2]
+		var last := Vector3.ZERO
+		for k in 60:
+			var move: String = "heavy" if k % 7 == 6 else "light%d" % (k % 3 + 1)
+			for i in 3:
+				visual.set_action(move, i / 2.0)
+				visual.animate(1.0 / 60.0, 0.0, true, 0.0, false)
+			var went: Vector3 = visual.get("_last_dir")
+			if move != "heavy" and last != Vector3.ZERO:
+				blows += 1
+				if went.dot(last) >= 0.6:
+					repeats += 1
+			last = Vector3.ZERO if move == "heavy" else went
+	check(blows > 200 and repeats == 0, "no two blows the same way in a row (%d of %d)" % [repeats, blows])
+	visual.dual = false
 	visual.two_handed = false
 	visual.set("_reach_r", 0.0)
 	visual.set_action("", 0.0)

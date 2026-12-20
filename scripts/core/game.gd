@@ -76,6 +76,15 @@ func set_sound(on: bool) -> void:
 	AudioServer.set_bus_mute(0, not on)
 
 
+## Camera over the right shoulder instead of straight behind the character.
+func shoulder_camera() -> bool:
+	return bool(settings.get_value("game", "shoulder_camera", false))
+
+
+func set_shoulder_camera(on: bool) -> void:
+	settings.set_value("game", "shoulder_camera", on)
+
+
 func save_settings() -> void:
 	settings.save(settings_path)
 
