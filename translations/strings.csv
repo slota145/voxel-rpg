@@ -297,3 +297,6 @@ OPTIONS_SOUND,Dźwięki,Sound
 OPTIONS_SOUND_HINT,Efekty dźwiękowe,Sound effects
 OPTIONS_CAMERA,Kamera,Camera
 OPTIONS_CAMERA_HINT,Zza ramienia,Over the shoulder
+PAUSE_OPTIONS,Opcje,Options
+PAUSE_SAVE,Zapisz grę,Save game
+PAUSE_SAVED,Zapisano ✓,Saved ✓
