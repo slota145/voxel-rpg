@@ -1,7 +1,10 @@
 class_name StatusView
 extends Node3D
 ## How an enemy's states look (EnemyStatus): burning – flames and smoke rising from its body, more with more
-## stacks; charge – small lightning arcs crackling over the body and blue sparks, more with more stacks.
+## stacks; charge – small lightning arcs crackling over the body and blue sparks, more with more stacks;
+## bleeding – drops of blood dripping and spurting from the body; chill – frost flakes drifting off it (the
+## body itself turns blue, see Enemy); frozen – a crystal of ice blocks around the body that pops into place
+## and bursts into shards when it melts.
 ## A child of the Enemy, made when it first gets a state.
 
 const ARCS := 3
@@ -16,6 +19,11 @@ var _sparks: CPUParticles3D
 var _arcs: Array[MeshInstance3D] = []
 var _arc_t := 0.0
 var _arc_material := EnchantFx.glow(EnchantFx.STORM_HALO, 2.0, 0.95)
+var _drips: CPUParticles3D
+var _frost: CPUParticles3D
+var _crystal := Node3D.new()
+var _crystal_t := 0.0
+var _was_frozen := false
 
 
 func setup(enemy_status: EnemyStatus, body_size: float, body_height: float) -> void:
@@ -41,6 +49,30 @@ func setup(enemy_status: EnemyStatus, body_size: float, body_height: float) -> v
 	_sparks.gravity = Vector3.ZERO
 	_sparks.emitting = false
 	add_child(_sparks)
+	_drips = EnchantFx.cubes(22, 0.8, 0.12, [Color(EnchantFx.BLOOD[0], 1.0), Color(EnchantFx.BLOOD[1], 1.0),
+		Color(EnchantFx.BLOOD[2], 0.0)], false, 1.15)
+	_drips.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_drips.emission_box_extents = Vector3(_size * 0.4, _height * 0.25, _size * 0.4)
+	_drips.position = Vector3(0, _height * 0.6, 0)
+	_drips.direction = Vector3.UP
+	_drips.spread = 70.0
+	_drips.initial_velocity_min = 0.5
+	_drips.initial_velocity_max = 2.0
+	_drips.gravity = Vector3(0, -12.0, 0)
+	_drips.emitting = false
+	add_child(_drips)
+	_frost = EnchantFx.cubes(10, 1.2, 0.08, [Color(EnchantFx.FROST, 0.0), Color(EnchantFx.FROST, 0.95),
+		Color(EnchantFx.ICE, 0.0)], false, 1.3)
+	_frost.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_frost.emission_box_extents = half * 1.1
+	_frost.position = Vector3(0, _height * 0.5, 0)
+	_frost.spread = 180.0
+	_frost.initial_velocity_min = 0.1
+	_frost.initial_velocity_max = 0.4
+	_frost.gravity = Vector3(0, -0.4, 0)
+	_frost.emitting = false
+	add_child(_frost)
+	_build_crystal()
 	for i in ARCS:
 		var arc := MeshInstance3D.new()
 		arc.material_override = _arc_material
@@ -60,6 +92,12 @@ func _process(delta: float) -> void:
 		var heat := clampf(0.6 + 0.4 * status.burns.size() / float(EnemyStatus.MAX_BURNS), 0.0, 1.0)
 		_flames.scale_amount_min = 0.6 * heat
 		_flames.scale_amount_max = 1.5 * heat
+	_drips.emitting = status.bleeding()
+	if status.bleeding():
+		var flow := clampf(0.5 + 0.5 * status.bleeds.size() / 4.0, 0.0, 1.5)
+		_drips.scale_amount_max = 1.2 * flow
+	_frost.emitting = status.chill > 0 or status.is_frozen()
+	_update_crystal(delta)
 	var charge := float(status.shock) / EnemyStatus.MAX_SHOCK
 	_sparks.emitting = status.shock > 0
 	if status.shock > 0:
@@ -79,3 +117,67 @@ func _process(delta: float) -> void:
 func _body_point() -> Vector3:
 	var a := randf() * TAU
 	return Vector3(cos(a) * _size * 0.45, randf_range(0.15, 0.95) * _height, sin(a) * _size * 0.45)
+
+
+## The ice crystal for freezing: big see-through blocks around the body, a few leaning out like shards.
+func _build_crystal() -> void:
+	add_child(_crystal)
+	_crystal.visible = false
+	var body := EnchantFx.ice(0.55)
+	var edge := EnchantFx.glow(EnchantFx.FROST, 1.3, 0.5)
+	var w := _size * 1.1
+	var h := _height * 1.15
+	_crystal_box(Vector3(w, h, w), body, Vector3(0, h * 0.5, 0), Vector3(0, 0.3, 0))
+	_crystal_box(Vector3(w * 0.9, h * 0.8, w * 0.9), body, Vector3(0, h * 0.42, 0), Vector3(0, 1.1, 0.05))
+	for i in 5:
+		var a := TAU * i / 5.0 + randf_range(-0.3, 0.3)
+		var s := randf_range(0.35, 0.6) * w
+		var at := Vector3(cos(a) * w * 0.5, randf_range(0.15, 0.7) * h, sin(a) * w * 0.5)
+		_crystal_box(Vector3(s * 0.5, s * 1.4, s * 0.5), body, at, Vector3(cos(a + PI / 2) * 0.5, a, sin(a + PI / 2) * 0.5))
+	for i in 3:
+		var a := randf() * TAU
+		_crystal_box(Vector3(0.04, h * 0.7, 0.04), edge, Vector3(cos(a) * w * 0.48, h * 0.45, sin(a) * w * 0.48), Vector3(0, 0, randf_range(-0.2, 0.2)))
+
+
+func _crystal_box(size: Vector3, material: Material, at: Vector3, turn: Vector3) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.material_override = material
+	m.position = at
+	m.rotation = turn
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.layers = Enemy.CHARACTER_LAYER
+	_crystal.add_child(m)
+
+
+## The crystal pops in when the enemy freezes (a real freeze, not a steady enemy's slow) and bursts when it
+## melts.
+func _update_crystal(delta: float) -> void:
+	var frozen := status.is_frozen() and status.solid
+	if frozen and not _was_frozen:
+		_crystal_t = 0.0
+		_crystal.rotation.y = randf() * TAU
+		_burst(16, 0.08)
+	elif _was_frozen and not frozen:
+		_burst(30, 0.12)
+	_was_frozen = frozen
+	_crystal.visible = frozen
+	if frozen:
+		_crystal_t += delta
+		var k := clampf(_crystal_t / 0.15, 0.0, 1.0)
+		_crystal.scale = Vector3.ONE * (k * (1.0 + sin(k * PI) * 0.2))
+
+
+## Shards of ice flying off (freezing and melting).
+func _burst(amount: int, size: float) -> void:
+	var shards := EnchantFx.cubes(amount, 0.6, size, [Color(EnchantFx.FROST, 1.0), Color(EnchantFx.ICE, 0.9),
+		Color(EnchantFx.ICE_DEEP, 0.0)], false, 1.3, true)
+	shards.position = Vector3(0, _height * 0.5, 0)
+	shards.spread = 180.0
+	shards.initial_velocity_min = 1.5
+	shards.initial_velocity_max = 4.0
+	shards.gravity = Vector3(0, -12.0, 0)
+	add_child(shards)
+	EnchantFx.free_later(shards)

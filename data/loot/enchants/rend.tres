@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Enchant" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/enchant.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "rend"
+name_key = "ENCHANT_REND"
+description_key = "ENCHANT_REND_EFFECT"
+fits = 0
+effect = 8
+chance = 0.3
+power = 0.25
+size = 1.0
+color = Color(0.9, 0.15, 0.18, 1)
+set_id = "blood"
+count = 1
+duration = 0.0
+status = "bleed"
+status_power = 1.2
+heal = 0.0

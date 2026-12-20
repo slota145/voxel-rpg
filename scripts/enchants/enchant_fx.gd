@@ -12,6 +12,12 @@ const STORM := Color(0.55, 0.8, 1.0)
 const STORM_CORE := Color(0.92, 0.97, 1.0)
 ## A deeper blue for glowing halos (bright STORM turns white once it blooms).
 const STORM_HALO := Color(0.22, 0.5, 1.0)
+## Blood from bright fresh red to dried dark.
+const BLOOD := [Color(1.0, 0.22, 0.22), Color(0.78, 0.03, 0.08), Color(0.45, 0.0, 0.04), Color(0.2, 0.0, 0.02)]
+## Ice: pale body, deeper blue glow, white frost.
+const ICE := Color(0.72, 0.92, 1.0)
+const ICE_DEEP := Color(0.3, 0.62, 1.0)
+const FROST := Color(0.94, 0.98, 1.0)
 
 var combat: PlayerCombat
 var enchant: Enchant
@@ -54,6 +60,14 @@ func hit(enemy: Enemy, part := 1.0, heavy := false, from := Vector3.INF) -> void
 	if not is_instance_valid(combat) or not is_instance_valid(enemy) or enemy.is_dead():
 		return
 	combat.enchant_hit(enemy, power * part, enchant, global_position if from == Vector3.INF else from, heavy, level_part)
+
+
+## Damage without a blow (no knockback or flash, small numbers) and the enchant's state: storms, fields.
+func hurt(enemy: Enemy, part := 1.0, color := Color(0.75, 0.92, 1.0)) -> void:
+	if not is_instance_valid(combat) or not is_instance_valid(enemy) or enemy.is_dead():
+		return
+	enemy.take_damage_over_time(combat.enchant_damage(enemy, power * part), color)
+	afflict(enemy)
 
 
 ## Only the enchant's state, without damage (burning ground, a storm cloud's charge...).
@@ -106,6 +120,20 @@ static func glow(color: Color, energy := 2.0, alpha := 0.9) -> StandardMaterial3
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.albedo_color = Color(color.r * energy, color.g * energy, color.b * energy, alpha)
+	return m
+
+
+## Ice: a see-through, lit material (shines a little in the sun) – crystals and spikes.
+static func ice(alpha := 0.72, color := ICE) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(color, alpha)
+	m.emission_enabled = true
+	m.emission = ICE_DEEP
+	m.emission_energy_multiplier = 0.55
+	m.roughness = 0.15
+	m.metallic_specular = 0.9
 	return m
 
 

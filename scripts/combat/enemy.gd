@@ -22,6 +22,9 @@ const DEATH_TIME := 0.9
 ## A defeated enemy breaks into blocks this long after falling (s).
 const SHATTER_AT := 0.22
 const FLASH_TIME := 0.12
+## Colours of damage numbers from burning and bleeding.
+const BURN_COLOR := Color(1.0, 0.55, 0.2)
+const BLEED_COLOR := Color(0.95, 0.18, 0.2)
 ## Animals run at least this long (s) once scared.
 const FLEE_TIME := 2.5
 ## Render layer of characters (the telegraph decals skip it).
@@ -48,7 +51,8 @@ var _strike_to := Vector3.ZERO
 var _strike_dir := Vector3.FORWARD
 var _strike_hit := false
 var _flash := 0.0
-var _flashing := false
+## Emission the body shows now (a hit's flash, chill, ice; alpha = energy, 0 = its own glow).
+var _look := Color(0, 0, 0, 0)
 var _knock := Vector3.ZERO
 ## Reaction to the last hit: strength (0..1, fades), time since it, and the direction it pushed (world, flat).
 var _recoil := 0.0
@@ -122,7 +126,7 @@ func title() -> String:
 func take_hit(amount: float, heavy: bool, from: Vector3, crit := false) -> void:
 	if is_dead():
 		return
-	var taken := vitals.damage(amount)
+	var taken := vitals.damage(amount * status.damage_taken())
 	_flash = FLASH_TIME
 	var toward := from - global_position
 	toward.y = 0.0
@@ -171,9 +175,33 @@ func add_shock(stacks: int) -> void:
 	_show_status()
 
 
+## A bleed stack doing `damage` over EnemyStatus.BLEED_TIME.
+func add_bleed(damage: float) -> void:
+	if is_dead():
+		return
+	status.add_bleed(damage)
+	_show_status()
+
+
+## Stacks of chill; enough of them freeze it in ice (steady ones are only slowed hard). Returns true if it froze.
+func add_chill(stacks: int) -> bool:
+	if is_dead():
+		return false
+	var froze := status.add_chill(stacks, not type.steady)
+	_show_status()
+	if froze:
+		Sfx.play(self, "freeze", global_position + Vector3(0, 0.8, 0), -4.0, 0.1)
+		if status.solid:
+			_clear_telegraph()
+			_knock = Vector3.ZERO
+			if not type.flees:
+				_set_state(State.STAGGER)  # the attack it was making breaks off; it stands in the ice
+	return froze
+
+
 ## Pushed by a force (m/s, fading; steady ones move less).
 func push(velocity: Vector3) -> void:
-	if not is_dead():
+	if not is_dead() and not (status.is_frozen() and status.solid):
 		_knock += velocity / (3.0 if type.steady else 1.0)
 
 
@@ -212,24 +240,31 @@ func _set_state(value: State) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_time += delta
-	_t += delta
-	_cooldown -= delta
+	# chill slows its own time (moving, attacking, animating); frozen in ice it stops
+	var slow := status.time_scale()
+	var dt := delta * slow
+	_time += dt
+	_t += dt
+	_cooldown -= dt
 	_flash = maxf(0.0, _flash - delta)
 	_knock = _knock.move_toward(Vector3.ZERO, 14.0 * delta)
-	if state != State.DEAD and (status.burning() or status.shock > 0):
-		take_damage_over_time(status.tick(delta), Color(1.0, 0.55, 0.2))
+	if slow == 0.0:
+		_knock = Vector3.ZERO  # held in the ice
+	if state != State.DEAD and status.active():
+		var hurt := status.tick(delta)
+		take_damage_over_time(hurt.x, BURN_COLOR)
+		take_damage_over_time(hurt.y, BLEED_COLOR)
 	var want := Vector3.ZERO  # horizontal velocity
-	var speed := type.speed
+	var speed := type.speed * slow
 	var player_ok := target != null and not target.frozen and not target.combat.is_dead()
 	var to_player := (target.global_position - global_position) if target else Vector3.ZERO
 	to_player.y = 0.0
 	var player_dist := to_player.length()
 	var home_dist := Vector2(global_position.x - home.x, global_position.z - home.z).length()
 	if type.flees and state != State.DEAD:
-		want = _animal(delta, player_ok, to_player, player_dist)
+		want = _animal(dt, player_ok, to_player, player_dist) * slow
 		_move(want + _knock, delta)
-		_animate(delta, want.length())
+		_animate(dt, want.length())
 		_update_bar()
 		return
 	match state:
@@ -256,15 +291,15 @@ func _physics_process(delta: float) -> void:
 				want = -to_player.normalized() * speed * 0.7  # backs off to throw from afar
 			elif player_dist > (type.attack_range - 1.0 if type.keep_away > 0.0 else radius() + 1.2):
 				want = to_player.normalized() * speed
-			_face(to_player, delta)
+			_face(to_player, dt)
 		State.WINDUP:
 			if type.attack == EnemyType.Attack.LEAP:
-				_face(_strike_to - global_position, delta)
+				_face(_strike_to - global_position, dt)
 			_telegraph.set_progress(_t / type.windup)
 			if _t >= type.windup:
 				_start_strike()
 		State.STRIKE:
-			want = _strike(delta)
+			want = _strike(dt) * slow
 		State.RECOVER:
 			if _t >= type.recover:
 				_cooldown = type.cooldown
@@ -281,7 +316,7 @@ func _physics_process(delta: float) -> void:
 				_set_state(State.IDLE)
 			else:
 				want = back.normalized() * speed * 1.3
-				_face(back, delta)
+				_face(back, dt)
 		State.DEAD:
 			_animate_death()
 			if not _shattered and _t >= SHATTER_AT:
@@ -291,7 +326,7 @@ func _physics_process(delta: float) -> void:
 			return
 	if state != State.STRIKE or type.attack != EnemyType.Attack.LEAP:
 		_move(want + _knock, delta)
-	_animate(delta, want.length())
+	_animate(dt, want.length())
 	_update_bar()
 
 
@@ -685,16 +720,26 @@ func _update_bar() -> void:
 		_label.modulate = label_color(target.combat.level)
 
 
+## The body's tint from its states: icy blue while chilled (more with more stacks), pale ice when frozen.
+func _status_look() -> Color:
+	if status.is_frozen():
+		return Color(0.55, 0.82, 1.0, 0.6)
+	if status.chill > 0:
+		return Color(0.3, 0.55, 1.0, 0.1 * status.chill)
+	return Color(0, 0, 0, 0)
+
+
 func _animate(delta: float, speed: float) -> void:
 	var s := type.size
 	var w := 1.0 - exp(-12.0 * delta)
-	if (_flash > 0.0) != _flashing:
-		_flashing = _flash > 0.0
+	var look := Color(1, 1, 1, 0.8) if _flash > 0.0 else _status_look()
+	if look != _look:
+		_look = look
 		for m: StandardMaterial3D in _materials:
 			var glow: Color = m.get_meta("glow", Color.BLACK)
-			m.emission_enabled = _flashing or glow != Color.BLACK
-			m.emission = Color.WHITE if _flashing else glow
-			m.emission_energy_multiplier = 0.8 if _flashing else 1.4
+			m.emission_enabled = look.a > 0.0 or glow != Color.BLACK
+			m.emission = Color(look.r, look.g, look.b) if look.a > 0.0 else glow
+			m.emission_energy_multiplier = look.a if look.a > 0.0 else 1.4
 	var squash := 1.0
 	var lift := 0.0
 	var wobble := 0.0

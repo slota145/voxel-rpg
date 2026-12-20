@@ -446,11 +446,19 @@ const FX_SCRIPTS := {
 	Enchant.Effect.IGNITE: preload("res://scripts/enchants/ignite.gd"),
 	Enchant.Effect.PHOENIX: preload("res://scripts/enchants/phoenix.gd"),
 	Enchant.Effect.FIRE_TORNADO: preload("res://scripts/enchants/fire_tornado.gd"),
+	Enchant.Effect.REND: preload("res://scripts/enchants/rend.gd"),
+	Enchant.Effect.LEECH: preload("res://scripts/enchants/leech.gd"),
+	Enchant.Effect.BLOOD_ERUPTION: preload("res://scripts/enchants/blood_eruption.gd"),
+	Enchant.Effect.ICE_SPIKES: preload("res://scripts/enchants/ice_spikes.gd"),
+	Enchant.Effect.CRYSTAL_WAVE: preload("res://scripts/enchants/crystal_wave.gd"),
+	Enchant.Effect.BLIZZARD: preload("res://scripts/enchants/blizzard.gd"),
 }
 ## Sound of each effect (Sfx).
 const FX_SOUNDS := {
 	Enchant.Effect.LIGHTNING: "zap", Enchant.Effect.STORM_RING: "zap", Enchant.Effect.SKY_BOLT: "thunder",
 	Enchant.Effect.IGNITE: "ignite", Enchant.Effect.PHOENIX: "fire_whoosh", Enchant.Effect.FIRE_TORNADO: "fire_whoosh",
+	Enchant.Effect.REND: "rend", Enchant.Effect.LEECH: "leech", Enchant.Effect.BLOOD_ERUPTION: "blood_burst",
+	Enchant.Effect.ICE_SPIKES: "ice_spikes", Enchant.Effect.CRYSTAL_WAVE: "crystal_wave", Enchant.Effect.BLIZZARD: "blizzard",
 }
 
 
@@ -460,6 +468,10 @@ func _enchant(e: Enchant, entry: Dictionary, target: Enemy = null) -> void:
 	var part := float(Enchant.POWER_AT[clampi(int(entry.get("level", Enchant.MAX_LEVEL)), 1, Enchant.MAX_LEVEL)])
 	if target == null:
 		target = _nearest_enemy(LIGHT_RANGE + 1.5)
+	if e.effect == Enchant.Effect.BLOOD_ERUPTION:
+		target = _bleeding_near(target, LIGHT_RANGE + 1.5)
+		if target == null:
+			return  # only a bleeding enemy can burst
 	if FX_SCRIPTS.has(e.effect):
 		EnchantFx.start(FX_SCRIPTS[e.effect], _effects(), self, e, power, part, target, _player.global_position, facing_dir())
 		Sfx.play(_player, FX_SOUNDS[e.effect], null, -3.0, 0.08)
@@ -499,6 +511,42 @@ func apply_status(enemy: Enemy, e: Enchant, level_part := 1.0) -> void:
 			enemy.add_shock(maxi(1, roundi(e.status_power)))
 		"burn":
 			enemy.add_burn(config.player_hit(stats.weapon_damage, level, enemy.level, e.status_power * level_part))
+		"bleed":
+			enemy.add_bleed(config.player_hit(stats.weapon_damage, level, enemy.level, e.status_power * level_part))
+		"chill":
+			enemy.add_chill(maxi(1, roundi(e.status_power)))
+
+
+## How much a part of a weapon hit does to an enemy (no critical hits): for effects that hurt without a blow.
+func enchant_damage(enemy: Enemy, multiplier: float) -> float:
+	return config.player_hit(stats.weapon_damage, level, enemy.level, multiplier)
+
+
+## Heals the player (Pijawka): shows the health gained above them; returns it.
+func heal(amount: float) -> float:
+	if is_dead():
+		return 0.0
+	var gained := vitals.heal(amount)
+	if gained >= 1.0:
+		FloatingText.spawn(_effects(), _player.global_position + Vector3(0, 2.3, 0), "+%d" % roundi(gained),
+			Color(0.5, 1.0, 0.45), 1.0)
+	return gained
+
+
+## The hit enemy if it bleeds, else the nearest bleeding enemy within a distance (m), or null.
+func _bleeding_near(hit: Enemy, distance: float) -> Enemy:
+	if hit and not hit.is_dead() and hit.status.bleeding():
+		return hit
+	var best: Enemy = null
+	var best_d := distance
+	for enemy in enemies():
+		if not enemy.status.bleeding():
+			continue
+		var d := enemy.global_position.distance_to(_player.global_position) - enemy.radius()
+		if d < best_d:
+			best = enemy
+			best_d = d
+	return best
 
 
 ## The nearest living enemy within a distance (m), or null.
