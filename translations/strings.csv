@@ -348,3 +348,17 @@ ENCHANT_FIRE_TORNADO,Ogniste Tornado,Fire Tornado
 ENCHANT_FIRE_TORNADO_EFFECT,"trafienie ma %d%% szans przywołać tornado ognia, które krąży po polu walki i podpala wrogów","a hit has a %d%% chance to summon a tornado of fire that roams the fight, setting enemies on fire"
 SET_STORM,Zestaw: Burza,Set: Storm
 SET_FIRE,Zestaw: Ogień,Set: Fire
+ENCHANT_REND,Rozdarcie,Rend
+ENCHANT_REND_EFFECT,"trafienie ma %d%% szans rozedrzeć wroga, który zaczyna krwawić","a hit has a %d%% chance to tear the enemy open, making it bleed"
+ENCHANT_LEECH,Pijawka,Leech
+ENCHANT_LEECH_EFFECT,"trafienie ma %d%% szans wyssać z wroga życie i cię uleczyć (z krwawiących dwa razy więcej)","a hit has a %d%% chance to drain life from the enemy and heal you (twice as much from bleeding ones)"
+ENCHANT_BLOOD_ERUPTION,Krwawa Erupcja,Blood Eruption
+ENCHANT_BLOOD_ERUPTION_EFFECT,"trafienie ma %d%% szans, że krwawiący wróg w pobliżu wybuchnie krwią, przenosząc krwawienie na wrogów wokół","a hit has a %d%% chance to make a bleeding enemy nearby burst with blood, spreading its bleeding to the enemies around"
+ENCHANT_ICE_SPIKES,Lodowe Kolce,Ice Spikes
+ENCHANT_ICE_SPIKES_EFFECT,"trafienie ma %d%% szans wywołać wokół ciebie wybuch lodowych kolców, które ranią i mrożą wrogów","a hit has a %d%% chance to burst ice spikes out of the ground around you, hurting and chilling enemies"
+ENCHANT_CRYSTAL_WAVE,Kryształowa Fala,Crystal Wave
+ENCHANT_CRYSTAL_WAVE_EFFECT,"trafienie ma %d%% szans wypuścić od wroga falę kryształów lodu, rozchodzącą się stożkiem do tyłu","a hit has a %d%% chance to send a wave of ice crystals from the enemy, spreading backwards in a cone"
+ENCHANT_BLIZZARD,Zamieć,Blizzard
+ENCHANT_BLIZZARD_EFFECT,"trafienie ma %d%% szans rozpętać nad wrogiem burzę śnieżną, która rani i mrozi wszystkich w środku","a hit has a %d%% chance to unleash a snowstorm over the enemy that hurts and chills everyone inside"
+SET_BLOOD,Zestaw: Krew,Set: Blood
+SET_ICE,Zestaw: Lód,Set: Ice

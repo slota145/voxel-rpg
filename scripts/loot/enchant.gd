@@ -9,8 +9,13 @@ extends Resource
 ## PHANTOM_AXE: a ghostly axe sweeps a circle around the player; STORM_RING: a ring of lightning spreads around
 ## the hit enemy and comes back, pulling enemies in; SKY_BOLT: a bolt from the sky on an enemy nearby
 ## (charged ones first); IGNITE: sets the hit enemy on fire; PHOENIX: a fiery bird flies ahead, setting
-## enemies and the ground on fire; FIRE_TORNADO: a tornado of fire wanders over the fight.
-enum Effect { SHOCKWAVE, LIGHTNING, PHANTOM_AXE, STORM_RING, SKY_BOLT, IGNITE, PHOENIX, FIRE_TORNADO }
+## enemies and the ground on fire; FIRE_TORNADO: a tornado of fire wanders over the fight; REND: claws tear the
+## hit enemy, making it bleed; LEECH: drains life from the hit enemy to the player (more from bleeding ones);
+## BLOOD_ERUPTION: a bleeding enemy bursts, spreading its bleeding around; ICE_SPIKES: ice spikes burst from the
+## ground around the player; CRYSTAL_WAVE: a cone of crystals grows from the hit enemy away from the player;
+## BLIZZARD: a snowstorm over the hit enemy's spot.
+enum Effect { SHOCKWAVE, LIGHTNING, PHANTOM_AXE, STORM_RING, SKY_BOLT, IGNITE, PHOENIX, FIRE_TORNADO, REND, LEECH,
+	BLOOD_ERUPTION, ICE_SPIKES, CRYSTAL_WAVE, BLIZZARD }
 ## What it may go into: weapons (effects on a hit) or armour (shields too); jewellery takes both.
 enum Fits { WEAPON, ARMOR }
 
@@ -35,10 +40,12 @@ const ROMAN := ["", "I", "II", "III", "IV", "V"]
 ## How many (chain jumps) and how long it lasts (s; tornado, burning ground).
 @export var count := 1
 @export var duration := 0.0
-## The state it leaves on enemies (EnemyStatus): "shock" (status_power stacks of charge) or "burn" (burning
-## that does status_power of a weapon hit over EnemyStatus.BURN_TIME); "" = none.
+## The state it leaves on enemies (EnemyStatus): "shock" or "chill" (status_power stacks), "burn" or "bleed"
+## (doing status_power of a weapon hit over EnemyStatus.BURN_TIME / BLEED_TIME); "" = none.
 @export var status := ""
 @export var status_power := 0.0
+## Part of the damage it does that heals the player (Pijawka; twice as much from bleeding enemies).
+@export var heal := 0.0
 
 ## Part of the level V chance and power at levels I..V.
 const CHANCE_AT := [0.0, 0.4, 0.55, 0.7, 0.85, 1.0]

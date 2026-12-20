@@ -169,6 +169,33 @@ def main():
     roar = lowpass(noise(0.9), 700) * np.sin(np.linspace(0, np.pi, n)) ** 1.5 * 1.6
     save("fire_whoosh", mix(whoosh(0.9, 300, 1800, 0.6, peak=0.35), roar,
         highpass(noise(0.9), 3500) * (rng.uniform(0, 1, n) > 0.95) * env(n, 0.05, curve=1.0) * 0.4))
+    # blood: a wet tearing slash, a sucking drain, a bursting splash
+    n = int(RATE * 0.3)
+    tear = highpass(noise(0.3), np.linspace(1800, 600, n)) * env(n, 0.003, curve=2.2) * 0.8
+    save("rend", mix(whoosh(0.18, 1400, 4800, 0.45, peak=0.3), tear, thud(0.12, 160, 0.4)))
+    n = int(RATE * 0.7)
+    slurp = lowpass(noise(0.7), np.linspace(300, 1600, n)) * np.sin(np.linspace(0, np.pi, n)) ** 2 * 1.3
+    gurgle = tone(np.linspace(120, 260, n) + 30 * np.sin(np.linspace(0, 60, n)), 0.7, "tri") * env(n, 0.1, curve=1.2) * 0.18
+    save("leech", mix(slurp, gurgle))
+    n = int(RATE * 0.8)
+    splash = lowpass(noise(0.8), np.linspace(3000, 300, n)) * env(n, 0.004, curve=2.0) * 1.3
+    drips = highpass(noise(0.8), 1500) * (rng.uniform(0, 1, n) > 0.96) * env(n, 0.1, curve=1.0) * 0.5
+    save("blood_burst", mix(thud(0.35, 70, 0.9), splash, drips))
+    # ice: cracking spikes, rising crystals, howling wind, freezing solid
+    spikes = np.zeros(int(RATE * 0.7))
+    for k in range(7):
+        start = int(RATE * (0.01 + 0.05 * k + rng.uniform(0, 0.015)))
+        g = mix(metal(0.25, rng.uniform(1800, 3200), 0.25), thud(0.05, rng.uniform(250, 500), 0.4))
+        g = g[:len(spikes) - start]
+        spikes[start:start + len(g)] += g * (1 - k / 9)
+    save("ice_spikes", mix(highpass(noise(0.15), 2000) * env(int(RATE * 0.15), 0.001, curve=2.5) * 0.6, spikes))
+    save("crystal_wave", mix(chime([1760, 2217, 2637, 3136, 3520], 0.07, 0.45, 0.22),
+        lowpass(noise(0.6), 1200) * env(int(RATE * 0.6), 0.05, curve=1.5) * 0.5))
+    n = int(RATE * 1.6)
+    howl = lowpass(highpass(noise(1.6), 300), 600 + 500 * np.sin(np.linspace(0, 7, n)) ** 2) * env(n, 0.3, curve=1.2) * 1.8
+    save("blizzard", mix(howl, highpass(noise(1.6), 4000) * env(n, 0.2, curve=1.2) * 0.25))
+    save("freeze", mix(metal(0.4, 2400, 0.35), highpass(noise(0.2), 2500) * env(int(RATE * 0.2), 0.001, curve=3) * 0.7,
+        thud(0.1, 300, 0.4)))
 
 
 if __name__ == "__main__":

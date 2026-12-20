@@ -2,6 +2,21 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Enchanty (część 3, krok 2: Krew i Lód)
+
+- **Zestaw Krwi** (broń):
+  - **Rozdarcie** – trzy krwawe pazury rozdzierają wroga, który zaczyna krwawić.
+  - **Pijawka** – krople krwi lecą z wroga do ciebie i cię leczą (z krwawiących wrogów dwa razy więcej).
+  - **Krwawa Erupcja** – krwawiący wróg w pobliżu wybucha fontanną krwi, a krwawienie przenosi się na wrogów wokół.
+- **Zestaw Lodu** (broń):
+  - **Lodowe Kolce** – wokół ciebie wyrastają z ziemi pierścienie lodowych kolców.
+  - **Kryształowa Fala** – od trafionego wroga do tyłu rośnie stożek kryształów lodu.
+  - **Zamieć** – nad wrogiem rozpętuje się burza śnieżna z chmurą, wirującym śniegiem i wiatrem.
+- **Nowe stany na wrogach:** *krwawienie* (kapiąca krew, obrażenia co chwilę) i *chłód* – każdy ładunek
+  widocznie spowalnia ruch i ataki wroga (wróg sinieje). Przy 5 ładunkach wróg **zamarza w lodowym krysztale**:
+  stoi w miejscu, przerywa atak i dostaje o 30% więcej obrażeń. Silni wrogowie (golemy) tylko mocno zwalniają.
+- Pierwsze ustawienia liczb (szanse, obrażenia, czas zamrożenia) są do dostrojenia.
+
 ## Enchanty (część 3, krok 1: Burza i Ogień)
 
 - **Zestaw Burzy** (broń):

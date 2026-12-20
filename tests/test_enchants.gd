@@ -1,6 +1,7 @@
 extends "res://tests/test_base.gd"
-## Enchant sets (GDD 8): the states enchants leave on enemies (burning, charge) and, in the world scene, each
-## storm and fire effect: whom it hurts, what state it leaves, and that it cleans up after itself.
+## Enchant sets (GDD 8): the states enchants leave on enemies (burning, charge, bleeding, chill and freezing)
+## and, in the world scene, each storm, fire, blood and ice effect: whom it hurts, what state it leaves, and
+## that it cleans up after itself.
 
 var loot: LootConfig = load("res://data/loot/default.tres")
 var world: Node
@@ -15,19 +16,17 @@ func run() -> void:
 
 
 func _test_data() -> void:
-	var storm: Array[String] = []
-	var fire: Array[String] = []
+	var sets := {}
 	for e in loot.enchants:
-		if e.set_id == "storm":
-			storm.append(e.id)
-		elif e.set_id == "fire":
-			fire.append(e.id)
-	check(storm.size() == 3 and fire.size() == 3, "three storm and three fire enchants (%s, %s)" % [storm, fire])
+		if e.set_id != "":
+			sets[e.set_id] = sets.get(e.set_id, 0) + 1
+	check(sets == {"storm": 3, "fire": 3, "blood": 3, "ice": 3}, "three enchants in each set (%s)" % sets)
 	var ok := true
 	for e in loot.enchants:
 		if e.set_id != "":
-			ok = ok and e.fits == Enchant.Fits.WEAPON and e.status in ["shock", "burn"] and tr("SET_" + e.set_id.to_upper()) != "SET_" + e.set_id.to_upper()
-	check(ok, "set enchants fit weapons, leave a state and their set has a name")
+			ok = ok and e.fits == Enchant.Fits.WEAPON and (e.status in ["shock", "burn", "bleed", "chill"] or e.heal > 0.0) \
+				and tr("SET_" + e.set_id.to_upper()) != "SET_" + e.set_id.to_upper()
+	check(ok, "set enchants fit weapons, leave a state (or heal) and their set has a name")
 
 
 func _test_status() -> void:
@@ -35,7 +34,7 @@ func _test_status() -> void:
 	s.add_burn(40.0)
 	var dealt := 0.0
 	for i in 100:
-		dealt += s.tick(0.05)
+		dealt += s.tick(0.05).x
 	check(absf(dealt - 40.0) < 0.5 and not s.burning(), "a burn stack does its damage over its time (%.1f)" % dealt)
 	for i in 8:
 		s.add_burn(10.0 + i)
@@ -47,6 +46,29 @@ func _test_status() -> void:
 	check(s.shock == EnemyStatus.MAX_SHOCK, "charge stacks up to %d" % EnemyStatus.MAX_SHOCK)
 	s.tick(EnemyStatus.SHOCK_TIME + 0.1)
 	check(s.shock == 0, "charge fades a while after the last stack")
+	# bleeding: like burning, but its own stacks and damage
+	s.add_bleed(30.0)
+	var bled := 0.0
+	for i in 120:
+		bled += s.tick(0.05).y
+	check(absf(bled - 30.0) < 0.5 and not s.bleeding(), "a bleed stack does its damage over its time (%.1f)" % bled)
+	# chill slows more with every stack, then freezes solid: it stands still and takes more damage
+	s.add_chill(2)
+	check(is_equal_approx(s.time_scale(), 1.0 - 2 * EnemyStatus.CHILL_SLOW), "chill slows (%.2f)" % s.time_scale())
+	var froze := s.add_chill(EnemyStatus.FREEZE_AT)
+	check(froze and s.is_frozen() and s.time_scale() == 0.0 and s.damage_taken() > 1.0,
+		"enough chill freezes it: it stops and takes more damage")
+	s.tick(EnemyStatus.FREEZE_TIME + 0.05)
+	check(not s.is_frozen() and s.chill == 0 and s.time_scale() == 1.0, "the ice melts after a while")
+	check(not s.add_chill(EnemyStatus.FREEZE_AT), "and it can't freeze again at once")
+	s.tick(EnemyStatus.THAW_GUARD + 0.1)
+	s.clear()
+	s.add_chill(EnemyStatus.FREEZE_AT, false)
+	check(s.is_frozen() and s.time_scale() > 0.0 and s.damage_taken() == 1.0, "a steady enemy is only slowed hard")
+	s.clear()
+	s.add_chill(EnemyStatus.FREEZE_AT - 1)
+	s.tick(EnemyStatus.CHILL_TIME + 0.1)
+	check(s.chill == 0, "chill fades a while after the last stack")
 
 
 # --- in the world ---
@@ -142,6 +164,97 @@ func _test_world() -> void:
 		"at most two tornadoes at once")
 	_clear()
 
+	# the tornadoes die down (they would burn the next enemies)
+	for tornado in get_nodes_in_group(&"fire_tornado"):
+		tornado.set("_t", 999.0)
+	await physics(5)
+
+	# Rozdarcie: the hit enemy bleeds, and bleeding hurts over time
+	foes = _line(1)
+	await _fire("rend", foes[0])
+	check(foes[0].status.bleeding() and foes[0].vitals.health < foes[0].vitals.max_health, "Rozdarcie hurts and makes the enemy bleed")
+	hp = foes[0].vitals.health
+	await physics(70)
+	check(foes[0].vitals.health < hp, "bleeding hurts over time")
+	_clear()
+
+	# Pijawka: heals the player, twice as much from a bleeding enemy
+	var regen := player.combat.vitals.health_regen
+	player.combat.vitals.health_regen = 0.0
+	player.combat.vitals.health = 10.0
+	foes = _line(1)
+	await _fire("leech", foes[0])
+	await physics(60)
+	var healed := player.combat.vitals.health - 10.0
+	check(healed > 0.0 and foes[0].vitals.health < foes[0].vitals.max_health, "Pijawka drains the enemy and heals the player (+%d)" % healed)
+	player.combat.vitals.health = 10.0
+	foes[0].add_bleed(1.0)
+	await _fire("leech", foes[0])
+	await physics(60)
+	var healed_more := player.combat.vitals.health - 10.0
+	check(healed_more > healed * 1.5, "more from a bleeding enemy (+%d)" % healed_more)
+	player.combat.vitals.heal_full()
+	player.combat.vitals.health_regen = regen
+	_clear()
+	await physics(40)
+
+	# Krwawa Erupcja: needs a bleeding enemy; it bursts and the bleeding spreads around
+	foes = _ring_of(3, 2.0)
+	middle = _enemy(_spot(Vector3(0, 0, -6)))
+	await _fire("blood_eruption", middle)
+	await physics(10)
+	check(_effects_left("blood_eruption") == 0 and middle.vitals.health == middle.vitals.max_health, "nothing bursts without bleeding")
+	middle.add_bleed(400.0)
+	hp = middle.vitals.health
+	await _fire("blood_eruption", middle)
+	await physics(10)
+	check(middle.vitals.health < hp - 1.0, "the bleeding enemy bursts")
+	check(foes.all(func(e: Enemy) -> bool: return e.status.bleeding() and e.status.bleed_left() > 20.0),
+		"and its bleeding spreads to the enemies around")
+	_clear()
+
+	# Lodowe Kolce: hurt and chill the enemies around the player, not the far ones
+	foes = [_enemy(_spot(Vector3(1.5, 0, -1.5))), _enemy(_spot(Vector3(-2.5, 0, 0.5))), _enemy(_spot(Vector3(0, 0, -3.2)))]
+	var distant := _enemy(_spot(Vector3(0, 0, -9)))
+	await _fire("ice_spikes", foes[0])
+	await physics(20)
+	check(foes.all(func(e: Enemy) -> bool: return e.status.chill > 0 and e.vitals.health < e.vitals.max_health),
+		"ice spikes hurt and chill the enemies around the player")
+	check(distant.status.chill == 0, "but not the far ones")
+	_clear()
+
+	# Kryształowa Fala: a cone away from the player, from the hit enemy
+	foes = _line(3, 1.6)
+	var behind := _enemy(_spot(Vector3(0, 0, 2.5)))
+	var wide := _enemy(_spot(Vector3(4.0, 0, -4.6)))
+	await _fire("crystal_wave", foes[0])
+	await physics(90)
+	check(foes.all(func(e: Enemy) -> bool: return e.status.chill > 0), "the crystal wave chills the enemies in its cone")
+	check(behind.status.chill == 0 and wide.status.chill == 0, "but not the ones behind the player or far aside")
+	_clear()
+
+	# Zamieć: chills the enemies inside again and again until they freeze; frozen ones stand still in ice
+	foes = _ring_of(2, 1.2)
+	var outside := _enemy(_spot(Vector3(0, 0, -12)))
+	await _fire("blizzard", foes[0])
+	var frozen_seen := 0
+	for i in 250:
+		await physics_frame
+		if foes.all(func(e: Enemy) -> bool: return e.status.is_frozen()):
+			frozen_seen += 1
+	check(frozen_seen > 0, "the blizzard chills the enemies inside until they freeze")
+	check(outside.status.chill == 0, "not the ones outside")
+	_clear()
+
+	# freezing: a frozen enemy takes more damage
+	var a := _enemy(_spot(Vector3(-1, 0, -3)))
+	var b := _enemy(_spot(Vector3(1, 0, -3)))
+	b.add_chill(EnemyStatus.FREEZE_AT)
+	a.take_hit(100.0, false, player.global_position)
+	b.take_hit(100.0, false, player.global_position)
+	check(b.status.is_frozen() and a.vitals.health - b.vitals.health > 20.0, "a frozen enemy takes more damage")
+	_clear()
+
 	# burning can finish an enemy off: it falls and gives experience
 	var xp_before: int = world.level.xp
 	var victim := _enemy(_spot(Vector3(0, 0, -3)))
@@ -207,8 +320,10 @@ func _clear() -> void:
 	world.spawner.clear_all()
 
 
-func _effects_left() -> int:
-	return current_scene.find_children("*", "EnchantFx", true, false).size()
+## Effects still in the world (only of one script, e.g. "blood_eruption", if given).
+func _effects_left(script_name := "") -> int:
+	return current_scene.find_children("*", "EnchantFx", true, false).filter(func(n: Node) -> bool:
+		return script_name == "" or (n.get_script() as Script).resource_path.get_file() == script_name + ".gd").size()
 
 
 func physics(frames: int) -> void:

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Enchant" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/enchant.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "blizzard"
+name_key = "ENCHANT_BLIZZARD"
+description_key = "ENCHANT_BLIZZARD_EFFECT"
+fits = 0
+effect = 13
+chance = 0.1
+power = 0.2
+size = 3.0
+color = Color(0.8, 0.95, 1.0, 1)
+set_id = "ice"
+count = 1
+duration = 5.0
+status = "chill"
+status_power = 1.0
+heal = 0.0

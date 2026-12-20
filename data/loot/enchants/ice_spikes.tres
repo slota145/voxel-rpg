@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Enchant" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/enchant.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "ice_spikes"
+name_key = "ENCHANT_ICE_SPIKES"
+description_key = "ENCHANT_ICE_SPIKES_EFFECT"
+fits = 0
+effect = 11
+chance = 0.15
+power = 0.6
+size = 3.6
+color = Color(0.6, 0.88, 1.0, 1)
+set_id = "ice"
+count = 1
+duration = 0.0
+status = "chill"
+status_power = 2.0
+heal = 0.0

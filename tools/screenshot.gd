@@ -626,6 +626,12 @@ func _enchant_shots(out: String, n: int) -> void:
 		["sky_wrath", [Vector3(0, 0, -2.6), Vector3(1.2, 0, -5.5)], 0.36, 0.55, -0.12, 7.5],
 		["phoenix", [Vector3(0, 0, -2.6), Vector3(0.5, 0, -6.0), Vector3(-0.4, 0, -9.0)], 0.28, 0.95, -0.3, 6.5],
 		["fire_tornado", [Vector3(0, 0, -3.5), Vector3(2.0, 0, -5.0), Vector3(-1.8, 0, -5.5)], 1.6, 0.55, -0.25, 7.5],
+		["rend", [Vector3(0, 0, -2.4), Vector3(1.6, 0, -4.0)], 0.12, 0.6, -0.25, 5.0],
+		["leech", [Vector3(0.4, 0, -3.6), Vector3(-1.6, 0, -4.4)], 0.3, 1.2, -0.22, 6.0],
+		["blood_eruption", [Vector3(0, 0, -4.0), Vector3(1.8, 0, -4.8), Vector3(-1.8, 0, -4.4), Vector3(0.4, 0, -6.2)], 0.22, 0.6, -0.3, 7.5],
+		["ice_spikes", [Vector3(0, 0, -2.4), Vector3(2.2, 0, -1.0), Vector3(-2.0, 0, -2.0)], 0.3, 0.6, -0.42, 7.0],
+		["crystal_wave", [Vector3(0, 0, -2.4), Vector3(0.8, 0, -4.6), Vector3(-0.9, 0, -6.2)], 0.45, 1.1, -0.3, 7.0],
+		["blizzard", [Vector3(0, 0, -4.0), Vector3(1.4, 0, -5.0), Vector3(-1.2, 0, -4.8)], 1.2, 0.55, -0.2, 8.0],
 	]
 	var k := 0
 	for shot: Array in shots:
@@ -644,6 +650,8 @@ func _enchant_shots(out: String, n: int) -> void:
 		await create_timer(0.6).timeout
 		if e.id == "sky_wrath":
 			foes[1].add_shock(8)
+		if e.id == "blood_eruption":
+			foes[0].add_bleed(300.0)
 		player.combat._enchant(e, {"enchant": e, "chance": 1.0, "power": e.power_at(5), "level": 5}, foes[0])
 		await create_timer(shot[2]).timeout
 		paused = true
@@ -658,6 +666,16 @@ func _enchant_shots(out: String, n: int) -> void:
 			await create_timer(0.8).timeout
 			paused = true
 			await _save(out + "/%d_enchant_states.png" % (n + k))
+			paused = false
+			k += 1
+		# states of blood and ice: bleeding, chilled and frozen enemies
+		if e.id == "blizzard":
+			foes[1].add_bleed(80.0)
+			foes[1].add_bleed(80.0)
+			foes[0].add_chill(EnemyStatus.FREEZE_AT)
+			await create_timer(0.6).timeout
+			paused = true
+			await _save(out + "/%d_enchant_states_cold.png" % (n + k))
 			paused = false
 			k += 1
 		await create_timer(e.duration + 1.5).timeout

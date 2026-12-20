@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Enchant" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/enchant.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "blood_eruption"
+name_key = "ENCHANT_BLOOD_ERUPTION"
+description_key = "ENCHANT_BLOOD_ERUPTION_EFFECT"
+fits = 0
+effect = 10
+chance = 0.25
+power = 1.2
+size = 3.5
+color = Color(0.7, 0.05, 0.1, 1)
+set_id = "blood"
+count = 1
+duration = 0.0
+status = "bleed"
+status_power = 0.5
+heal = 0.0

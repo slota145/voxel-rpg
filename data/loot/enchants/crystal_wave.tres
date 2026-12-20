@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Enchant" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/enchant.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "crystal_wave"
+name_key = "ENCHANT_CRYSTAL_WAVE"
+description_key = "ENCHANT_CRYSTAL_WAVE_EFFECT"
+fits = 0
+effect = 12
+chance = 0.18
+power = 0.7
+size = 6.0
+color = Color(0.5, 0.8, 1.0, 1)
+set_id = "ice"
+count = 1
+duration = 0.0
+status = "chill"
+status_power = 2.0
+heal = 0.0

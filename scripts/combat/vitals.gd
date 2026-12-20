@@ -81,3 +81,12 @@ func set_max_health(value: float) -> void:
 	var share := health / max_health if max_health > 0.0 else 1.0
 	max_health = value
 	health = value * share
+
+
+## Heals up to the maximum; returns the health really gained.
+func heal(amount: float) -> float:
+	if is_dead():
+		return 0.0
+	var gained := clampf(amount, 0.0, max_health - health)
+	health += gained
+	return gained
