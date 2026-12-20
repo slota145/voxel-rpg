@@ -53,6 +53,8 @@ var _strike_hit := false
 var _flash := 0.0
 ## Emission the body shows now (a hit's flash, chill, ice; alpha = energy, 0 = its own glow).
 var _look := Color(0, 0, 0, 0)
+## Whether it stood frozen in ice last frame (to notice the ice breaking).
+var _was_frozen := false
 var _knock := Vector3.ZERO
 ## Reaction to the last hit: strength (0..1, fades), time since it, and the direction it pushed (world, flat).
 var _recoil := 0.0
@@ -159,12 +161,14 @@ func take_hit(amount: float, heavy: bool, from: Vector3, crit := false) -> void:
 		_set_state(State.CHASE)
 
 
-## A burn stack doing `damage` over EnemyStatus.BURN_TIME.
-func add_burn(damage: float) -> void:
+## A burn stack doing `damage` over `time` (EnemyStatus.BURN_TIME; shorter with Pożoga – the flames flare up).
+func add_burn(damage: float, time := EnemyStatus.BURN_TIME) -> void:
 	if is_dead():
 		return
-	status.add_burn(damage)
+	status.add_burn(damage, time)
 	_show_status()
+	if time < EnemyStatus.BURN_TIME:
+		_status_view.flare()
 
 
 ## Stacks of electric charge.
@@ -252,6 +256,10 @@ func _physics_process(delta: float) -> void:
 		_knock = Vector3.ZERO  # held in the ice
 	if state != State.DEAD and status.active():
 		var hurt := status.tick(delta)
+		var solid := status.is_frozen() and status.solid
+		if _was_frozen and not solid:
+			_ice_broke()
+		_was_frozen = solid
 		take_damage_over_time(hurt.x, BURN_COLOR)
 		take_damage_over_time(hurt.y, BLEED_COLOR)
 	var want := Vector3.ZERO  # horizontal velocity
@@ -465,6 +473,9 @@ func _clear_telegraph() -> void:
 
 
 func _die() -> void:
+	if status.is_frozen() and status.solid:
+		_ice_broke()
+	_was_frozen = false
 	_clear_telegraph()
 	_set_state(State.DEAD)
 	remove_from_group(GROUP)
@@ -472,6 +483,14 @@ func _die() -> void:
 	status.clear()
 	_bar.hide()
 	died.emit(self)
+	if is_instance_valid(target):
+		target.combat.enemy_fell(self)
+
+
+## Its ice crystal breaks (the freeze melts or it dies frozen): Pękający Lód may burst it.
+func _ice_broke() -> void:
+	if is_instance_valid(target):
+		target.combat.ice_broke(self)
 
 
 func _exit_tree() -> void:

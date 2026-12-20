@@ -63,6 +63,8 @@ var invulnerable := false
 var endless_stamina := false
 ## Pose while gathering (gather_ore, gather_wood, gather_herb; "" = none), set by the world.
 var gather_action := ""
+## Bonuses of the worn enchant sets (a child node).
+var set_bonuses := SetBonuses.new()
 
 var _player: Player
 var _t := 0.0
@@ -74,6 +76,9 @@ var _dodge_dir := Vector3.FORWARD
 
 func _ready() -> void:
 	_player = get_parent()
+	set_bonuses.combat = self
+	set_bonuses.name = "SetBonuses"
+	add_child(set_bonuses)
 	if config == null:
 		setup(load("res://data/combat/default.tres"), 1)
 
@@ -508,9 +513,12 @@ func apply_status(enemy: Enemy, e: Enchant, level_part := 1.0) -> void:
 		return
 	match e.status:
 		"shock":
-			enemy.add_shock(maxi(1, roundi(e.status_power)))
+			var stacks := maxi(1, roundi(e.status_power))
+			enemy.add_shock(stacks)
+			set_bonuses.charged(stacks)
 		"burn":
-			enemy.add_burn(config.player_hit(stats.weapon_damage, level, enemy.level, e.status_power * level_part))
+			enemy.add_burn(config.player_hit(stats.weapon_damage, level, enemy.level, e.status_power * level_part),
+				set_bonuses.burn_time())
 		"bleed":
 			enemy.add_bleed(config.player_hit(stats.weapon_damage, level, enemy.level, e.status_power * level_part))
 		"chill":
@@ -586,6 +594,21 @@ func enemies() -> Array[Enemy]:
 		if enemy and not enemy.is_dead():
 			result.append(enemy)
 	return result
+
+
+## An enemy fell (whoever finished it): for set bonuses.
+func enemy_fell(enemy: Enemy) -> void:
+	set_bonuses.enemy_fell(enemy)
+
+
+## An enemy's ice crystal broke: for set bonuses.
+func ice_broke(enemy: Enemy) -> void:
+	set_bonuses.ice_broke(enemy)
+
+
+## Where effects go in the world.
+func effects_parent() -> Node:
+	return _effects()
 
 
 func _effects() -> Node:

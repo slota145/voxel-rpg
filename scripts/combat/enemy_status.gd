@@ -69,9 +69,9 @@ func bleed_left() -> float:
 	return _left(bleeds)
 
 
-## A new burn stack doing `damage` over BURN_TIME (the weakest one goes when there are too many).
-func add_burn(damage: float) -> void:
-	_add_stack(burns, damage, BURN_TIME, MAX_BURNS)
+## A new burn stack doing `damage` over `time` (BURN_TIME; the weakest one goes when there are too many).
+func add_burn(damage: float, time := BURN_TIME) -> void:
+	_add_stack(burns, damage, time, MAX_BURNS)
 
 
 ## A new bleed stack doing `damage` over BLEED_TIME.

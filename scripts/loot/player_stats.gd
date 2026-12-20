@@ -22,12 +22,17 @@ var block_cost := 1.0
 ## Active enchants of the worn items, each once: {"enchant": Enchant, "chance": summed chance (may go over 1:
 ## a second time in a row), "power": of its highest level, "level": highest level}.
 var enchants: Array[Dictionary] = []
+## Woken set bonuses (three enchants of a set on one item): {"set": EnchantSet, "strength": mean POWER_AT of
+## the three enchants' levels}; each set once (the strongest).
+var sets: Array[Dictionary] = []
 ## Look of the weapons: kinds ("" = none) and whether the main one is two-handed.
 var main_kind := ""
 var offhand_kind := ""
 var two_handed := false
 
 const CRIT_DAMAGE := 1.5
+## Different enchants of one set on one item that wake its bonus.
+const SET_SIZE := 3
 ## Weapon damage without a weapon (fists), as a part of the level 1 sword.
 const FIST_DAMAGE := 0.4
 ## Part of a second weapon's damage added to every hit, and the speed bonus of two weapons.
@@ -53,10 +58,23 @@ static func compute(level: int, inventory: Inventory, combat: CombatConfig) -> P
 			s.max_stamina += item.stamina()
 			if item.legend and item.legend.enchant:
 				s._add_enchant(item.legend.enchant, Enchant.MAX_LEVEL)
+			var of_set := {}  # set id -> {enchant id: level part}
 			for id in item.enchants:
 				var e := inventory.config.enchant(id) if id != "" else null
 				if e and e.fits_item(item.base) and inventory.enchant_level(id) > 0:
 					s._add_enchant(e, inventory.enchant_level(id))
+					if e.set_id != "":
+						if not of_set.has(e.set_id):
+							of_set[e.set_id] = {}
+						of_set[e.set_id][e.id] = float(Enchant.POWER_AT[inventory.enchant_level(id)])
+			for set_id: String in of_set:
+				var parts: Dictionary = of_set[set_id]
+				var es := inventory.config.enchant_set(set_id)
+				if es and parts.size() >= SET_SIZE:
+					var total := 0.0
+					for part: float in parts.values():
+						total += part
+					s._add_set(es, total / parts.size())
 	var main: Item = inventory.worn(ItemBase.Slot.WEAPON) if inventory else null
 	var off: Item = inventory.worn(ItemBase.Slot.OFFHAND) if inventory else null
 	if main:
@@ -79,6 +97,23 @@ static func compute(level: int, inventory: Inventory, combat: CombatConfig) -> P
 			s.attack_speed *= DUAL_SPEED
 			s.block_damage = DUAL_BLOCK
 	return s
+
+
+## A woken set bonus (the strongest one counts).
+func _add_set(es: EnchantSet, strength: float) -> void:
+	for entry in sets:
+		if entry.set == es:
+			entry.strength = maxf(float(entry.strength), strength)
+			return
+	sets.append({"set": es, "strength": strength})
+
+
+## Strength of a woken set bonus (0 when not woken).
+func set_strength(id: String) -> float:
+	for entry in sets:
+		if (entry.set as EnchantSet).id == id:
+			return float(entry.strength)
+	return 0.0
 
 
 ## One more of an enchant: chances add up, the power is the highest level's.

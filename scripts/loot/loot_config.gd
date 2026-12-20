@@ -7,6 +7,8 @@ extends Resource
 @export var bases: Array[ItemBase] = []
 @export var enchants: Array[Enchant] = []
 @export var legends: Array[Legend] = []
+## Enchant sets (three of a set's enchants on one item wake its bonus).
+@export var sets: Array[EnchantSet] = []
 ## The kind a new character starts with in its hand.
 @export var starter := "sword"
 
@@ -51,6 +53,13 @@ func base(id: String) -> ItemBase:
 	for b in bases:
 		if b.id == id:
 			return b
+	return null
+
+
+func enchant_set(id: String) -> EnchantSet:
+	for s in sets:
+		if s.id == id:
+			return s
 	return null
 
 

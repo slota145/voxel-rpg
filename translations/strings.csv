@@ -362,3 +362,15 @@ ENCHANT_BLIZZARD,Zamieć,Blizzard
 ENCHANT_BLIZZARD_EFFECT,"trafienie ma %d%% szans rozpętać nad wrogiem burzę śnieżną, która rani i mrozi wszystkich w środku","a hit has a %d%% chance to unleash a snowstorm over the enemy that hurts and chills everyone inside"
 SET_BLOOD,Zestaw: Krew,Set: Blood
 SET_ICE,Zestaw: Lód,Set: Ice
+SET_STORM_BONUS,Oko Burzy,Eye of the Storm
+SET_STORM_BONUS_EFFECT,"gdy twoje efekty naelektryzują wrogów dość razy, nad tobą pojawia się chmura burzowa, która razi ich piorunami; ładunki zebrane w tym czasie przedłużają ją i przyspieszają pioruny","when your effects charge enemies often enough, a storm cloud gathers over you and strikes them with lightning; charge gathered meanwhile makes it last longer and strike faster"
+SET_FIRE_BONUS,Pożoga,Conflagration
+SET_FIRE_BONUS_EFFECT,"podpalenie zadaje wszystkie swoje obrażenia w sekundę, wybuchając płomieniem","burning deals all its damage within a second, bursting into flame"
+SET_BLOOD_BONUS,Krwawy Wir,Blood Vortex
+SET_BLOOD_BONUS_EFFECT,"krew pokonanych wrogów krąży wokół ciebie w kroplach, które ranią i nakładają krwawienie; pełny wir wybucha falą krwi, a krople cię leczą","blood of fallen enemies whirls around you in drops that hurt and make enemies bleed; a full vortex bursts in a wave of blood and the drops heal you"
+SET_ICE_BONUS,Pękający Lód,Shattering Ice
+SET_ICE_BONUS_EFFECT,"gdy zamrożenie się kończy albo zamrożony wróg ginie, kryształ wybucha, raniąc i mocno mrożąc wrogów wokół","when a freeze ends or a frozen enemy dies, the crystal bursts, hurting and strongly chilling the enemies around"
+SETS_HOW,"Trzy różne enchanty z jednego zestawu na jednym przedmiocie budzą bonus zestawu.","Three different enchants of one set on one item wake the set's bonus."
+SET_HEADER,"%s – bonus: %s (masz %d/3)","%s – bonus: %s (you have %d/3)"
+SETS_ACTIVE,Bonusy zestawów,Set bonuses
+ITEM_SET_BONUS,"◆ %s – pełny zestaw","◆ %s – full set"

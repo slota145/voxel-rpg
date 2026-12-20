@@ -561,7 +561,7 @@ func _loot_shots(out: String, n: int) -> void:
 		if inv.bag[i] != null and inv.bag[i].legend != null:
 			legendary = i
 	# a few enchants found, two of them in the legendary item's slots, the third slot being filled
-	for id: String in ["stormwhisper", "earthshaker", "phantom_whirl"]:
+	for id: String in ["stormwhisper", "earthshaker", "phantom_whirl", "storm_ring", "sky_wrath", "ember"]:
 		inv.enchants[id] = {"level": {"stormwhisper": 3, "earthshaker": 1}.get(id, 2), "copies": 1}
 	if legendary >= 0:
 		inv.place_enchant(inv.bag[legendary], 0, "stormwhisper")
@@ -594,7 +594,8 @@ func _loot_shots(out: String, n: int) -> void:
 	screen.close()
 
 
-## Enchant effects of the storm and fire sets, each caught at its best moment, and burning, charged enemies.
+## Enchant effects of the storm, fire, blood and ice sets, each caught at its best moment, the states they leave
+## on enemies (burning, charge, bleeding, chill, ice) and the four set bonuses.
 func _enchant_shots(out: String, n: int) -> void:
 	var world: Node = current_scene
 	var player: Player = world.get_node("%Player")
@@ -682,6 +683,63 @@ func _enchant_shots(out: String, n: int) -> void:
 		spawner.clear_all()
 		for fx in world.find_children("*", "EnchantFx", true, false):
 			fx.queue_free()
+		await create_timer(0.3).timeout
+	# set bonuses: (set, enemy spots, seconds until the shot, yaw, pitch, distance)
+	var prey := still.duplicate() as EnemyType
+	prey.xp_factor = 0.0
+	var bonuses := [
+		["storm", [Vector3(0, 0, -3.0), Vector3(2.2, 0, -4.0), Vector3(-2.0, 0, -3.6)], 0.68, 0.5, -0.02, 10.5],
+		["fire", [Vector3(0, 0, -2.6), Vector3(1.6, 0, -4.0)], 0.12, 0.5, -0.3, 5.5],
+		["blood", [Vector3(1.8, 0, -1.6), Vector3(-2.0, 0, -2.2)], 0.9, 0.6, -0.3, 6.5],
+		["ice", [Vector3(0, 0, -3.5), Vector3(1.6, 0, -4.2), Vector3(-1.6, 0, -4.0), Vector3(0.3, 0, -5.6)], 0.14, 0.55, -0.32, 7.0],
+	]
+	for shot: Array in bonuses:
+		var id: String = shot[0]
+		player.combat.stats.sets.clear()
+		player.combat.stats._add_set(loot.enchant_set(id), 1.0)
+		var foes: Array[Enemy] = []
+		for i in (shot[1] as Array).size():
+			var foe := spawner.spawn_enemy(goblin if i % 2 == 1 else still, 3, here + (shot[1] as Array)[i])
+			foe.vitals.max_health = 100000.0
+			foe.vitals.heal_full()
+			foe.target = player
+			foes.append(foe)
+		player.visual.rotation.y = 0.0
+		player.camera_rig.yaw = shot[3]
+		player.camera_rig.pitch = shot[4]
+		arm.spring_length = shot[5]
+		await create_timer(0.6).timeout
+		match id:
+			"storm":
+				var ring := loot.enchant("storm_ring")
+				for i in 6:
+					player.combat.apply_status(foes[i % foes.size()], ring)
+			"fire":
+				var e := loot.enchant("ember")
+				player.combat._enchant(e, {"enchant": e, "chance": 1.0, "power": e.power_at(5), "level": 5}, foes[0])
+			"blood":
+				for i in 9:
+					var a := TAU * i / 9.0
+					var victim := spawner.spawn_enemy(prey, 1, here + Vector3(cos(a) * 3.0, 0, sin(a) * 3.0 - 1.0))
+					victim.target = player
+					victim.take_hit(1.0e6, false, here)
+			"ice":
+				for i in range(1, foes.size()):
+					foes[i].add_chill(2)
+				foes[0].add_chill(EnemyStatus.FREEZE_AT)
+				await create_timer(0.4).timeout
+				foes[0].vitals.health = 3.0
+				foes[0].take_hit(3.0, false, here)
+		await create_timer(shot[2]).timeout
+		paused = true
+		await _save(out + "/%d_set_%s.png" % [n + k, id])
+		paused = false
+		k += 1
+		await create_timer(1.0).timeout
+		spawner.clear_all()
+		for fx in world.find_children("*", "EnchantFx", true, false):
+			fx.queue_free()
+		player.combat.stats.sets.clear()
 		await create_timer(0.3).timeout
 
 

@@ -7,11 +7,13 @@ var loot: LootConfig = load("res://data/loot/default.tres")
 var world: Node
 var player: Player
 var _still: EnemyType
+var _prey: EnemyType
 
 
 func run() -> void:
 	_test_data()
 	_test_status()
+	_test_set_stats()
 	await _test_world()
 
 
@@ -142,7 +144,7 @@ func _test_world() -> void:
 	foes = _line(3, 2.5)
 	var aside := _enemy(_spot(Vector3(5, 0, -4)))
 	await _fire("phoenix", foes[0])
-	await physics(30)
+	await physics(60)
 	check(foes.all(func(e: Enemy) -> bool: return e.status.burning()), "the phoenix sets every enemy on its way on fire")
 	check(not aside.status.burning(), "but not the ones aside")
 	check(get_nodes_in_group(BurningGround.GROUP).size() >= 5, "the ground behind it burns (%d patches)" % get_nodes_in_group(BurningGround.GROUP).size())
@@ -267,6 +269,7 @@ func _test_world() -> void:
 	# every effect goes away by itself
 	await physics(400)
 	check(_effects_left() == 0, "effects clean up after themselves (%d left)" % _effects_left())
+	await _test_set_bonuses()
 
 
 func _fire(id: String, target: Enemy) -> void:
@@ -296,13 +299,16 @@ func _spot(offset: Vector3) -> Vector3:
 	return player.global_position + offset
 
 
-func _enemy(at: Vector3) -> Enemy:
+## `prey`: one that gives no experience (falling ones would raise the player's level, which resets the numbers).
+func _enemy(at: Vector3, prey := false) -> Enemy:
 	if _still == null:
 		# a gloop that stands still and never attacks (only pushes and pulls move it)
 		_still = (load("res://data/enemies/gloop.tres") as EnemyType).duplicate()
 		_still.speed = 0.0
 		_still.attack_range = 0.0
-	var enemy: Enemy = world.spawner.spawn_enemy(_still, 1, at)
+		_prey = _still.duplicate()
+		_prey.xp_factor = 0.0
+	var enemy: Enemy = world.spawner.spawn_enemy(_prey if prey else _still, 1, at)
 	enemy.vitals.max_health = 5000.0
 	enemy.vitals.heal_full()
 	enemy.target = player  # (without a target it would go home and heal at once)
@@ -322,11 +328,140 @@ func _clear() -> void:
 
 ## Effects still in the world (only of one script, e.g. "blood_eruption", if given).
 func _effects_left(script_name := "") -> int:
-	return current_scene.find_children("*", "EnchantFx", true, false).filter(func(n: Node) -> bool:
-		return script_name == "" or (n.get_script() as Script).resource_path.get_file() == script_name + ".gd").size()
+	return _effects_of(script_name).size()
+
+
+func _effects_of(script_name := "") -> Array[Node]:
+	var result: Array[Node] = []
+	for n in current_scene.find_children("*", "EnchantFx", true, false):
+		if script_name == "" or (n.get_script() as Script).resource_path.get_file() == script_name + ".gd":
+			result.append(n)
+	return result
 
 
 func physics(frames: int) -> void:
 	for i in frames:
 		await physics_frame
 
+
+
+# --- set bonuses ---
+
+## Three enchants of a set on one item wake its bonus; spread over two items they don't.
+func _test_set_stats() -> void:
+	var combat: CombatConfig = load("res://data/combat/default.tres")
+	var inv := Inventory.for_character(loot, combat, {})
+	for id in ["stormwhisper", "storm_ring", "sky_wrath", "ember"]:
+		inv.add_enchant(id)
+	var sword: Item = inv.worn(ItemBase.Slot.WEAPON)
+	sword.set_slot_count(3)
+	sword.enchants = ["stormwhisper", "storm_ring", "ember"]
+	check(PlayerStats.compute(1, inv, combat).sets.is_empty(), "two of a set wake no bonus")
+	sword.enchants = ["stormwhisper", "storm_ring", "sky_wrath"]
+	var stats := PlayerStats.compute(1, inv, combat)
+	check(stats.set_strength("storm") > 0.0 and stats.set_strength("fire") == 0.0, "three on one item wake it")
+	check(is_equal_approx(stats.set_strength("storm"), Enchant.POWER_AT[1]), "its strength follows the enchants' levels")
+	sword.enchants = ["stormwhisper", "stormwhisper", "sky_wrath"]
+	check(PlayerStats.compute(1, inv, combat).sets.is_empty(), "it needs three different ones")
+	var ring := Item.new(loot.base("ring"), loot.rarity("epic"), 1)
+	ring.set_slot_count(3)
+	ring.enchants = ["sky_wrath", "", ""]
+	sword.enchants = ["stormwhisper", "storm_ring", ""]
+	inv.equipped[ItemBase.Slot.RING] = ring
+	check(PlayerStats.compute(1, inv, combat).sets.is_empty(), "spread over two items they wake nothing")
+	var named := true
+	for es in loot.sets:
+		named = named and tr(es.bonus_key) != es.bonus_key and tr(es.description_key) != es.description_key
+	check(loot.sets.size() == 4 and named, "four sets, each bonus with a name and a description")
+
+
+func _wake(id: String) -> void:
+	player.combat.stats._add_set(loot.enchant_set(id), 1.0)
+
+
+func _sleep_all() -> void:
+	player.combat.stats.sets.clear()
+
+
+func _test_set_bonuses() -> void:
+	var bonuses: SetBonuses = player.combat.set_bonuses
+	# Oko Burzy: charge gathered by the player's effects calls a storm cloud that strikes enemies
+	var foes := _ring_of(3, 2.0)
+	var ring := loot.enchant("storm_ring")
+	for i in 5:
+		player.combat.apply_status(foes[0], ring)
+	check(_effects_left("storm_eye") == 0, "without the set, charge calls no storm")
+	_wake("storm")
+	for i in 5:
+		player.combat.apply_status(foes[0], ring)
+	check(_effects_left("storm_eye") == 0, "with it, not yet below %d charge" % loot.enchant_set("storm").trigger)
+	player.combat.apply_status(foes[0], ring)
+	await physics(2)
+	check(_effects_left("storm_eye") == 1, "enough charge calls the storm cloud")
+	var eye: Node = _effects_of("storm_eye")[0]
+	var left: float = eye.get("_left")
+	var slow: float = eye.call("interval")
+	for i in 4:
+		player.combat.apply_status(foes[1], ring)
+	check(float(eye.get("_left")) > left + 1.0 and float(eye.call("interval")) < slow, "more charge: it lasts longer and strikes faster")
+	await physics(150)
+	var struck := foes.filter(func(e: Enemy) -> bool: return e.vitals.health < e.vitals.max_health).size()
+	check(struck >= 2, "its bolts strike the enemies around (%d of 3)" % struck)
+	eye.set("_left", 0.0)
+	_sleep_all()
+	_clear()
+
+	# Pożoga: burning does all its damage in about a second
+	_wake("fire")
+	foes = _line(1)
+	await _fire("ember", foes[0])
+	var burn := foes[0].status.burn_left()
+	check(burn > 0.0, "it burns")
+	await physics(80)
+	check(not foes[0].status.burning(), "and burns out within a second or so")
+	_sleep_all()
+	_clear()
+
+	# Krwawy Wir: every fallen enemy adds a drop; a full vortex bursts and heals
+	_wake("blood")
+	var count := loot.enchant_set("blood").count
+	var bystander := _enemy(_spot(Vector3(2.0, 0, 1.0)))
+	for i in count - 1:
+		var prey := _enemy(_spot(Vector3(-3.0, 0, -3.0 - i * 0.3)), true)
+		prey.take_hit(1.0e6, false, player.global_position)
+	await physics(30)
+	var vortex := _effects_of("blood_vortex")
+	check(vortex.size() == 1 and int(vortex[0].call("drops")) == count - 1, "fallen enemies' blood whirls around the player (%d drops)" % (int(vortex[0].call("drops")) if vortex.size() else 0))
+	await physics(60)
+	check(bystander.vitals.health < bystander.vitals.max_health and bystander.status.bleeding(), "the drops cut enemies near the player")
+	player.combat.vitals.health_regen = 0.0
+	player.combat.vitals.health = 10.0
+	var last := _enemy(_spot(Vector3(-3.0, 0, -6.0)), true)
+	last.take_hit(1.0e6, false, player.global_position)
+	await physics(60)
+	check(player.combat.vitals.health > 25.0, "a full vortex bursts and heals the player (%d)" % player.combat.vitals.health)
+	check(_effects_left("blood_vortex") == 0, "and is gone")
+	player.combat.vitals.heal_full()
+	_sleep_all()
+	_clear()
+
+	# Pękający Lód: a frozen enemy's crystal bursts, freezing the chilled ones near it
+	_wake("ice")
+	var frozen := _enemy(_spot(Vector3(0, 0, -4)))
+	var near := _enemy(_spot(Vector3(1.5, 0, -4)))
+	var far_one := _enemy(_spot(Vector3(0, 0, -11)))
+	frozen.add_chill(EnemyStatus.FREEZE_AT)
+	near.add_chill(1)
+	far_one.add_chill(1)
+	frozen.take_hit(1.0e6, false, player.global_position)
+	await physics(5)
+	check(near.status.is_frozen() and near.vitals.health < near.vitals.max_health, "the crystal bursts: a chilled enemy near it freezes")
+	check(not far_one.status.is_frozen(), "but not a far one")
+	near.status.frozen = 0.01
+	var third := _enemy(_spot(Vector3(2.8, 0, -4)))
+	third.add_chill(1)
+	await physics(10)
+	check(third.status.is_frozen(), "when the ice melts it bursts too: the freezing spreads")
+	_sleep_all()
+	_clear()
+	await physics(80)

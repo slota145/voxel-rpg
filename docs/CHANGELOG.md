@@ -2,6 +2,21 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Bonusy zestawów (część 4)
+
+- **Trzy różne enchanty z jednego zestawu na jednym przedmiocie** budzą bonus zestawu. Siła bonusu rośnie
+  z poziomami tych enchantów.
+  - **Oko Burzy:** gdy twoje efekty naelektryzują wrogów 12 razy, nad tobą pojawia się chmura burzowa z okiem
+    i deszczem, która co chwilę razi wrogów piorunami. Ładunki zebrane w tym czasie przedłużają ją
+    i przyspieszają pioruny.
+  - **Pożoga:** podpalenie zadaje wszystkie obrażenia w sekundę, a wróg wybucha płomieniem.
+  - **Krwawy Wir:** krew pokonanych wrogów krąży wokół ciebie w kroplach, które ranią i nakładają krwawienie.
+    12 kropel wybucha falą krwi, a krople wpadają w ciebie i leczą.
+  - **Pękający Lód:** gdy zamrożenie się kończy albo zamrożony wróg ginie, kryształ wybucha, raniąc i mocno
+    mrożąc wrogów wokół – zamrażanie przeskakuje z wroga na wroga.
+- **Kolekcja enchantów** pokazuje zestawy: nagłówek z bonusem i ile enchantów zestawu masz. Opis przedmiotu
+  pokazuje pełny zestaw, a statystyki postaci – aktywne bonusy.
+
 ## Enchanty (część 3, krok 2: Krew i Lód)
 
 - **Zestaw Krwi** (broń):

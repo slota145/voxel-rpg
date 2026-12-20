@@ -9,6 +9,7 @@ extends Node3D
 
 const ARCS := 3
 const ARC_EVERY := 0.07
+const FLARE_EVERY := 0.35
 
 var status: EnemyStatus
 var _size := 1.0
@@ -24,6 +25,7 @@ var _frost: CPUParticles3D
 var _crystal := Node3D.new()
 var _crystal_t := 0.0
 var _was_frozen := false
+var _flare_t := 10.0
 
 
 func setup(enemy_status: EnemyStatus, body_size: float, body_height: float) -> void:
@@ -85,6 +87,7 @@ func setup(enemy_status: EnemyStatus, body_size: float, body_height: float) -> v
 func _process(delta: float) -> void:
 	if status == null:
 		return
+	_flare_t += delta
 	var burning := status.burning()
 	_flames.emitting = burning
 	_smoke.emitting = burning
@@ -181,3 +184,31 @@ func _burst(amount: int, size: float) -> void:
 	shards.gravity = Vector3(0, -12.0, 0)
 	add_child(shards)
 	EnchantFx.free_later(shards)
+
+
+## Pożoga: the burning flares up at once – a burst of flame tongues and embers and a flash of light
+## (at most every FLARE_EVERY seconds, so fields of fire don't flood the screen).
+func flare() -> void:
+	if _flare_t < FLARE_EVERY:
+		return
+	_flare_t = 0.0
+	var burst := EnchantFx.flames(40, Vector3(_size * 0.45, _height * 0.3, _size * 0.45), 5.0, 0.55, 0.26 * clampf(_size, 0.8, 1.6))
+	burst.one_shot = true
+	burst.explosiveness = 0.9
+	burst.spread = 40.0
+	burst.position = Vector3(0, _height * 0.35, 0)
+	add_child(burst)
+	EnchantFx.free_later(burst)
+	var embers := EnchantFx.spark_burst(22, EnchantFx.FIRE[1], 5.5, 0.08)
+	embers.position = Vector3(0, _height * 0.6, 0)
+	add_child(embers)
+	EnchantFx.free_later(embers)
+	var light := OmniLight3D.new()
+	light.light_color = EnchantFx.FIRE[1]
+	light.light_energy = 4.0
+	light.omni_range = 5.0
+	light.position = Vector3(0, _height * 0.6, 0)
+	add_child(light)
+	var fade := light.create_tween()
+	fade.tween_property(light, "light_energy", 0.0, 0.45)
+	fade.tween_callback(light.queue_free)
