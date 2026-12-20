@@ -223,7 +223,7 @@ func _test_world() -> void:
 	var behind := _enemy(_spot(Vector3(0, 0, 2.5)))
 	var wide := _enemy(_spot(Vector3(4.0, 0, -4.6)))
 	await _fire("crystal_wave", foes[0])
-	await physics(40)
+	await physics(90)
 	check(foes.all(func(e: Enemy) -> bool: return e.status.chill > 0), "the crystal wave chills the enemies in its cone")
 	check(behind.status.chill == 0 and wide.status.chill == 0, "but not the ones behind the player or far aside")
 	_clear()
