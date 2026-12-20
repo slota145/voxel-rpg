@@ -196,10 +196,9 @@ func _test_world() -> void:
 	# Krwawa Erupcja: needs a bleeding enemy; it bursts and the bleeding spreads around
 	foes = _ring_of(3, 2.0)
 	middle = _enemy(_spot(Vector3(0, 0, -6)))
-	var effects_before := _effects_left()
 	await _fire("blood_eruption", middle)
 	await physics(10)
-	check(_effects_left() == effects_before and middle.vitals.health == middle.vitals.max_health, "nothing bursts without bleeding")
+	check(_effects_left("blood_eruption") == 0 and middle.vitals.health == middle.vitals.max_health, "nothing bursts without bleeding")
 	middle.add_bleed(400.0)
 	hp = middle.vitals.health
 	await _fire("blood_eruption", middle)
@@ -316,8 +315,10 @@ func _clear() -> void:
 	world.spawner.clear_all()
 
 
-func _effects_left() -> int:
-	return current_scene.find_children("*", "EnchantFx", true, false).size()
+## Effects still in the world (only of one script, e.g. "blood_eruption", if given).
+func _effects_left(script_name := "") -> int:
+	return current_scene.find_children("*", "EnchantFx", true, false).filter(func(n: Node) -> bool:
+		return script_name == "" or (n.get_script() as Script).resource_path.get_file() == script_name + ".gd").size()
 
 
 func physics(frames: int) -> void:
