@@ -13,6 +13,7 @@ Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
   - topór dwuręczny w poprzek ciała, z ostrzem nad ramieniem,
   - młot dwuręczny nisko, z obuchem przy ziemi.
 - Postawa zostaje także w marszu, broń tylko lekko się kołysze.
+- Młot: drugi cios serii czasem idzie od dołu do góry, więc kolejne uderzenie z góry nie powtarza kierunku.
 
 ## Kamera zza ramienia i bez powtórek
 

@@ -669,10 +669,18 @@ func _pick_variant(move: String) -> void:
 	if not fresh.is_empty():
 		_variant = fresh[randi() % fresh.size()]
 	else:
-		_variant = randi() % variants.size()
-		var sw: Dictionary = variants[_variant]
-		_reversed = not sw.get("thrust", false) and sw.get("spin", 0.0) == 0.0 and float(sw.get("over", 0.35)) >= 0.0
+		# every variant goes the same way as the last blow: play a cut backwards (stabs, spins and slams can't be)
+		var cuts: Array[int] = []
+		for i in variants.size():
+			if _reversible(variants[i]):
+				cuts.append(i)
+		_variant = cuts[randi() % cuts.size()] if not cuts.is_empty() else randi() % variants.size()
+		_reversed = _reversible(variants[_variant])
 	_last_dir = _direction_of(_swing_of(move))
+
+
+static func _reversible(sw: Dictionary) -> bool:
+	return not sw.get("thrust", false) and sw.get("spin", 0.0) == 0.0 and float(sw.get("over", 0.35)) >= 0.0
 
 
 ## Which way a swing moves the weapon: from where its hand starts to where it lands (character space),
@@ -728,7 +736,7 @@ func _variants_of(move: String) -> Array[Dictionary]:
 			match move:
 				"light1": return [_cut("flat_out_in", 0.1, r, {"twist": 0.35}), _cut("flat_out_in", 0.3, r, {"twist": 0.35})]
 				"light2": return [_cut("flat_in_out", 0.15, r, {"twist": 0.35}),
-					{"plane": Vector3(0, 0, OVERHEAD), "from": 1.1, "to": -1.5, "radius": r, "lean": 0.08, "twist": 0.0}]
+					_cut("up_in_out", 0.5, r, {"twist": 0.3})]
 				"light3": return [slam, _cut("down_out_in", 0.8, r, {"lean": -0.3, "step": 0.2})]
 				_: return [{"plane": Vector3(0, 0, OVERHEAD - 0.1), "from": -2.4, "to": 1.0, "over": -0.18, "radius": r + 0.04,
 					"lean": -0.4, "hop": 0.6, "twist": 0.0, "step": 0.25}]
