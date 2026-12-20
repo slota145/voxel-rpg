@@ -3,7 +3,8 @@ extends SceneTree
 ## Needs a window: tools/screenshot.sh (Linux, also in the cloud) or
 ## godot --path . --resolution 1280x720 -s res://tools/screenshot.gd -- <output folder> [language] [fight]
 ## With "fight" only the fighting shots are taken, with "loot" only the loot shots, with "gather" only gathering,
-## hares and goblins, with "dev" only the developer menu, with "enchanter" only the enchanter in the village (quicker).
+## hares and goblins, with "dev" only the developer menu, with "enchanter" only the enchanter in the village,
+## with "enchants" only the enchant effects (quicker).
 
 const SAVES := "user://screenshot_saves"
 
@@ -31,7 +32,7 @@ func _run() -> void:
 	game.character_id = aria.id
 	game.world_id = vale.id
 	game.set_dev_mode(false)
-	if args.size() > 2 and args[2] in ["fight", "loot", "gather", "dev", "enchanter"]:
+	if args.size() > 2 and args[2] in ["fight", "loot", "gather", "dev", "enchanter", "enchants"]:
 		game.set_dev_mode(args[2] == "dev")
 		change_scene_to_file(game.WORLD)
 		await _wait_loaded()
@@ -43,6 +44,8 @@ func _run() -> void:
 			await _dev_shots(out, 48)
 		elif args[2] == "enchanter":
 			await _enchanter_shot(out, 23)
+		elif args[2] == "enchants":
+			await _enchant_shots(out, 54)
 		else:
 			await _loot_shots(out, 34)
 		quit()
@@ -224,6 +227,7 @@ func _run() -> void:
 	await _loot_shots(out, n + 9)
 	await _gather_shots(out, n + 17)
 	await _dev_shots(out, n + 23)
+	await _enchant_shots(out, n + 29)
 	quit()
 
 
@@ -588,6 +592,98 @@ func _loot_shots(out: String, n: int) -> void:
 	screen.show_enchants_page()
 	await _save(out + "/%d_enchanter_upgrade.png" % (n + 7))
 	screen.close()
+
+
+## Enchant effects of the storm and fire sets, each caught at its best moment, and burning, charged enemies.
+func _enchant_shots(out: String, n: int) -> void:
+	var world: Node = current_scene
+	var player: Player = world.get_node("%Player")
+	var spawner: EnemySpawner = world.spawner
+	var loot: LootConfig = world.loot_config
+	spawner.active = false
+	world.animals.active = false
+	spawner.clear_all()
+	world.animals.clear_all()
+	player.combat.invulnerable = true
+	var arm: SpringArm3D = player.get_node("%Arm")
+	var still: EnemyType = (load("res://data/enemies/gloop.tres") as EnemyType).duplicate()
+	still.speed = 0.0
+	still.attack_range = 0.0
+	var goblin: EnemyType = (load("res://data/enemies/goblin.tres") as EnemyType).duplicate()
+	goblin.speed = 0.0
+	goblin.attack_range = 0.0
+	# an open, flat meadow without trees near the start (the camera must see the effects)
+	var gen: TerrainGenerator = world.generator
+	var spot := _open_spot(gen, Vector2i(floori(player.global_position.x * 2.0), floori(player.global_position.z * 2.0)))
+	await _place(player, gen, spot)
+	await create_timer(4.0).timeout  # the region's name fades
+	var here := player.global_position
+	# (enchant, enemy spots ahead of the player, seconds until the shot, camera yaw, pitch, distance)
+	var shots := [
+		["ember", [Vector3(0, 0, -2.6), Vector3(1.6, 0, -4.0)], 0.18, 0.5, -0.3, 5.5],
+		["stormwhisper", [Vector3(0, 0, -2.6), Vector3(1.8, 0, -4.6), Vector3(-0.8, 0, -6.6), Vector3(1.6, 0, -8.5)], 0.3, 0.7, -0.3, 6.5],
+		["storm_ring", [Vector3(0, 0, -4.5), Vector3(2.2, 0, -5.5), Vector3(-2.3, 0, -4.0), Vector3(0.6, 0, -7.4)], 0.45, 0.6, -0.42, 8.0],
+		["sky_wrath", [Vector3(0, 0, -2.6), Vector3(1.2, 0, -5.5)], 0.36, 0.55, -0.12, 7.5],
+		["phoenix", [Vector3(0, 0, -2.6), Vector3(0.5, 0, -6.0), Vector3(-0.4, 0, -9.0)], 0.28, 0.95, -0.3, 6.5],
+		["fire_tornado", [Vector3(0, 0, -3.5), Vector3(2.0, 0, -5.0), Vector3(-1.8, 0, -5.5)], 1.6, 0.55, -0.25, 7.5],
+	]
+	var k := 0
+	for shot: Array in shots:
+		var e := loot.enchant(shot[0])
+		var foes: Array[Enemy] = []
+		for i in (shot[1] as Array).size():
+			var foe := spawner.spawn_enemy(goblin if i % 2 == 1 else still, 3, here + (shot[1] as Array)[i])
+			foe.vitals.max_health = 100000.0
+			foe.vitals.heal_full()
+			foe.target = player
+			foes.append(foe)
+		player.visual.rotation.y = 0.0
+		player.camera_rig.yaw = shot[3]
+		player.camera_rig.pitch = shot[4]
+		arm.spring_length = shot[5]
+		await create_timer(0.6).timeout
+		if e.id == "sky_wrath":
+			foes[1].add_shock(8)
+		player.combat._enchant(e, {"enchant": e, "chance": 1.0, "power": e.power_at(5), "level": 5}, foes[0])
+		await create_timer(shot[2]).timeout
+		paused = true
+		await _save(out + "/%d_enchant_%s.png" % [n + k, e.id])
+		paused = false
+		k += 1
+		# states: after the fire and storm effects, the enemies burn and crackle for a while
+		if e.id == "storm_ring":
+			for i in [1, 3]:
+				foes[i].add_burn(50.0)
+				foes[i].add_burn(50.0)
+			await create_timer(0.8).timeout
+			paused = true
+			await _save(out + "/%d_enchant_states.png" % (n + k))
+			paused = false
+			k += 1
+		await create_timer(e.duration + 1.5).timeout
+		spawner.clear_all()
+		for fx in world.find_children("*", "EnchantFx", true, false):
+			fx.queue_free()
+		await create_timer(0.3).timeout
+
+
+## A column near `around` with no trees within about 22 columns and flat, dry land within 24.
+func _open_spot(gen: TerrainGenerator, around: Vector2i) -> Vector2i:
+	for ring in range(0, 1200, 16):
+		for k in maxi(1, ring / 8):
+			var a := TAU * k / maxi(1, ring / 8)
+			var c := around + Vector2i(Vector2.from_angle(a) * ring)
+			var h := gen.height_at(c.x, c.y)
+			if h <= gen.config.sea_level + 1:
+				continue
+			var flat := true
+			for dz in range(-24, 25, 6):
+				for dx in range(-24, 25, 6):
+					var hh := gen.height_at(c.x + dx, c.y + dz)
+					flat = flat and absi(hh - h) <= 1 and hh > gen.config.sea_level
+			if flat and TreePlanter.trees_in(gen, Rect2i(c - Vector2i(22, 26), Vector2i(44, 50))).is_empty():
+				return c
+	return around
 
 
 ## Waits until the enemies wind up an attack, then stops them with their warnings this full.

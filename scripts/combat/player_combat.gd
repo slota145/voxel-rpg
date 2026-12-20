@@ -387,6 +387,8 @@ func _strike(multiplier: float, reach: float, arc: float, heavy: bool) -> void:
 	var hit_any := false
 	var count := 0
 	var any_crit := false
+	var first: Enemy = null
+	var first_d := INF
 	for enemy in enemies():
 		var to := enemy.global_position - _player.global_position
 		if absf(to.y) > 2.5:
@@ -400,14 +402,17 @@ func _strike(multiplier: float, reach: float, arc: float, heavy: bool) -> void:
 		any_crit = _hit_enemy(enemy, multiplier, heavy, _player.global_position) or any_crit
 		hit_any = true
 		count += 1
+		if d < first_d:
+			first = enemy
+			first_d = d
 	if hit_any:
 		struck.emit(count, heavy, any_crit)
-		_trigger_enchants()
+		_trigger_enchants(first)
 
 
 ## Enchants that happen on a hit: each by its summed chance; over 100% it happens surely and the rest is the
 ## chance of a second time right after. The same effect waits ENCHANT_GAP before happening again.
-func _trigger_enchants() -> void:
+func _trigger_enchants(target: Enemy = null) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	for entry in stats.enchants:
 		var e: Enchant = entry.enchant
@@ -418,11 +423,11 @@ func _trigger_enchants() -> void:
 		if times <= 0:
 			continue
 		_enchant_last[e.id] = now
-		_enchant(e, float(entry.power))
+		_enchant(e, entry, target)
 		for k in mini(times, 2) - 1:
 			await get_tree().create_timer(ENCHANT_REPEAT, false).timeout
 			if is_inside_tree():
-				_enchant(e, float(entry.power))
+				_enchant(e, entry, target if is_instance_valid(target) and not target.is_dead() else null)
 
 
 func _hit_enemy(enemy: Enemy, multiplier: float, heavy: bool, from: Vector3) -> bool:
@@ -433,33 +438,79 @@ func _hit_enemy(enemy: Enemy, multiplier: float, heavy: bool, from: Vector3) -> 
 	return crit
 
 
-## An enchant's effect: a shockwave ahead, a lightning beam forward, or a phantom axe around the player.
-func _enchant(e: Enchant, power: float) -> void:
+## Scripts of the enchant effects that live on their own (EnchantFx), by effect.
+const FX_SCRIPTS := {
+	Enchant.Effect.LIGHTNING: preload("res://scripts/enchants/chain_lightning.gd"),
+	Enchant.Effect.STORM_RING: preload("res://scripts/enchants/storm_ring.gd"),
+	Enchant.Effect.SKY_BOLT: preload("res://scripts/enchants/sky_bolt.gd"),
+	Enchant.Effect.IGNITE: preload("res://scripts/enchants/ignite.gd"),
+	Enchant.Effect.PHOENIX: preload("res://scripts/enchants/phoenix.gd"),
+	Enchant.Effect.FIRE_TORNADO: preload("res://scripts/enchants/fire_tornado.gd"),
+}
+## Sound of each effect (Sfx).
+const FX_SOUNDS := {
+	Enchant.Effect.LIGHTNING: "zap", Enchant.Effect.STORM_RING: "zap", Enchant.Effect.SKY_BOLT: "thunder",
+	Enchant.Effect.IGNITE: "ignite", Enchant.Effect.PHOENIX: "fire_whoosh", Enchant.Effect.FIRE_TORNADO: "fire_whoosh",
+}
+
+
+## An enchant's effect (entry: PlayerStats.enchants entry; target: the enemy the blow hit, may be null).
+func _enchant(e: Enchant, entry: Dictionary, target: Enemy = null) -> void:
+	var power := float(entry.get("power", e.power))
+	var part := float(Enchant.POWER_AT[clampi(int(entry.get("level", Enchant.MAX_LEVEL)), 1, Enchant.MAX_LEVEL)])
+	if target == null:
+		target = _nearest_enemy(LIGHT_RANGE + 1.5)
+	if FX_SCRIPTS.has(e.effect):
+		EnchantFx.start(FX_SCRIPTS[e.effect], _effects(), self, e, power, part, target, _player.global_position, facing_dir())
+		Sfx.play(_player, FX_SOUNDS[e.effect], null, -3.0, 0.08)
+		enchant_triggered.emit(e)
+		return
 	var forward := facing_dir()
 	var origin := _player.global_position
-	var center := origin
-	match e.effect:
-		Enchant.Effect.SHOCKWAVE:
-			center = origin + forward * 1.6
-		Enchant.Effect.LIGHTNING:
-			center = origin + Vector3(0, 1.1, 0)
+	var center := origin + forward * 1.6 if e.effect == Enchant.Effect.SHOCKWAVE else origin
 	for enemy in enemies():
-		var to := enemy.global_position - center
 		if absf(enemy.global_position.y - origin.y) > 3.0:
 			continue
+		var to := enemy.global_position - center
 		to.y = 0.0
-		var inside := false
-		if e.effect == Enchant.Effect.LIGHTNING:
-			var along := to.dot(forward)
-			var side := (to - forward * along).length()
-			inside = along > -0.5 and along < e.size and side < 1.0 + enemy.radius()
-		else:
-			inside = to.length() - enemy.radius() < e.size
-		if inside:
-			_hit_enemy(enemy, power, e.effect == Enchant.Effect.SHOCKWAVE, center)
+		if to.length() - enemy.radius() < e.size:
+			enchant_hit(enemy, power, e, center, e.effect == Enchant.Effect.SHOCKWAVE, part)
 	EnchantEffect.spawn(_effects(), e, center, forward)
 	Sfx.play(_player, "legend", null, -2.0, 0.03)
 	enchant_triggered.emit(e)
+
+
+## An enchant's damage (a part of a weapon hit) on an enemy, and the state it leaves (level_part: part of the
+## enchant's full strength at its level).
+func enchant_hit(enemy: Enemy, power: float, e: Enchant, from: Vector3, heavy := false, level_part := 1.0) -> void:
+	if enemy.is_dead():
+		return
+	if power > 0.0:
+		_hit_enemy(enemy, power, heavy, from)
+	apply_status(enemy, e, level_part)
+
+
+## The state an enchant leaves on an enemy: charge stacks, or burning worth a part of a weapon hit.
+func apply_status(enemy: Enemy, e: Enchant, level_part := 1.0) -> void:
+	if enemy.is_dead():
+		return
+	match e.status:
+		"shock":
+			enemy.add_shock(maxi(1, roundi(e.status_power)))
+		"burn":
+			enemy.add_burn(config.player_hit(stats.weapon_damage, level, enemy.level, e.status_power * level_part))
+
+
+## The nearest living enemy within a distance (m), or null.
+func _nearest_enemy(distance: float) -> Enemy:
+	var best: Enemy = null
+	var best_d := distance
+	for enemy in enemies():
+		var d := enemy.global_position.distance_to(_player.global_position) - enemy.radius()
+		if d < best_d:
+			best = enemy
+			best_d = d
+	return best
 
 
 ## Moves the player out of enemies' bodies (bumping into them, without climbing on top); not while rolling.

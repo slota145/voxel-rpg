@@ -48,6 +48,8 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
   w plecaku; rzadkie znajdowanie enchantów
 - [x] Część 2: poziomy I–V (kolejne kopie albo esencja), zaklinacz w wiosce (nakładanie za surowce i esencję),
   księga legend
+- [x] Część 3, krok 1: zestawy Burza i Ogień ze stanami naelektryzowanie i podpalenie, każdy enchant z własnym efektem
+- [ ] Część 3, krok 2: zestawy Krew i Lód (reszta punktu poniżej)
 - [ ] Część 3: zestawy Burza, Krew, Lód, Ogień (po 3 enchanty na broń, projekt w GDD rozdz. 8) ze stanami
   na wrogach (naelektryzowanie, krwawienie, chłód i zamrożenie, podpalenie), częściej z silniejszych wrogów,
   później z lochów; Trzęsienie Ziemi i Widmowy Wir czekają na swoje zestawy (ziemia, iluzja)

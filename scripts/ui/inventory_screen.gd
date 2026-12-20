@@ -713,9 +713,11 @@ func _fill_enchants() -> void:
 			continue
 		var copies := inventory.enchant_copies(e.id)
 		var next := tr("ENCHANTS_COPIES") % [copies.x, copies.y] if lvl < Enchant.MAX_LEVEL else tr("ENCHANTS_MAX")
+		var fits := tr("ENCHANT_FITS_WEAPON" if e.fits == Enchant.Fits.WEAPON else "ENCHANT_FITS_ARMOR")
+		if not e.set_id.is_empty():
+			fits += " · " + tr("SET_" + e.set_id.to_upper())
 		var t := "[color=#%s][b]%s %s[/b][/color]  [color=#%s]%s · %s[/color]\n%s" % [e.color.lightened(0.2).to_html(false),
-			tr(e.name_key), Enchant.roman(lvl), MUTED.to_html(false),
-			tr("ENCHANT_FITS_WEAPON" if e.fits == Enchant.Fits.WEAPON else "ENCHANT_FITS_ARMOR"), next,
+			tr(e.name_key), Enchant.roman(lvl), MUTED.to_html(false), fits, next,
 			tr(e.description_key) % roundi(e.chance_at(lvl) * 100.0)]
 		var cost := inventory.upgrade_cost(e.id)
 		if at_enchanter and not cost.is_empty():

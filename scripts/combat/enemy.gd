@@ -5,6 +5,7 @@ extends CharacterBody3D
 ## Gloops leap onto the player's spot, tuskers charge along a line, boulderkin slam the ground around them;
 ## goblins stab with a short lunge or throw spears from afar. Animals (hares) never attack: they run away.
 ## The model is built from boxes in code; a bar with the name, level and health floats above it.
+## Enchants may leave states on it (EnemyStatus: burning, charge), shown by a StatusView.
 
 signal died(enemy: Enemy)
 
@@ -62,6 +63,9 @@ var _shattered := false
 var _bar := Node3D.new()
 var _bar_fill := QuadMesh.new()
 var _label := Label3D.new()
+## States left by enchants (burning, charge).
+var status := EnemyStatus.new()
+var _status_view: StatusView
 
 
 func setup(enemy_type: EnemyType, enemy_level: int, combat_config: CombatConfig, gen: TerrainGenerator, at: Vector3) -> void:
@@ -151,6 +155,49 @@ func take_hit(amount: float, heavy: bool, from: Vector3, crit := false) -> void:
 		_set_state(State.CHASE)
 
 
+## A burn stack doing `damage` over EnemyStatus.BURN_TIME.
+func add_burn(damage: float) -> void:
+	if is_dead():
+		return
+	status.add_burn(damage)
+	_show_status()
+
+
+## Stacks of electric charge.
+func add_shock(stacks: int) -> void:
+	if is_dead():
+		return
+	status.add_shock(stacks)
+	_show_status()
+
+
+## Pushed by a force (m/s, fading; steady ones move less).
+func push(velocity: Vector3) -> void:
+	if not is_dead():
+		_knock += velocity / (3.0 if type.steady else 1.0)
+
+
+## Damage over time (burning): a small number, no knockback.
+func take_damage_over_time(amount: float, color: Color) -> void:
+	if is_dead() or amount <= 0.0:
+		return
+	var taken := vitals.damage(amount)
+	if taken >= 1.0:
+		FloatingText.spawn(get_parent(), global_position + Vector3(randf_range(-0.3, 0.3), type.size + 0.8, 0), str(int(taken)),
+			color, 0.8)
+	if vitals.is_dead():
+		_die()
+	elif state == State.IDLE or state == State.RETURN:
+		_set_state(State.FLEE if type.flees else State.CHASE)
+
+
+func _show_status() -> void:
+	if _status_view == null:
+		_status_view = StatusView.new()
+		add_child(_status_view)
+		_status_view.setup(status, type.size, _model_height())
+
+
 ## Knocked off balance (a parry or a heavy hit): stops its attack and is open to hits.
 func stagger() -> void:
 	if is_dead():
@@ -170,6 +217,8 @@ func _physics_process(delta: float) -> void:
 	_cooldown -= delta
 	_flash = maxf(0.0, _flash - delta)
 	_knock = _knock.move_toward(Vector3.ZERO, 14.0 * delta)
+	if state != State.DEAD and (status.burning() or status.shock > 0):
+		take_damage_over_time(status.tick(delta), Color(1.0, 0.55, 0.2))
 	var want := Vector3.ZERO  # horizontal velocity
 	var speed := type.speed
 	var player_ok := target != null and not target.frozen and not target.combat.is_dead()
@@ -385,6 +434,7 @@ func _die() -> void:
 	_set_state(State.DEAD)
 	remove_from_group(GROUP)
 	collision_layer = 0
+	status.clear()
 	_bar.hide()
 	died.emit(self)
 

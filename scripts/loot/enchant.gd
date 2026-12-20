@@ -5,9 +5,12 @@ extends Resource
 ## own enchant, always at level V. The same enchant in several slots adds up its chances (see PlayerStats).
 ## Data files: data/loot/enchants/*.tres.
 
-## SHOCKWAVE: a ring of force spreads from the hit; LIGHTNING: a beam of lightning shoots ahead;
-## PHANTOM_AXE: a ghostly axe sweeps a circle around the player.
-enum Effect { SHOCKWAVE, LIGHTNING, PHANTOM_AXE }
+## SHOCKWAVE: a ring of force spreads from the hit; LIGHTNING: lightning jumps from enemy to enemy (a chain);
+## PHANTOM_AXE: a ghostly axe sweeps a circle around the player; STORM_RING: a ring of lightning spreads around
+## the hit enemy and comes back, pulling enemies in; SKY_BOLT: a bolt from the sky on an enemy nearby
+## (charged ones first); IGNITE: sets the hit enemy on fire; PHOENIX: a fiery bird flies ahead, setting
+## enemies and the ground on fire; FIRE_TORNADO: a tornado of fire wanders over the fight.
+enum Effect { SHOCKWAVE, LIGHTNING, PHANTOM_AXE, STORM_RING, SKY_BOLT, IGNITE, PHOENIX, FIRE_TORNADO }
 ## What it may go into: weapons (effects on a hit) or armour (shields too); jewellery takes both.
 enum Fits { WEAPON, ARMOR }
 
@@ -27,6 +30,15 @@ const ROMAN := ["", "I", "II", "III", "IV", "V"]
 @export var power := 1.0
 @export var size := 4.0
 @export var color := Color(1.0, 0.6, 0.15)
+## The set it belongs to ("storm", "fire"...; "" = none yet): its key is SET_<ID>.
+@export var set_id := ""
+## How many (chain jumps) and how long it lasts (s; tornado, burning ground).
+@export var count := 1
+@export var duration := 0.0
+## The state it leaves on enemies (EnemyStatus): "shock" (status_power stacks of charge) or "burn" (burning
+## that does status_power of a weapon hit over EnemyStatus.BURN_TIME); "" = none.
+@export var status := ""
+@export var status_power := 0.0
 
 ## Part of the level V chance and power at levels I..V.
 const CHANCE_AT := [0.0, 0.4, 0.55, 0.7, 0.85, 1.0]

@@ -152,6 +152,23 @@ def main():
     n = int(RATE * 0.4)
     rumble = lowpass(noise(0.4), 220) * np.sin(np.linspace(0, np.pi, n)) ** 2 * 1.4
     save("swish_heavy", mix(whoosh(0.4, 200, 1300, 0.75, peak=0.6), rumble))
+    # enchants: electric crackle, thunder, catching fire, a rushing flame
+    n = int(RATE * 0.35)
+    crackle = highpass(noise(0.35), 2500) * (rng.uniform(0, 1, n) > 0.82) * env(n, 0.002, curve=1.5)
+    buzz = tone(np.linspace(180, 120, n), 0.35, "square") * env(n, 0.002, curve=2) * 0.12
+    save("zap", mix(crackle * 0.9, buzz, highpass(noise(0.05), 3000) * env(int(RATE * 0.05), 0.001, curve=3) * 0.6))
+    n = int(RATE * 1.4)
+    clap = highpass(noise(0.12), 800) * env(int(RATE * 0.12), 0.001, curve=2) * 0.9
+    roll = lowpass(noise(1.4), np.linspace(900, 120, n)) * env(n, 0.02, curve=1.6) * 2.2
+    save("thunder", mix(clap, roll, thud(0.5, 55, 0.8)))
+    n = int(RATE * 0.5)
+    whump = lowpass(noise(0.5), np.linspace(2500, 400, n)) * env(n, 0.01, curve=2.5) * 1.4
+    save("ignite", mix(whump, thud(0.2, 90, 0.5),
+        highpass(noise(0.5), 3000) * (rng.uniform(0, 1, n) > 0.93) * env(n, 0.01, curve=1.2) * 0.5))
+    n = int(RATE * 0.9)
+    roar = lowpass(noise(0.9), 700) * np.sin(np.linspace(0, np.pi, n)) ** 1.5 * 1.6
+    save("fire_whoosh", mix(whoosh(0.9, 300, 1800, 0.6, peak=0.35), roar,
+        highpass(noise(0.9), 3500) * (rng.uniform(0, 1, n) > 0.95) * env(n, 0.05, curve=1.0) * 0.4))
 
 
 if __name__ == "__main__":

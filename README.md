@@ -24,7 +24,7 @@ zaimportuje nowe pliki przy otwarciu projektu.
 | Co | Jak |
 |---|---|
 | Testy (bez okna) | `tests/run_tests.sh` (Linux) albo `powershell -File tests/run_tests.ps1 -Godot <Godot_..._console.exe>` |
-| Zrzuty ekranów menu | `tools/screenshot.sh [folder] [pl\|en] [fight\|loot\|gather\|dev]` (Linux, także w chmurze; `fight` – tylko walka, `loot` – tylko łup, `gather` – zbieranie, `dev` – menu deweloperskie) |
+| Zrzuty ekranów menu | `tools/screenshot.sh [folder] [pl\|en] [fight\|loot\|gather\|dev\|enchanter\|enchants]` (Linux, także w chmurze; `fight` – tylko walka, `loot` – tylko łup, `gather` – zbieranie, `dev` – menu deweloperskie, `enchanter` – zaklinacz, `enchants` – efekty enchantów) |
 | Pozy ataków (siatka: zamach, zawieszenie, w połowie, uderzenie, po uderzeniu – dla każdej broni i wariantu; `back` – widok zza pleców; `stance` – postawy z bronią w spoczynku i w marszu) | `godot --path . -s res://tools/pose_shots.gd -- build/poses [broń\|all] [back\|stance]` (pod `xvfb-run`, jak zrzuty) |
 | Dźwięki | `python3 tools/make_sounds.py` → `assets/sounds/` |
 | Ikony przycisków dotykowych | `python3 tools/make_touch_icons.py` (Pillow) |
@@ -57,14 +57,17 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
 - `scripts/combat/` – walka: `CombatConfig` (liczby: zdrowie, obrażenia, doświadczenie), `CharacterLevel` (poziom postaci),
   `Vitals` (zdrowie i wytrzymałość), `PlayerCombat` (ciosy, przewrót, blok gracza), `Enemy` i `EnemyType` (wrogowie),
   `EnemyCamps` (gdzie żyją wrogowie i zwierzęta), `Projectile` (rzucony oszczep), `EnemySpawner` (ożywia obozy przy graczu), `Telegraph` (zapowiedź ataku na ziemi),
-  `FloatingText` (liczby obrażeń), `FxBits` (iskry, kurz, rozpad w klocki), `WeaponTrail` (smuga broni)
+  `EnemyStatus` (stany wroga: podpalenie, naelektryzowanie), `FloatingText` (liczby obrażeń), `FxBits` (iskry, kurz, rozpad w klocki), `WeaponTrail` (smuga broni)
 - `scripts/gathering/` – zbieranie: `GatherType` (rodzaj złoża), `GatherSpots` (gdzie są złoża, z ziarna),
   `GatherNode` (wygląd złoża), `GatherSpawner` (złoża przy graczu, zbieranie)
 - `scripts/loot/` – łup: `LootConfig` (wszystko o łupie), `ItemRarity`, `ItemBase` (rodzaje przedmiotów), `Enchant`
   (efekty do slotów), `Legend`, `Item`, `LootRoller` (losowanie łupu), `Inventory` (plecak, założone rzeczy, surowce,
   kolekcja enchantów, księga legend, koszty u zaklinacza),
   `PlayerStats` (liczby postaci z poziomu i przedmiotów), `LootBag` (worek na ziemi), `ItemModels` (modele broni),
-  `EnchantEffect` (wygląd efektów enchantów)
+  `EnchantEffect` (wygląd starszych efektów enchantów)
+- `scripts/enchants/` – efekty enchantów z zestawów: `EnchantFx` (wspólna baza: trafienia, świecące materiały, cząsteczki),
+  po jednym skrypcie na enchant (`chain_lightning`, `storm_ring`, `sky_bolt`, `ignite`, `phoenix`, `fire_tornado`),
+  `BurningGround` (płonąca ziemia po Feniksie), `StatusView` (wygląd stanów na wrogu)
 - `data/terrain/default.tres` – parametry terenu (morze, góry, tarasy, kolory)
 - `data/gathering/*.tres` – rodzaje złóż (biomy wskazują, co w nich rośnie)
 - `data/loot/` – łup: `default.tres` (szanse, plecak, kolory materiałów), `rarities/`, `items/`, `enchants/`, `legends/`

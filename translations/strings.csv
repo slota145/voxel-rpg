@@ -290,7 +290,7 @@ PAUSE_SAVED,Zapisano ✓,Saved ✓
 ENCHANT_EARTHSHAKER,Trzęsienie Ziemi,Earthshaker
 ENCHANT_EARTHSHAKER_EFFECT,"trafienie ma %d%% szans wywołać falę uderzeniową, która rani wrogów wokół",a hit has a %d%% chance to set off a shockwave that hurts enemies around
 ENCHANT_STORMWHISPER,Burzowy Szept,Stormwhisper
-ENCHANT_STORMWHISPER_EFFECT,trafienie ma %d%% szans wystrzelić przed siebie wiązkę błyskawic,a hit has a %d%% chance to shoot a beam of lightning ahead
+ENCHANT_STORMWHISPER_EFFECT,"trafienie ma %d%% szans wypuścić łańcuch błyskawic, który przeskakuje z wroga na wroga i ich elektryzuje","a hit has a %d%% chance to let loose a chain of lightning that leaps from enemy to enemy, charging them"
 ENCHANT_PHANTOM_WHIRL,Widmowy Wir,Phantom Whirl
 ENCHANT_PHANTOM_WHIRL_EFFECT,"trafienie ma %d%% szans przywołać widmowy topór, który zatacza krąg wokół ciebie",a hit has a %d%% chance to call a phantom axe that sweeps a circle around you
 ENCHANT_FOUND,Nowy enchant!,New enchant!
@@ -336,3 +336,15 @@ LEGENDS_UNKNOWN,nieznana legenda (%s),unknown legend (%s)
 DEV_ENCHANTER_OPEN,Zaklinacz tutaj,Enchanter here
 DEV_WORLD_ENCHANTER,Zaklinacz (najbliższa wioska),Enchanter (nearest village)
 DEV_WORLD_NO_ENCHANTER,Brak wioski w pobliżu,No village nearby
+ENCHANT_STORM_RING,Pierścień Burzy,Storm Ring
+ENCHANT_STORM_RING_EFFECT,"trafienie ma %d%% szans wywołać pierścień błyskawic, który rozchodzi się wokół wroga, wraca do niego i ściąga wrogów do środka","a hit has a %d%% chance to set off a ring of lightning that spreads around the enemy, comes back and pulls enemies in"
+ENCHANT_SKY_WRATH,Gniew Niebios,Wrath of the Skies
+ENCHANT_SKY_WRATH_EFFECT,"trafienie ma %d%% szans sprowadzić z nieba piorun na wroga w pobliżu – najpierw na naelektryzowanych, którzy obrywają mocniej","a hit has a %d%% chance to call down lightning on an enemy nearby – charged ones first, and they take more"
+ENCHANT_EMBER,Żar,Ember
+ENCHANT_EMBER_EFFECT,trafienie ma %d%% szans podpalić wroga,a hit has a %d%% chance to set the enemy on fire
+ENCHANT_PHOENIX,Feniks,Phoenix
+ENCHANT_PHOENIX_EFFECT,"trafienie ma %d%% szans wypuścić ognistego feniksa, który leci przed siebie, podpalając wrogów i ziemię","a hit has a %d%% chance to release a fiery phoenix that flies ahead, setting enemies and the ground on fire"
+ENCHANT_FIRE_TORNADO,Ogniste Tornado,Fire Tornado
+ENCHANT_FIRE_TORNADO_EFFECT,"trafienie ma %d%% szans przywołać tornado ognia, które krąży po polu walki i podpala wrogów","a hit has a %d%% chance to summon a tornado of fire that roams the fight, setting enemies on fire"
+SET_STORM,Zestaw: Burza,Set: Storm
+SET_FIRE,Zestaw: Ogień,Set: Fire
