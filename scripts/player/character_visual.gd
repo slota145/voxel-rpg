@@ -63,6 +63,14 @@ var _blow := 0.0
 var _whoosh_move := ""
 var _whoosh_t := 0.0
 var _whooshed := false
+## Which variant of the current move plays (picked at random when a move starts); variant_override >= 0
+## forces one (tools, tests).
+var _variant := 0
+var variant_override := -1
+## Diagonal cuts are this steep (radians from flat): about 26 degrees.
+const SLANT := 0.45
+## Weapon tips are kept at least this high above the feet (visual units), so blades don't sink into the ground.
+const TIP_CLEARANCE := 0.12
 
 @onready var _body: Node3D = %Body
 @onready var _head: Node3D = %Head
@@ -348,6 +356,10 @@ func animate(delta: float, speed: float, on_floor: bool, vertical_speed: float, 
 		part.position = part.position.lerp(_base[part] + targets[part], weight)
 	_hand_r.basis = _hand_r.basis.orthonormalized().slerp(hand_r, wf)
 	_hand_l.basis = _hand_l.basis.orthonormalized().slerp(hand_l, w)
+	if action != "dodge" and action != "dead" and tool.is_empty():
+		var heads := weapon_style == "axe" or weapon_style == "hammer"
+		_keep_above_ground(_hand_r, _reach_r, TIP_CLEARANCE + (0.15 if heads else 0.0))
+		_keep_above_ground(_hand_l, _reach_l if dual else 0.0, TIP_CLEARANCE + (0.15 if _off_style != "blade" else 0.0))
 	_body.rotation.x = lerp_angle(_body.rotation.x, lean, w)
 	# kept within -PI..PI: after a full spin the body stops at "one turn", which is the same as facing forward
 	_body.rotation.y = wrapf(lerp_angle(_body.rotation.y, twist, wf), -PI, PI)
@@ -365,6 +377,25 @@ func animate(delta: float, speed: float, on_floor: bool, vertical_speed: float, 
 	position.z = 0.0
 	position += Basis(Vector3.UP, rotation.y) * (pivot - turned) * scale.x
 	_update_trails()
+
+
+## Tilts a held weapon up just enough that its tip stays above the ground under the feet (y = 0 here):
+## the weapon keeps pointing the same way around, only its downward slope is limited.
+func _keep_above_ground(hand: Node3D, reach: float, clearance: float) -> void:
+	if reach <= 0.0:
+		return
+	var d := hand.basis.y.normalized()
+	if hand.position.y + d.y * reach >= clearance:
+		return
+	# at most level: a hand already low lays the weapon flat instead of pointing it up
+	var m := clampf((clearance - hand.position.y) / reach, -1.0, 0.0)
+	var flat := Vector3(d.x, 0.0, d.z)
+	flat = flat.normalized() if flat.length() > 0.001 else Vector3(0, 0, -1)
+	var want := flat * sqrt(1.0 - m * m) + Vector3(0, m, 0)
+	var axis := d.cross(want)
+	if axis.length() < 0.0001:
+		return
+	hand.basis = Basis(axis.normalized(), d.angle_to(want)) * hand.basis
 
 
 ## Feeds the trails with where the blades are while they swing.
@@ -390,6 +421,12 @@ func _update_trails() -> void:
 ## a little past it (or bounces back off the ground after a slam) and settles. The body dips and leans into
 ## the blow at the impact, heavier weapons more.
 func _attack_pose(move: String, t: float) -> Dictionary:
+	if move != _whoosh_move or t < _whoosh_t:
+		# a new move: pick its variant, the whoosh is still to come
+		_whoosh_move = move
+		_whooshed = false
+		_variant = variant_override if variant_override >= 0 else randi() % 6
+	_whoosh_t = t
 	var sw := _swing_of(move)
 	var heavy := move == "heavy"
 	var weight := (1.6 if heavy else 1.0) * (1.3 if two_handed or weapon_style == "hammer" else 1.0)
@@ -422,10 +459,6 @@ func _attack_pose(move: String, t: float) -> Dictionary:
 	var blow := smoothstep(swing_start + (impact - swing_start) * 0.4, impact, t) * (1.0 - smoothstep(impact, impact + (1.0 - impact) * 0.7, t))
 	_blow = blow
 	# the whoosh starts while the weapon hangs, so it is loudest when the blow lands
-	if move != _whoosh_move or t < _whoosh_t:
-		_whoosh_move = move
-		_whooshed = false
-	_whoosh_t = t
 	if not _whooshed and t >= swing_start * 0.75:
 		_whooshed = true
 		var weighty := heavy or two_handed or weapon_style == "hammer"
@@ -465,12 +498,13 @@ func _attack_pose(move: String, t: float) -> Dictionary:
 		if style == "axe" or style == "hammer":
 			# the axe blade and the hammer face (the weapon's -z) lead the swing
 			grip = turn * Basis(Vector3(0, -dir, 0), Vector3(0, 0, -1), Vector3(dir, 0, 0))
-		hands[0] = [CHEST_R + turn * Vector3(0, 0, -r), grip]
+		var at: Vector3 = sw.get("at", Vector3.ZERO)
+		hands[0] = [CHEST_R + at + turn * Vector3(0, 0, -r), grip]
 		if both:
 			# the other hand mirrors the swing (crossing blades)
 			var m := Basis.from_scale(Vector3(-1, 1, 1))
 			var turn_l := m * turn * m
-			hands[1] = [CHEST_L + turn_l * Vector3(0, 0, -r), m * grip * m]
+			hands[1] = [CHEST_L + Vector3(-at.x, at.y, at.z) + turn_l * Vector3(0, 0, -r), m * grip * m]
 		# the body leads: it coils further back and turns through faster than the arms
 		var body_a := lerpf(rest, from * 1.15, coil) if t < swing_start else lerpf(from * 1.15, to, sqrt(e)) + over * dir * o * 0.5
 		result.twist = body_a * float(sw.get("twist", 0.25))
@@ -528,59 +562,82 @@ static func _spun(offset: Vector3, base: Vector3, spin: Basis) -> Vector3:
 	return spin * Vector3(at.x, at.y, at.z) - base
 
 
-## How a move swings for the current weapon: plane (euler of the swing circle), from/to angles, radius, twist,
-## lean, step; over (how far past the target it carries on, in radians; below 0 = bounces back, for slams);
-## thrust (a stab), spin (turns of the body), hop (a jump), left (the other hand), both (both hands mirrored).
+## How a move swings for the current weapon (the variant picked for it): plane (euler of the swing circle),
+## from/to angles, radius, at (shift of the circle's centre), twist, lean, step; over (how far past the target
+## it carries on, in radians; below 0 = bounces back, for slams); thrust (a stab), spin (turns of the body),
+## hop (a jump), left (the other hand), both (both hands mirrored).
 ## The timing comes from the move itself (PlayerCombat.impact_of).
 func _swing_of(move: String) -> Dictionary:
+	var variants := _variants_of(move)
+	return variants[_variant % variants.size()]
+
+
+## The ways a move can swing for the current weapon. Each weapon has its own combo: blades cut quickly
+## from side to side, axes chop along steep diagonals, hammers sweep wide and flat or smash from above.
+func _variants_of(move: String) -> Array[Dictionary]:
 	var big := two_handed
-	var style := weapon_style
-	# planes: 0 = flat, around the body; OVERHEAD = from above, over the shoulder; between = diagonal cuts
-	# (below 0, swinging from + to -: from high outside down across the body; the other way: rising back)
-	if style == "fist":
+	var r := 0.58 if big else 0.52
+	if weapon_style == "fist":
 		match move:
-			"light1": return {"thrust": true, "step": 0.1}
-			"light2": return {"thrust": true, "left": true, "step": 0.1}
-			"light3": return {"plane": Vector3(0, 0, OVERHEAD), "from": 1.2, "to": -1.4, "radius": 0.42,
-				"lean": 0.1, "hop": 0.12}
-			_: return {"plane": Vector3(0, 0, OVERHEAD), "from": -2.3, "to": 1.0, "over": -0.18,
-				"both": true, "radius": 0.48, "lean": -0.3, "hop": 0.3}
+			"light1": return [{"thrust": true, "step": 0.1}]
+			"light2": return [{"thrust": true, "left": true, "step": 0.1}]
+			"light3": return [
+				{"plane": Vector3(0, 0, OVERHEAD), "from": 1.2, "to": -1.4, "radius": 0.42, "lean": 0.1, "hop": 0.12},
+				_cut("flat_out_in", 0.15, 0.42, {"lean": 0.1, "twist": 0.5})]
+			_: return [{"plane": Vector3(0, 0, OVERHEAD), "from": -2.3, "to": 1.0, "over": -0.18,
+				"both": true, "radius": 0.48, "lean": -0.3, "hop": 0.3}]
 	if dual:
 		match move:
-			"light1": return {"plane": Vector3(0, 0, -0.75), "from": 1.45, "to": -1.45}
-			"light2": return {"plane": Vector3(0, 0, -0.75), "from": 1.45, "to": -1.45, "left": true}
-			"light3": return {"plane": Vector3(0, 0, -0.95), "from": 1.6, "to": -1.3, "both": true,
-				"lean": -0.25, "step": 0.2}
-			_: return {"plane": Vector3(0, 0, 0.25), "from": -1.9, "to": -1.2,
-				"both": true, "spin": 1.0, "radius": 0.55, "lean": -0.05}
-	var r := 0.58 if big else 0.52
-	match style:
+			"light1": return [_cut("down_out_in", SLANT, r), _cut("flat_out_in", 0.15, r)]
+			"light2": return [_cut("down_out_in", SLANT, r, {"left": true}), _cut("flat_out_in", 0.15, r, {"left": true})]
+			"light3": return [
+				_cut("down_out_in", 0.95, r, {"both": true, "lean": -0.25, "step": 0.2}),
+				_cut("flat_out_in", 0.2, r, {"both": true, "lean": -0.2, "step": 0.2})]
+			_: return [{"plane": Vector3(0, 0, 0.25), "from": -1.9, "to": -1.2,
+				"both": true, "spin": 1.0, "radius": 0.55, "lean": -0.05}]
+	var slam := {"plane": Vector3(0, 0, OVERHEAD), "from": -2.3, "to": 1.0, "over": -0.18, "radius": r,
+		"lean": -0.32, "step": 0.2, "twist": 0.0}
+	match weapon_style:
 		"axe":
 			match move:
-				"light1": return {"plane": Vector3(0, 0, -0.9), "from": 1.6, "to": -1.3, "radius": r}
-				"light2": return {"plane": Vector3(0, 0, -0.45), "from": -1.6, "to": 1.4, "radius": r}
-				"light3": return {"plane": Vector3(0, 0, OVERHEAD), "from": -2.3, "to": 1.0, "over": -0.18,
-					"radius": r, "lean": -0.32, "step": 0.2, "twist": 0.0}
-				_: return {"plane": Vector3(0, 0, OVERHEAD - 0.1), "from": -2.4, "to": 1.05, "over": -0.18, "radius": r + 0.04,
-					"lean": -0.35, "hop": 0.45, "twist": 0.0, "step": 0.25}
+				"light1": return [_cut("down_out_in", 0.7, r), _cut("down_out_in", 0.55, r, {"lean": -0.2})]
+				"light2": return [_cut("down_in_out", 0.65, r), _cut("flat_in_out", 0.2, r)]
+				"light3": return [slam, _cut("down_in_out", 1.0, r, {"lean": -0.3, "step": 0.2})]
+				_: return [{"plane": Vector3(0, 0, OVERHEAD - 0.1), "from": -2.4, "to": 1.05, "over": -0.18, "radius": r + 0.04,
+					"lean": -0.35, "hop": 0.45, "twist": 0.0, "step": 0.25}]
 		"hammer":
 			match move:
-				"light1": return {"plane": Vector3(0, 0, -0.55), "from": 1.5, "to": -1.4, "radius": r,
-					"twist": 0.35}
-				"light2": return {"plane": Vector3(0, 0, OVERHEAD), "from": 1.1, "to": -1.5, "radius": r,
-					"lean": 0.08, "twist": 0.0}
-				"light3": return {"plane": Vector3(0, 0, OVERHEAD), "from": -2.3, "to": 1.0, "over": -0.18,
-					"radius": r, "lean": -0.35, "step": 0.2, "twist": 0.0, "hop": 0.15}
-				_: return {"plane": Vector3(0, 0, OVERHEAD - 0.1), "from": -2.4, "to": 1.0, "over": -0.18, "radius": r + 0.04,
-					"lean": -0.4, "hop": 0.6, "twist": 0.0, "step": 0.25}
+				"light1": return [_cut("flat_out_in", 0.1, r, {"twist": 0.35}), _cut("flat_out_in", 0.3, r, {"twist": 0.35})]
+				"light2": return [_cut("flat_in_out", 0.15, r, {"twist": 0.35}),
+					{"plane": Vector3(0, 0, OVERHEAD), "from": 1.1, "to": -1.5, "radius": r, "lean": 0.08, "twist": 0.0}]
+				"light3": return [slam, _cut("down_out_in", 0.8, r, {"lean": -0.3, "step": 0.2})]
+				_: return [{"plane": Vector3(0, 0, OVERHEAD - 0.1), "from": -2.4, "to": 1.0, "over": -0.18, "radius": r + 0.04,
+					"lean": -0.4, "hop": 0.6, "twist": 0.0, "step": 0.25}]
 	# blades
 	match move:
-		"light1": return {"plane": Vector3(0, 0, -0.75), "from": 1.4, "to": -1.5, "radius": r}
-		"light2": return {"plane": Vector3(0, 0, -0.75), "from": -1.5, "to": 1.4, "radius": r}
+		"light1": return [_cut("down_out_in", SLANT, r), _cut("flat_out_in", 0.15, r)]
+		"light2": return [_cut("down_in_out", SLANT, r), _cut("up_in_out", 0.4, r)]
 		"light3":
 			if big:
-				return {"plane": Vector3(0, 0, OVERHEAD), "from": -2.3, "to": 1.0, "over": -0.18, "radius": r,
-					"lean": -0.3, "step": 0.2, "twist": 0.0}
-			return {"thrust": true, "lean": -0.28, "step": 0.28}
-	return {"plane": Vector3(0, 0, 0.2), "from": -1.9, "to": -1.2, "radius": r + 0.05,
-		"spin": 1.0, "lean": -0.08, "step": 0.15}
+				return [slam, _cut("down_out_in", 1.0, r, {"lean": -0.3, "step": 0.2})]
+			return [{"thrust": true, "lean": -0.28, "step": 0.28},
+				_cut("down_out_in", 1.0, r, {"lean": -0.25, "step": 0.22})]
+	return [{"plane": Vector3(0, 0, 0.2), "from": -1.9, "to": -1.2, "radius": r + 0.05,
+		"spin": 1.0, "lean": -0.08, "step": 0.15}]
+
+
+## A cut along a tilted circle. kind: down_out_in (from high on the weapon's side down across the body),
+## down_in_out (from high across the body down and out), up_in_out (rising back), flat_out_in, flat_in_out
+## (sweeps); slant: tilt from flat (radians); extra: more swing settings.
+static func _cut(kind: String, slant: float, radius: float, extra := {}) -> Dictionary:
+	var sw := {"radius": radius}
+	match kind:
+		"down_out_in", "flat_out_in":
+			sw.merge({"plane": Vector3(0, 0, -slant), "from": 1.45, "to": -1.3})
+		"up_in_out":
+			sw.merge({"plane": Vector3(0, 0, -slant), "from": -1.5, "to": 1.4})
+		"down_in_out", "flat_in_out":
+			# starts across the body, in front of the face: the circle sits a bit further forward
+			sw.merge({"plane": Vector3(0, 0, slant), "from": -1.45, "to": 1.3, "at": Vector3(0, 0, -0.18)})
+	sw.merge(extra, true)
+	return sw

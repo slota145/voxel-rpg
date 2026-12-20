@@ -1,12 +1,15 @@
 extends SceneTree
 ## Pictures of the attack poses (for checking the animations without playing): for each weapon setup a grid of
-## characters, one row per move (light1, light2, light3, heavy), columns at key moments of the move: drawn back,
+## characters (one picture per variant of the moves), one row per move (light1, light2, light3, heavy), columns at key moments of the move: drawn back,
 ## hanging at the top, the swing halfway, the impact (when the hit lands), and carrying through after it.
 ## Needs a window: xvfb-run godot --path . --resolution 1280x720 -s res://tools/pose_shots.gd -- <output folder>
+## [setup or "all"] [back]   (back: seen from behind, like in the game)
 
 const MOVES := ["light1", "light2", "light3", "heavy"]
+## Each move can swing in a few ways (CharacterVisual picks one at random): one picture per variant.
+const VARIANTS := 2
 ## Moments as parts of the time to the impact (1 = impact); above 1: part of the time after it, plus 1.
-const MOMENTS := [0.5, 0.82, 0.93, 1.0, 1.3]
+const MOMENTS := [0.3, 0.55, 0.8, 1.0, 1.3]
 const SETUPS := {
 	"fist": ["", ""], "sword": ["sword", ""], "sword_shield": ["sword", "shield_iron"], "dual": ["sword", "axe"],
 	"greatsword": ["greatsword", ""], "axe": ["axe", ""], "greataxe": ["greataxe", ""], "hammer": ["hammer", ""],
@@ -21,7 +24,9 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out := args[0] if args.size() > 0 else "user://poses"
-	var only := args[1] if args.size() > 1 else ""
+	var only := args[1] if args.size() > 1 and args[1] != "all" else ""
+	# "back": seen from behind, as the player sees the character
+	var back := args.size() > 2 and args[2] == "back"
 	DirAccess.make_dir_recursive_absolute(out)
 	var loot: LootConfig = load("res://data/loot/default.tres")
 	var combat: CombatConfig = load("res://data/combat/default.tres")
@@ -65,24 +70,26 @@ func _run() -> void:
 				p.position = Vector3(col * 2.3, -row * 3.1, 0)
 				p.camera_rig.get_node("%Camera").current = false
 				p.visual.set_equipment(inv)
-				p.visual.rotation.y = -2.2
+				p.visual.rotation.y = 0.35 if back else -2.2
 				players.append(p)
 		await process_frame
 		cam.current = true
-		for k in 40:
-			for i in players.size():
-				var v := players[i].visual
-				var move: String = MOVES[i / MOMENTS.size()]
-				var impact := PlayerCombat.impact_of(move)
-				var m: float = MOMENTS[i % MOMENTS.size()]
-				v.set_action(move, impact * m if m <= 1.0 else impact + (1.0 - impact) * (m - 1.0))
-				v.animate(1.0 / 60.0, 0.0, true, 0.0, false)
-		for i in 4:
-			await process_frame
-		await RenderingServer.frame_post_draw
-		var path := out.path_join("pose_%s.png" % setup)
-		root.get_texture().get_image().save_png(path)
-		print("saved ", path)
+		for variant in VARIANTS:
+			for k in 40:
+				for i in players.size():
+					var v := players[i].visual
+					v.variant_override = variant
+					var move: String = MOVES[i / MOMENTS.size()]
+					var impact := PlayerCombat.impact_of(move)
+					var m: float = MOMENTS[i % MOMENTS.size()]
+					v.set_action(move, impact * m if m <= 1.0 else impact + (1.0 - impact) * (m - 1.0))
+					v.animate(1.0 / 60.0, 0.0, true, 0.0, false)
+			for i in 4:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			var path := out.path_join("pose_%s_%d.png" % [setup, variant + 1])
+			root.get_texture().get_image().save_png(path)
+			print("saved ", path)
 		stage.queue_free()
 		await process_frame
 	quit()
