@@ -17,6 +17,10 @@ var pitch := deg_to_rad(-18.0)
 ## Shake: grows with hits (shake()), fades by itself; the camera wobbles by its square.
 var trauma := 0.0
 var _shake_t := 0.0
+## Punch: a short push of the camera towards a blow and a slight zoom in (punch()), fading fast.
+var _punch := 0.0
+var _punch_dir := Vector3.ZERO
+var _fov := 75.0
 
 @onready var _player: Player = get_parent()
 @onready var _arm: SpringArm3D = %Arm
@@ -26,6 +30,7 @@ var _shake_t := 0.0
 func _ready() -> void:
 	top_level = true  # follows the player by code, not by turning with it
 	_arm.add_excluded_object(_player.get_rid())
+	_fov = _camera.fov
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -45,11 +50,21 @@ func _process(delta: float) -> void:
 	var k := trauma * trauma
 	_camera.h_offset = (sin(_shake_t * 61.0) + sin(_shake_t * 37.0) * 0.6) * 0.09 * k
 	_camera.v_offset = (sin(_shake_t * 53.0 + 1.3) + sin(_shake_t * 29.0) * 0.6) * 0.09 * k
+	_punch *= exp(-delta * 9.0)
+	global_position += _punch_dir * 0.3 * _punch
+	_camera.v_offset -= 0.06 * _punch
+	_camera.fov = _fov * (1.0 - 0.06 * _punch)
 
 
 ## Shakes the camera (0..1: a light hit .. a big slam).
 func shake(amount: float) -> void:
 	trauma = clampf(maxf(trauma, amount), 0.0, 1.0)
+
+
+## Pushes the camera a little towards a blow (direction on the ground) and zooms in for a moment (0..1).
+func punch(direction: Vector3, amount: float) -> void:
+	_punch_dir = Vector3(direction.x, 0, direction.z).normalized()
+	_punch = clampf(maxf(_punch, amount), 0.0, 1.0)
 
 
 ## Turns the camera: x to the right, y down (like mouse movement).
