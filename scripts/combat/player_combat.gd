@@ -333,7 +333,6 @@ func _start_light(step_number: int, move_dir: Vector3) -> void:
 	_hit_done = false
 	_aim(move_dir)
 	_set_state(State.LIGHT)
-	Sfx.play(_player, "swing_heavy" if _player.visual.two_handed else "swing", null, -3.0)
 
 
 func _start_heavy(move_dir: Vector3) -> void:
@@ -343,7 +342,6 @@ func _start_heavy(move_dir: Vector3) -> void:
 	_hit_done = false
 	_aim(move_dir)
 	_set_state(State.HEAVY)
-	Sfx.play(_player, "swing_heavy", null, -2.0, 0.04)
 
 
 func _start_dodge(move_dir: Vector3) -> void:
