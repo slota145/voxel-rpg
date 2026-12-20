@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Enchant" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/enchant.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "earthshaker"
+name_key = "ENCHANT_EARTHSHAKER"
+description_key = "ENCHANT_EARTHSHAKER_EFFECT"
+fits = 0
+effect = 0
+chance = 0.22
+power = 1.2
+size = 4.5
+color = Color(1.0, 0.62, 0.25, 1)

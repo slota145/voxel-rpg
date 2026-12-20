@@ -11,8 +11,12 @@ signal hit_taken(amount: float, result: String)
 signal struck(count: int, heavy: bool, crit: bool)
 ## A blow landed (hit or not): the moment the weapon reaches its target.
 signal blow_landed(heavy: bool)
-## A legendary weapon's effect happened.
-signal legend_triggered(legend: Legend)
+## An enchant's effect happened (legendary ones too).
+signal enchant_triggered(enchant: Enchant)
+
+## The same enchant does not happen again sooner than this (s); a second time in a row comes this much later.
+const ENCHANT_GAP := 0.3
+const ENCHANT_REPEAT := 0.15
 
 enum State { READY, LIGHT, HEAVY, DODGE, BLOCK, DEAD }
 
@@ -49,9 +53,11 @@ var stamina_short := 10.0
 ## Numbers from the level and the worn items (set_stats).
 var stats: PlayerStats
 var rng := RandomNumberGenerator.new()
-## Tests: a fixed chance of legend effects and critical hits (negative: the real ones).
-var forced_legend_chance := -1.0
+## Tests: a fixed chance of enchant effects and critical hits (negative: the real ones).
+var forced_enchant_chance := -1.0
 var forced_crit_chance := -1.0
+## Time (s) of each enchant's last effect, so the same one waits ENCHANT_GAP.
+var _enchant_last := {}
 ## Developer mode: takes no damage; stamina never runs out.
 var invulnerable := false
 var endless_stamina := false
@@ -374,7 +380,7 @@ func _aim(move_dir: Vector3) -> void:
 		_player.visual.rotation.y = atan2(-dir.x, -dir.z)
 
 
-## Hits every enemy in front within reach; a legendary weapon may add its effect.
+## Hits every enemy in front within reach; enchants may add their effects.
 func _strike(multiplier: float, reach: float, arc: float, heavy: bool) -> void:
 	blow_landed.emit(heavy)
 	var forward := facing_dir()
@@ -396,10 +402,27 @@ func _strike(multiplier: float, reach: float, arc: float, heavy: bool) -> void:
 		count += 1
 	if hit_any:
 		struck.emit(count, heavy, any_crit)
-		for legend in stats.legends:
-			var chance := forced_legend_chance if forced_legend_chance >= 0.0 else legend.chance
-			if rng.randf() < chance:
-				_legend(legend)
+		_trigger_enchants()
+
+
+## Enchants that happen on a hit: each by its summed chance; over 100% it happens surely and the rest is the
+## chance of a second time right after. The same effect waits ENCHANT_GAP before happening again.
+func _trigger_enchants() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	for entry in stats.enchants:
+		var e: Enchant = entry.enchant
+		if e.fits != Enchant.Fits.WEAPON or now - float(_enchant_last.get(e.id, -10.0)) < ENCHANT_GAP:
+			continue
+		var chance := forced_enchant_chance if forced_enchant_chance >= 0.0 else float(entry.chance)
+		var times := floori(chance) + (1 if rng.randf() < chance - floorf(chance) else 0)
+		if times <= 0:
+			continue
+		_enchant_last[e.id] = now
+		_enchant(e, float(entry.power))
+		for k in mini(times, 2) - 1:
+			await get_tree().create_timer(ENCHANT_REPEAT, false).timeout
+			if is_inside_tree():
+				_enchant(e, float(entry.power))
 
 
 func _hit_enemy(enemy: Enemy, multiplier: float, heavy: bool, from: Vector3) -> bool:
@@ -410,15 +433,15 @@ func _hit_enemy(enemy: Enemy, multiplier: float, heavy: bool, from: Vector3) -> 
 	return crit
 
 
-## A legendary effect: a shockwave ahead, a lightning beam forward, or a phantom axe around the player.
-func _legend(legend: Legend) -> void:
+## An enchant's effect: a shockwave ahead, a lightning beam forward, or a phantom axe around the player.
+func _enchant(e: Enchant, power: float) -> void:
 	var forward := facing_dir()
 	var origin := _player.global_position
 	var center := origin
-	match legend.effect:
-		Legend.Effect.SHOCKWAVE:
+	match e.effect:
+		Enchant.Effect.SHOCKWAVE:
 			center = origin + forward * 1.6
-		Legend.Effect.LIGHTNING:
+		Enchant.Effect.LIGHTNING:
 			center = origin + Vector3(0, 1.1, 0)
 	for enemy in enemies():
 		var to := enemy.global_position - center
@@ -426,17 +449,17 @@ func _legend(legend: Legend) -> void:
 			continue
 		to.y = 0.0
 		var inside := false
-		if legend.effect == Legend.Effect.LIGHTNING:
+		if e.effect == Enchant.Effect.LIGHTNING:
 			var along := to.dot(forward)
 			var side := (to - forward * along).length()
-			inside = along > -0.5 and along < legend.size and side < 1.0 + enemy.radius()
+			inside = along > -0.5 and along < e.size and side < 1.0 + enemy.radius()
 		else:
-			inside = to.length() - enemy.radius() < legend.size
+			inside = to.length() - enemy.radius() < e.size
 		if inside:
-			_hit_enemy(enemy, legend.power, legend.effect == Legend.Effect.SHOCKWAVE, center)
-	LegendEffect.spawn(_effects(), legend, center, forward)
+			_hit_enemy(enemy, power, e.effect == Enchant.Effect.SHOCKWAVE, center)
+	EnchantEffect.spawn(_effects(), e, center, forward)
 	Sfx.play(_player, "legend", null, -2.0, 0.03)
-	legend_triggered.emit(legend)
+	enchant_triggered.emit(e)
 
 
 ## Moves the player out of enemies' bodies (bumping into them, without climbing on top); not while rolling.

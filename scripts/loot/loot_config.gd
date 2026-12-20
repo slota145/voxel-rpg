@@ -1,11 +1,11 @@
 class_name LootConfig
 extends Resource
-## Everything about loot (GDD 8, 9): rarities, kinds of items, properties, legends, drop chances, the bag,
+## Everything about loot (GDD 8, 9): rarities, kinds of items, enchants, legends, drop chances, the bag,
 ## and the materials items are salvaged into. Data file: data/loot/default.tres.
 
 @export var rarities: Array[ItemRarity] = []
 @export var bases: Array[ItemBase] = []
-@export var affixes: Array[ItemAffix] = []
+@export var enchants: Array[Enchant] = []
 @export var legends: Array[Legend] = []
 ## The kind a new character starts with in its hand.
 @export var starter := "sword"
@@ -16,8 +16,10 @@ extends Resource
 @export var max_drop_chance := 0.9
 ## Chance of a second item in the same bag.
 @export var second_item_chance := 0.15
-## Property values vary between this part and the full value.
-@export var roll_low := 0.7
+## Chance that an item gets one enchant slot more than its rarity gives.
+@export var extra_slot_chance := 0.03
+## Chance that a defeated enemy leaves an enchant (times its kind's xp_factor).
+@export var enchant_drop_chance := 0.02
 
 @export_group("Bag and materials")
 @export var bag_size := 30
@@ -43,10 +45,10 @@ func base(id: String) -> ItemBase:
 	return null
 
 
-func affix(id: String) -> ItemAffix:
-	for a in affixes:
-		if a.id == id:
-			return a
+func enchant(id: String) -> Enchant:
+	for e in enchants:
+		if e.id == id:
+			return e
 	return null
 
 

@@ -139,13 +139,11 @@ STATS_SPEED,Szybkość ataku: %d%%,Attack speed: %d%%
 STATS_HEALTH,Zdrowie: %d,Health: %d
 STATS_STAMINA,Wytrzymałość: %d,Stamina: %d
 STATS_ARMOR,Pancerz: %d (−%d%% obrażeń),Armour: %d (−%d%% damage)
-STATS_CRIT,Trafienie krytyczne: %d%%,Critical hit: %d%%
 STATS_SHORT_DAMAGE,obrażenia,damage
 STATS_SHORT_SPEED,szybkość %,speed %
 STATS_SHORT_HEALTH,zdrowie,health
 STATS_SHORT_STAMINA,wytrzymałość,stamina
 STATS_SHORT_ARMOR,pancerz,armour
-STATS_SHORT_CRIT,kryt. %,crit %
 EQUIP_NOTHING,Nic tu nie ma.,There is nothing here.
 EQUIP_LEVEL,Potrzebny poziom %d.,Needs level %d.
 EQUIP_NOT_OFFHAND,Do drugiej ręki pasuje tylko broń jednoręczna albo tarcza.,Only a one-handed weapon or a shield fits the other hand.
@@ -174,20 +172,9 @@ ITEM_BOOTS,Buty,Boots
 ITEM_GREAVES,Nagolenniki,Greaves
 ITEM_AMULET,Amulet,Amulet
 ITEM_RING,Pierścień,Ring
-AFFIX_HEALTH,+%d zdrowia,+%d health
-AFFIX_ARMOR,+%d pancerza,+%d armour
-AFFIX_STAMINA,+%d wytrzymałości,+%d stamina
-AFFIX_DAMAGE,+%d%% obrażeń,+%d%% damage
-AFFIX_ATTACK_SPEED,+%d%% szybkości ataku,+%d%% attack speed
-AFFIX_CRIT,+%d%% szansy na trafienie krytyczne,+%d%% critical hit chance
-AFFIX_HEALTH_REGEN,+%d%% odnawiania zdrowia,+%d%% health regeneration
-AFFIX_STAMINA_REGEN,+%d%% odnawiania wytrzymałości,+%d%% stamina regeneration
 LEGEND_EARTHSHAKER,Trzęsienie Ziemi,Earthshaker
-LEGEND_EARTHSHAKER_EFFECT,"Legenda: trafienie ma %d%% szans wywołać falę uderzeniową, która rani wszystkich wrogów wokół.",Legend: a hit has a %d%% chance to set off a shockwave that hurts all enemies around.
 LEGEND_STORMWHISPER,Burzowy Szept,Stormwhisper
-LEGEND_STORMWHISPER_EFFECT,Legenda: trafienie ma %d%% szans wystrzelić przed siebie wiązkę błyskawic.,Legend: a hit has a %d%% chance to shoot a beam of lightning ahead.
 LEGEND_PHANTOM_WHIRL,Widmowy Wir,Phantom Whirl
-LEGEND_PHANTOM_WHIRL_EFFECT,"Legenda: trafienie ma %d%% szans przywołać widmowy topór, który zatacza krąg wokół ciebie i rani wrogów.",Legend: a hit has a %d%% chance to call a phantom axe that sweeps a circle around you and hurts enemies.
 MAT_ESSENCE_UNCOMMON,Niezwykła esencja,Uncommon essence
 MAT_ESSENCE_RARE,Rzadka esencja,Rare essence
 MAT_ESSENCE_EPIC,Epicka esencja,Epic essence
@@ -256,7 +243,7 @@ DEV_ITEM_CREATE,Stwórz,Create
 DEV_ITEM_RANDOM,5 losowych,5 random
 DEV_ITEM_LEGENDS,Wszystkie legendy,All legends
 DEV_ITEM_EMPTY,Opróżnij plecak,Empty the bag
-DEV_ITEM_HINT,Legenda sama wybiera rodzaj i robi przedmiot legendarnym. Cechy są losowane jak w łupie.,A legend picks its own kind and makes the item legendary. Properties are rolled like in loot.
+DEV_ITEM_HINT,Legenda sama wybiera rodzaj i robi przedmiot legendarnym. Sloty na enchanty losują się jak w łupie.,A legend picks its own kind and makes the item legendary. Enchant slots are rolled like in loot.
 DEV_ITEM_CREATED,Do plecaka: %s,Into the bag: %s
 DEV_ITEMS_ADDED,Dodano przedmiotów: %d,Items added: %d
 DEV_ITEMS_ADDED_FULL,Dodano przedmiotów: %d – plecak jest pełny!,Items added: %d – the bag is full!
@@ -300,3 +287,33 @@ OPTIONS_CAMERA_HINT,Zza ramienia,Over the shoulder
 PAUSE_OPTIONS,Opcje,Options
 PAUSE_SAVE,Zapisz grę,Save game
 PAUSE_SAVED,Zapisano ✓,Saved ✓
+ENCHANT_EARTHSHAKER,Trzęsienie Ziemi,Earthshaker
+ENCHANT_EARTHSHAKER_EFFECT,"trafienie ma %d%% szans wywołać falę uderzeniową, która rani wrogów wokół",a hit has a %d%% chance to set off a shockwave that hurts enemies around
+ENCHANT_STORMWHISPER,Burzowy Szept,Stormwhisper
+ENCHANT_STORMWHISPER_EFFECT,trafienie ma %d%% szans wystrzelić przed siebie wiązkę błyskawic,a hit has a %d%% chance to shoot a beam of lightning ahead
+ENCHANT_PHANTOM_WHIRL,Widmowy Wir,Phantom Whirl
+ENCHANT_PHANTOM_WHIRL_EFFECT,"trafienie ma %d%% szans przywołać widmowy topór, który zatacza krąg wokół ciebie",a hit has a %d%% chance to call a phantom axe that sweeps a circle around you
+ENCHANT_FOUND,Nowy enchant!,New enchant!
+ENCHANT_LEVEL_UP,Enchant silniejszy!,Enchant stronger!
+ENCHANT_COPY,Kopia enchantu (%d/%d do następnego poziomu),Enchant copy (%d/%d to the next level)
+ENCHANT_MAXED,Enchant już na najwyższym poziomie,Enchant already at the highest level
+ENCHANT_NO_SLOT,Ten przedmiot nie ma takiego slotu.,This item has no such slot.
+ENCHANT_NOT_FOUND,Nie masz jeszcze tego enchantu.,You have not found this enchant yet.
+ENCHANT_DOES_NOT_FIT,Ten enchant nie pasuje do tego przedmiotu.,This enchant does not fit this item.
+ENCHANT_EMPTY_SLOT,pusty slot,empty slot
+ENCHANT_TAKE_OUT,Wyjmij,Take out
+ENCHANT_NONE_FIT,"Nie masz enchantu, który pasuje do tego przedmiotu.",You have no enchant that fits this item.
+ENCHANT_FITS_WEAPON,"na broń, biżuterię","weapons, jewellery"
+ENCHANT_FITS_ARMOR,"na zbroję, tarcze, biżuterię","armour, shields, jewellery"
+ENCHANTS_TITLE,Kolekcja enchantów,Enchant collection
+ENCHANTS_FOUND,Znalezione: %d z %d. Enchanty zostają na zawsze; ten sam można włożyć do wielu slotów (szanse się sumują).,Found: %d of %d. Enchants stay forever; the same one can go into many slots (the chances add up).
+ENCHANTS_COPIES,kopie: %d/%d do następnego poziomu,copies: %d/%d to the next level
+ENCHANTS_MAX,najwyższy poziom,highest level
+BAG_TAB_ENCHANTS,Enchanty,Enchants
+STATS_ENCHANTS,Enchanty,Enchants
+ITEM_HEALTH,Zdrowie: %d,Health: %d
+ITEM_STAMINA,Wytrzymałość: %d,Stamina: %d
+ITEM_SLOTS,Sloty na enchanty: %d (dotknij slotu poniżej),Enchant slots: %d (tap a slot below)
+DEV_ENCHANT_FIND,Znajdź enchant,Find an enchant
+DEV_ENCHANTS_ALL,Wszystkie enchanty (V),All enchants (V)
+DEV_ENCHANTS_ADDED,Dodano enchantów: %d,Enchants added: %d

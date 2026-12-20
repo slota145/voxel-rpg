@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Enchant" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/enchant.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "phantom_whirl"
+name_key = "ENCHANT_PHANTOM_WHIRL"
+description_key = "ENCHANT_PHANTOM_WHIRL_EFFECT"
+fits = 0
+effect = 2
+chance = 0.2
+power = 1.1
+size = 3.2
+color = Color(0.7, 0.5, 1.0, 1)

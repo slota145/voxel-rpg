@@ -1,16 +1,12 @@
 [gd_resource type="Resource" script_class="Legend" format=3]
 
 [ext_resource type="Script" path="res://scripts/loot/legend.gd" id="1_s"]
+[ext_resource type="Resource" path="res://data/loot/enchants/phantom_whirl.tres" id="3_e"]
 [ext_resource type="Resource" path="res://data/loot/items/axe.tres" id="2_b"]
 
 [resource]
 script = ExtResource("1_s")
 id = "phantom_whirl"
 name_key = "LEGEND_PHANTOM_WHIRL"
-description_key = "LEGEND_PHANTOM_WHIRL_EFFECT"
 base = ExtResource("2_b")
-effect = 2
-chance = 0.2
-power = 1.1
-size = 3.2
-color = Color(0.7, 0.5, 1.0, 1)
+enchant = ExtResource("3_e")

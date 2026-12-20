@@ -47,6 +47,16 @@ func all_legends(level: int) -> int:
 	return added
 
 
+## Every enchant into the collection, at a level (1..5); returns how many.
+func all_enchants(level: int) -> int:
+	var inv := world.inventory
+	for e in world.loot_config.enchants:
+		inv.enchants[e.id] = {"level": clampi(level, 1, Enchant.MAX_LEVEL), "copies": 0}
+	inv.changed.emit()
+	world.mark_character_changed()
+	return world.loot_config.enchants.size()
+
+
 ## Empties the bag (worn items stay); returns how many items were taken away.
 func empty_bag() -> int:
 	var inv := world.inventory

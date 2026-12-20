@@ -1,8 +1,8 @@
 class_name InventoryScreen
 extends Control
 ## The bag (GDD 8, 9): what the character wears (8 places) and its numbers on the left, the bag (30 places)
-## in the middle, the chosen item's details and what can be done with it on the right. A second tab lists
-## the materials from salvaged items. Opening it pauses the game (like the map). Built and drawn in code.
+## in the middle, the chosen item's details, its enchant slots and what can be done with it on the right.
+## A second tab lists the materials from salvaged items, a third the enchant collection. Opening it pauses the game (like the map). Built and drawn in code.
 ## Tapping a chosen item again wears it (from the bag) or takes it off (from the worn places).
 
 signal closed
@@ -14,6 +14,7 @@ const GOOD := Color(0.5, 0.9, 0.45)
 const BAD := Color(1.0, 0.45, 0.35)
 const MUTED := Color(0.65, 0.7, 0.82)
 const LEGEND_TEXT := Color(1.0, 0.7, 0.3)
+const ENCHANT_TEXT := Color(0.6, 0.8, 1.0)
 ## Order of the worn places on screen (two columns).
 const SLOT_ORDER: Array[ItemBase.Slot] = [ItemBase.Slot.WEAPON, ItemBase.Slot.OFFHAND, ItemBase.Slot.HEAD,
 	ItemBase.Slot.CHEST, ItemBase.Slot.HANDS, ItemBase.Slot.FEET, ItemBase.Slot.AMULET, ItemBase.Slot.RING]
@@ -45,9 +46,17 @@ var _salvage_common: Button
 var _close: Button
 var _items_tab: Button
 var _materials_tab: Button
+var _enchants_tab: Button
 var _items_page: Control
 var _materials_page: Control
 var _materials_list: GridContainer
+var _enchants_page: ScrollContainer
+var _enchants_list: RichTextLabel
+## The chosen item's enchant slots (a button each) and, for the slot being filled, the enchants to choose.
+var _slots_row: HFlowContainer
+var _choices_row: HFlowContainer
+## Enchant slot being filled, or -1.
+var picking := -1
 var _confirm_salvage := false
 
 
@@ -115,6 +124,7 @@ func _ready() -> void:
 	bar.add_child(title)
 	_items_tab = _button(bar, "BAG_TAB_ITEMS", show_page.bind(false))
 	_materials_tab = _button(bar, "BAG_TAB_MATERIALS", show_page.bind(true))
+	_enchants_tab = _button(bar, "BAG_TAB_ENCHANTS", show_enchants_page)
 	_close = _button(bar, "BAG_CLOSE", close)
 
 	var pages := Control.new()
@@ -134,6 +144,14 @@ func _ready() -> void:
 	_materials_list.add_theme_constant_override("v_separation", 10)
 	_materials_page.add_child(_materials_list)
 	_materials_page.hide()
+	_enchants_page = ScrollContainer.new()
+	_enchants_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pages.add_child(_enchants_page)
+	_enchants_list = _rich(_enchants_page)
+	_enchants_list.fit_content = true
+	_enchants_list.scroll_active = false
+	_enchants_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_enchants_page.hide()
 	hide()
 
 
@@ -187,16 +205,30 @@ func _build_items_page() -> void:
 	var right := PanelContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_items_page.add_child(right)
+	# the details, the enchant slots and the actions scroll together (narrow phone screens)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(scroll)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
-	right.add_child(box)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
 	_details = _rich(box)
-	_details.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_details.fit_content = true
+	_details.scroll_active = false
 	_message = Label.new()
 	_message.add_theme_color_override("font_color", BAD)
 	_message.add_theme_font_size_override("font_size", 20)
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_message)
+	_slots_row = HFlowContainer.new()
+	_slots_row.add_theme_constant_override("h_separation", 8)
+	_slots_row.add_theme_constant_override("v_separation", 8)
+	box.add_child(_slots_row)
+	_choices_row = HFlowContainer.new()
+	_choices_row.add_theme_constant_override("h_separation", 8)
+	_choices_row.add_theme_constant_override("v_separation", 8)
+	box.add_child(_choices_row)
 	var actions := HFlowContainer.new()
 	actions.add_theme_constant_override("h_separation", 8)
 	actions.add_theme_constant_override("v_separation", 8)
@@ -274,17 +306,31 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func show_page(materials: bool) -> void:
-	_items_page.visible = not materials
-	_materials_page.visible = materials
-	_items_tab.disabled = not materials
-	_materials_tab.disabled = materials
-	if materials:
+	_set_page(1 if materials else 0)
+
+
+## The enchant collection: every enchant found, its level and copies towards the next one.
+func show_enchants_page() -> void:
+	_set_page(2)
+
+
+func _set_page(page: int) -> void:
+	_items_page.visible = page == 0
+	_materials_page.visible = page == 1
+	_enchants_page.visible = page == 2
+	_items_tab.disabled = page == 0
+	_materials_tab.disabled = page == 1
+	_enchants_tab.disabled = page == 2
+	if page == 1:
 		_fill_materials()
+	if page == 2:
+		_fill_enchants()
 
 
 func select_bag(index: int) -> void:
 	selected_bag = index
 	selected_slot = -1
+	picking = -1
 	_confirm_salvage = false
 	_message.text = ""
 	refresh()
@@ -293,6 +339,7 @@ func select_bag(index: int) -> void:
 func select_slot(slot: int) -> void:
 	selected_slot = slot
 	selected_bag = -1
+	picking = -1
 	_confirm_salvage = false
 	_message.text = ""
 	refresh()
@@ -406,8 +453,14 @@ func refresh() -> void:
 	_salvage.visible = in_bag
 	_salvage.text = tr("BAG_SALVAGE")
 	_unequip.visible = selected_slot >= 0 and item != null
+	if picking >= 0:
+		for b: Button in [_equip, _offhand, _salvage, _unequip]:
+			b.visible = false
+	_fill_slots(item)
 	if _materials_page.visible:
 		_fill_materials()
+	if _enchants_page.visible:
+		_fill_enchants()
 
 
 func _stats_text() -> String:
@@ -419,8 +472,13 @@ func _stats_text() -> String:
 		tr("STATS_HEALTH") % roundi(s.max_health),
 		tr("STATS_STAMINA") % roundi(s.max_stamina),
 		tr("STATS_ARMOR") % [roundi(s.armor), roundi(s.reduction(combat, level.level) * 100.0)],
-		tr("STATS_CRIT") % roundi(s.crit * 100.0),
 	]
+	if not s.enchants.is_empty():
+		lines.append("\n[b]%s[/b]" % tr("STATS_ENCHANTS"))
+		for entry in s.enchants:
+			var e: Enchant = entry.enchant
+			lines.append("[color=#%s]%s %s[/color] – %d%%" % [e.color.lightened(0.2).to_html(false), tr(e.name_key),
+				Enchant.roman(int(entry.level)), roundi(float(entry.chance) * 100.0)])
 	return "\n".join(lines)
 
 
@@ -437,15 +495,18 @@ func _item_text(item: Item) -> String:
 		t += tr("ITEM_SPEED") % roundi(item.base.speed * 100.0) + "\n"
 	if item.base.armor > 0.0:
 		t += tr("ITEM_ARMOR") % roundi(item.armor(combat)) + "\n"
+	if item.base.health > 0.0:
+		t += tr("ITEM_HEALTH") % roundi(item.health(combat)) + "\n"
+	if item.base.stamina > 0.0:
+		t += tr("ITEM_STAMINA") % roundi(item.stamina()) + "\n"
 	if item.base.is_shield():
 		t += tr("ITEM_BLOCK") % roundi((1.0 - item.base.block) * 100.0) + "\n"
-	for a in item.affixes:
-		var affix := inventory.config.affix(str(a.id))
-		if affix:
-			t += "[color=#%s]%s[/color]\n" % [GOOD.to_html(false), tr(affix.name_key) % int(a.value)]
-	if item.legend:
-		t += "\n[color=#%s]%s[/color]\n" % [LEGEND_TEXT.to_html(false),
-			tr(item.legend.description_key) % roundi(item.legend.chance * 100.0)]
+	if item.legend and item.legend.enchant:
+		var e := item.legend.enchant
+		t += "\n[color=#%s]★ %s V[/color]\n[color=#%s]%s[/color]\n" % [LEGEND_TEXT.to_html(false), tr(e.name_key),
+			MUTED.to_html(false), tr(e.description_key) % roundi(e.chance_at(Enchant.MAX_LEVEL) * 100.0)]
+	if item.slot_count() > 0:
+		t += "\n" + tr("ITEM_SLOTS") % item.slot_count() + "\n"
 	if selected_bag >= 0:
 		t += _comparison(item)
 	return t
@@ -466,7 +527,6 @@ func _comparison(item: Item) -> String:
 	parts.append(_diff("STATS_SHORT_HEALTH", then.max_health - now.max_health))
 	parts.append(_diff("STATS_SHORT_STAMINA", then.max_stamina - now.max_stamina))
 	parts.append(_diff("STATS_SHORT_ARMOR", then.armor - now.armor))
-	parts.append(_diff("STATS_SHORT_CRIT", (then.crit - now.crit) * 100.0))
 	parts = parts.filter(func(p: String) -> bool: return not p.is_empty())
 	var worn := inventory.worn(item.base.slot)
 	var t := "\n[color=#%s]%s[/color]\n" % [MUTED.to_html(false),
@@ -480,6 +540,82 @@ func _diff(key: String, value: float) -> String:
 	if v == 0:
 		return ""
 	return "[color=#%s]%s %s%d[/color]" % [(GOOD if v > 0 else BAD).to_html(false), tr(key), "+" if v > 0 else "", v]
+
+
+# --- enchants ---
+
+## A button for each enchant slot of the chosen item; pressing one lists the enchants that can go there.
+func _fill_slots(item: Item) -> void:
+	for row: Control in [_slots_row, _choices_row]:
+		for child in row.get_children():
+			row.remove_child(child)
+			child.queue_free()
+	if item == null:
+		return
+	for i in item.slot_count():
+		var id := item.enchants[i]
+		var e := inventory.config.enchant(id) if id != "" else null
+		var label := "◆ %s %s" % [tr(e.name_key), Enchant.roman(inventory.enchant_level(id))] if e else "◇ " + tr("ENCHANT_EMPTY_SLOT")
+		var b := _button(_slots_row, label, pick_slot.bind(i))
+		b.add_theme_font_size_override("font_size", 20)
+		b.toggle_mode = true
+		b.set_pressed_no_signal(i == picking)
+	if picking < 0 or picking >= item.slot_count():
+		return
+	var any := false
+	for e in inventory.config.enchants:
+		if inventory.enchant_problem(item, picking, e.id).is_empty() and e.id != item.enchants[picking]:
+			var b := _button(_choices_row, "%s %s" % [tr(e.name_key), Enchant.roman(inventory.enchant_level(e.id))],
+				put_enchant.bind(e.id))
+			b.add_theme_color_override("font_color", e.color.lightened(0.3))
+			b.add_theme_font_size_override("font_size", 20)
+			any = true
+	if item.enchants[picking] != "":
+		_button(_choices_row, "ENCHANT_TAKE_OUT", take_out_enchant).add_theme_font_size_override("font_size", 20)
+	elif not any:
+		var none := Label.new()
+		none.text = "ENCHANT_NONE_FIT"
+		none.theme_type_variation = &"MutedLabel"
+		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		none.custom_minimum_size = Vector2(260, 0)
+		_choices_row.add_child(none)
+
+
+## Chooses an enchant slot of the chosen item to fill (again: closes the choice).
+func pick_slot(slot: int) -> void:
+	picking = -1 if picking == slot else slot
+	refresh()
+
+
+## Puts an enchant from the collection into the slot being filled.
+func put_enchant(id: String) -> void:
+	var item := selected_item()
+	if item and inventory.place_enchant(item, picking, id):
+		picking = -1
+	refresh()
+
+
+func take_out_enchant() -> void:
+	inventory.remove_enchant(selected_item(), picking)
+	picking = -1
+	refresh()
+
+
+func _fill_enchants() -> void:
+	var t := "[b]%s[/b]\n[color=#%s]%s[/color]\n\n" % [tr("ENCHANTS_TITLE"), MUTED.to_html(false),
+		tr("ENCHANTS_FOUND") % [inventory.enchants.size(), inventory.config.enchants.size()]]
+	for e in inventory.config.enchants:
+		var lvl := inventory.enchant_level(e.id)
+		if lvl == 0:
+			t += "[color=#%s]? ? ?[/color]\n\n" % MUTED.to_html(false)
+			continue
+		var copies := inventory.enchant_copies(e.id)
+		var next := tr("ENCHANTS_COPIES") % [copies.x, copies.y] if lvl < Enchant.MAX_LEVEL else tr("ENCHANTS_MAX")
+		t += "[color=#%s][b]%s %s[/b][/color]  [color=#%s]%s · %s[/color]\n%s\n\n" % [e.color.lightened(0.2).to_html(false),
+			tr(e.name_key), Enchant.roman(lvl), MUTED.to_html(false),
+			tr("ENCHANT_FITS_WEAPON" if e.fits == Enchant.Fits.WEAPON else "ENCHANT_FITS_ARMOR"), next,
+			tr(e.description_key) % roundi(e.chance_at(lvl) * 100.0)]
+	_enchants_list.text = t
 
 
 func _fill_materials() -> void:

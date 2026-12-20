@@ -628,6 +628,27 @@ func _drop_loot(enemy: Enemy) -> void:
 	var mats := loot_roller.drop_materials(enemy.type, enemy.level, loot_rng)
 	if not items.is_empty() or not mats.is_empty():
 		drop_bag(items, enemy.global_position, mats)
+	var found := loot_roller.drop_enchant(enemy.type, loot_rng)
+	if found:
+		find_enchant(found)
+
+
+## An enchant joins the collection (a copy raises its level): a banner says what happened.
+func find_enchant(e: Enchant) -> void:
+	var before := inventory.enchant_level(e.id)
+	var after := inventory.add_enchant(e.id)
+	var title := tr(e.name_key) + " " + Enchant.roman(after)
+	if before == 0:
+		_banner.show_message(tr("ENCHANT_FOUND"), title)
+	elif after > before:
+		_banner.show_message(tr("ENCHANT_LEVEL_UP"), title)
+	else:
+		var copies := inventory.enchant_copies(e.id)
+		_banner.show_message(tr("ENCHANT_COPY") % [copies.x, copies.y] if after < Enchant.MAX_LEVEL
+			else tr("ENCHANT_MAXED"), title)
+	Sfx.play(self, "legend", null, -4.0)
+	_character_dirty = true
+	save_progress()
 
 
 func drop_bag(items: Array[Item], at: Vector3, mats := {}) -> LootBag:

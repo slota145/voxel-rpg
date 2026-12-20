@@ -120,7 +120,7 @@ func _test_items() -> void:
 	var made := _last_item()
 	check(inv.item_count() == before + 1 and made.base.id == "axe" and made.rarity.id == "rare" and made.level == 12,
 		"Create puts the chosen kind, rarity and level into the bag (%s)" % made.display_name())
-	check(made.affixes.size() > 0, "with random properties")
+	check(made.slot_count() >= 2, "with its rarity's enchant slots")
 	var legend := loot.legends[0]
 	menu.set_item_choice("sword", "common", legend.id, 20)
 	menu.button("DEV_ITEM_CREATE").pressed.emit()
@@ -131,6 +131,11 @@ func _test_items() -> void:
 	check(inv.item_count() == before + 7, "5 random items")
 	menu.button("DEV_ITEM_LEGENDS").pressed.emit()
 	check(inv.item_count() == before + 7 + loot.legends.size(), "one of every legend")
+	menu.button("DEV_ENCHANT_FIND").pressed.emit()
+	check(inv.enchants.size() == 1, "Find an enchant adds one to the collection")
+	menu.button("DEV_ENCHANTS_ALL").pressed.emit()
+	check(inv.enchants.size() == loot.enchants.size() and inv.enchant_level(loot.enchants[0].id) == Enchant.MAX_LEVEL,
+		"All enchants: every one at level V")
 	var worn := inv.equipped.size()
 	menu.button("DEV_ITEM_EMPTY").pressed.emit()
 	check(inv.item_count() == 0 and inv.equipped.size() == worn, "Empty the bag keeps the worn items")

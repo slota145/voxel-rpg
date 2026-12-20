@@ -13,3 +13,5 @@ weight = 0.8
 armor = 0
 block = 0.2
 materials = PackedStringArray("gem", "ore")
+health = 6
+stamina = 6

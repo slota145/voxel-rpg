@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Enchant" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/enchant.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "stormwhisper"
+name_key = "ENCHANT_STORMWHISPER"
+description_key = "ENCHANT_STORMWHISPER_EFFECT"
+fits = 0
+effect = 1
+chance = 0.2
+power = 1.3
+size = 10.0
+color = Color(0.45, 0.9, 1.0, 1)
