@@ -48,9 +48,11 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
   w plecaku; rzadkie znajdowanie enchantów
 - [x] Część 2: poziomy I–V (kolejne kopie albo esencja), zaklinacz w wiosce (nakładanie za surowce i esencję),
   księga legend
-- [ ] Część 3: nowe enchanty (Żar, Szron, Pijawka, Miażdżyciel; na zbroję: Ognisty Ślad, Ciernie, Bariera,
-  Riposta, Drugi Oddech) ułożone w 3–4 pierwsze zestawy tematyczne, częściej z silniejszych wrogów,
-  później z lochów
+- [ ] Część 3: zestawy Burza, Krew, Lód, Ogień (po 3 enchanty na broń, projekt w GDD rozdz. 8) ze stanami
+  na wrogach (naelektryzowanie, krwawienie, chłód i zamrożenie, podpalenie), częściej z silniejszych wrogów,
+  później z lochów; Trzęsienie Ziemi i Widmowy Wir czekają na swoje zestawy (ziemia, iluzja)
+- [ ] Enchanty na zbroję (pomysły: Ognisty Ślad, Ciernie, Bariera, Riposta, Drugi Oddech) i Miażdżyciel –
+  do ułożenia w zestawy w ankietach
 - [ ] Część 4: bonusy zestawów (3 enchanty z jednego zestawu na jednym przedmiocie dają dodatkowy efekt),
   zestawy w kolekcji
 - [ ] Później: kolejne zestawy po trochu (np. ziemia, woda, natura, powietrze, światłość, ciemność, czas,
