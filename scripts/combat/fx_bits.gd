@@ -60,6 +60,38 @@ static func shatter(parent: Node, at: Vector3, colors: Array[Color], body_size: 
 	return fx._start(parent, at)
 
 
+## Cracks in the ground where a slam hit: dark lines spreading out from the spot, fading after a while.
+static func crack(parent: Node, at: Vector3, size := 1.0) -> FxBits:
+	var fx := FxBits.new()
+	fx.life = 1.6
+	fx.gravity = 0.0
+	fx.spin = 0.0
+	var count := 6 + int(size * 2.0)
+	for i in count:
+		var angle := TAU * (i + randf_range(-0.3, 0.3)) / count
+		var length := randf_range(0.35, 0.8) * size
+		var bit := fx._add(Vector3.ZERO, 1.0, Color(0.22, 0.17, 0.12, 0.85), false)
+		(bit.mesh as BoxMesh).size = Vector3(0.07, 0.03, length)
+		bit.rotation.y = angle
+		bit.position = Vector3(sin(angle), 0, cos(angle)) * (length * 0.5 + 0.1) + Vector3(0, 0.02, 0)
+	return fx._start(parent, at)
+
+
+## A ring of dust rolling outwards along the ground (slams).
+static func ring(parent: Node, at: Vector3, size := 1.0, color := Color(0.9, 0.84, 0.7)) -> FxBits:
+	var fx := FxBits.new()
+	fx.life = 0.6
+	fx.gravity = -0.5
+	fx.drag = 3.5
+	fx.spin = 2.0
+	var count := int(12 * size) + 4
+	for i in count:
+		var angle := TAU * i / count
+		var dir := Vector3(sin(angle), randf_range(0.05, 0.25), cos(angle))
+		fx._add(dir * randf_range(4.0, 6.0) * size, randf_range(0.14, 0.24) * size, Color(color, 0.6), false)
+	return fx._start(parent, at)
+
+
 func _add(velocity: Vector3, size: float, color: Color, glow: bool) -> MeshInstance3D:
 	var material: StandardMaterial3D = null
 	for m in _materials:

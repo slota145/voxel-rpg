@@ -2,6 +2,19 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Waga ciosów
+
+- **Rytm zamachu**: broń najpierw się cofa i na chwilę zawisa, potem przyspiesza aż do uderzenia
+  i trafia dokładnie wtedy, gdy dolatuje do celu. Po trafieniu leci jeszcze kawałek dalej, a po uderzeniu
+  z góry odbija się od ziemi. Ciężkie bronie dłużej się zamachują w samej animacji (liczby walki bez zmian).
+- **Ciało prowadzi cios**: tułów skręca się przed rękami, przy uderzeniu postać przysiada, pochyla się
+  w stronę ciosu i stawia przednią nogę.
+- **Kamera** przy trafieniu lekko „pcha” w stronę ciosu i na moment się przybliża.
+- **Uderzenie w ziemię** młotem, toporem albo pięściami z góry zostawia pęknięcia i falę kurzu.
+- **Trafiony wróg** na chwilę się spłaszcza, sprężynuje i odchyla od ciosu; po ciężkim ciosie odlatuje dalej.
+- Poprawki: po mocnym ataku z obrotem postać nie zostaje już z głową tyłem do przodu, a młot i topór
+  uderzają obuchem i ostrzem, a nie bokiem.
+
 ## Szlif – więcej soczystości
 
 - **Ataki na nowo**: każda broń bije inaczej. **Miecz** tnie szerokimi łukami i kończy pchnięciem (dwuręczny –

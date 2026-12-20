@@ -104,6 +104,23 @@ func run() -> void:
 	check(player.global_position.distance_to(held) < 0.01, "nothing moves while paused")
 	world.set_paused(false)
 	check(not paused, "resumed")
+	# a spinning heavy swing ends facing forward again (head and body), not turned round
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	var visual := player.visual
+	var style: String = visual.weapon_style
+	visual.weapon_style = "blade"
+	for i in 61:
+		visual.set_action("heavy", i / 60.0)
+		visual.animate(1.0 / 60.0, 0.0, true, 0.0, false)
+	for i in 90:
+		visual.set_action("", 0.0)
+		visual.animate(1.0 / 60.0, 0.0, true, 0.0, false)
+	var head: Node3D = visual.get_node("%Head")
+	var body: Node3D = visual.get_node("%Body")
+	check(absf(wrapf(head.rotation.y, -PI, PI)) < 0.1 and absf(wrapf(body.rotation.y, -PI, PI)) < 0.1,
+		"facing forward after a spin (head %.2f, body %.2f)" % [head.rotation.y, body.rotation.y])
+	visual.weapon_style = style
+	player.process_mode = Node.PROCESS_MODE_INHERIT
 	world.quit_to_menu()
 	await wait_frames(3)
 	check(current_scene.name == "MainMenu", "quit to the main menu")

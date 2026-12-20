@@ -9,6 +9,8 @@ signal died
 signal hit_taken(amount: float, result: String)
 ## The player's swing hit enemies (for the feel of it: a short freeze, camera shake).
 signal struck(count: int, heavy: bool, crit: bool)
+## A blow landed (hit or not): the moment the weapon reaches its target.
+signal blow_landed(heavy: bool)
 ## A legendary weapon's effect happened.
 signal legend_triggered(legend: Legend)
 
@@ -208,6 +210,17 @@ func action_name() -> String:
 	return gather_action
 
 
+## Part of a move (0..1) at which its blow lands (the animation brings the weapon to its target right then).
+static func impact_of(move: String) -> float:
+	match move:
+		"light1", "light2", "light3":
+			var i := int(move.substr(5)) - 1
+			return LIGHT_HITS[i] / LIGHT_TIMES[i]
+		"heavy":
+			return HEAVY_HIT / HEAVY_TIME
+	return 0.5
+
+
 func action_progress() -> float:
 	match state:
 		State.LIGHT:
@@ -365,6 +378,7 @@ func _aim(move_dir: Vector3) -> void:
 
 ## Hits every enemy in front within reach; a legendary weapon may add its effect.
 func _strike(multiplier: float, reach: float, arc: float, heavy: bool) -> void:
+	blow_landed.emit(heavy)
 	var forward := facing_dir()
 	var hit_any := false
 	var count := 0

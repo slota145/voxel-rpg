@@ -1,10 +1,12 @@
 extends SceneTree
 ## Pictures of the attack poses (for checking the animations without playing): for each weapon setup a grid of
-## characters, one row per move (light1, light2, light3, heavy), columns at moments of the move.
+## characters, one row per move (light1, light2, light3, heavy), columns at key moments of the move: drawn back,
+## hanging at the top, the swing halfway, the impact (when the hit lands), and carrying through after it.
 ## Needs a window: xvfb-run godot --path . --resolution 1280x720 -s res://tools/pose_shots.gd -- <output folder>
 
 const MOVES := ["light1", "light2", "light3", "heavy"]
-const MOMENTS := [0.08, 0.25, 0.4, 0.6, 0.85]
+## Moments as parts of the time to the impact (1 = impact); above 1: part of the time after it, plus 1.
+const MOMENTS := [0.5, 0.82, 0.93, 1.0, 1.3]
 const SETUPS := {
 	"fist": ["", ""], "sword": ["sword", ""], "sword_shield": ["sword", "shield_iron"], "dual": ["sword", "axe"],
 	"greatsword": ["greatsword", ""], "axe": ["axe", ""], "greataxe": ["greataxe", ""], "hammer": ["hammer", ""],
@@ -70,7 +72,10 @@ func _run() -> void:
 		for k in 40:
 			for i in players.size():
 				var v := players[i].visual
-				v.set_action(MOVES[i / MOMENTS.size()], MOMENTS[i % MOMENTS.size()])
+				var move: String = MOVES[i / MOMENTS.size()]
+				var impact := PlayerCombat.impact_of(move)
+				var m: float = MOMENTS[i % MOMENTS.size()]
+				v.set_action(move, impact * m if m <= 1.0 else impact + (1.0 - impact) * (m - 1.0))
 				v.animate(1.0 / 60.0, 0.0, true, 0.0, false)
 		for i in 4:
 			await process_frame

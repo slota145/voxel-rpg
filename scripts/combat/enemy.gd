@@ -49,6 +49,11 @@ var _strike_hit := false
 var _flash := 0.0
 var _flashing := false
 var _knock := Vector3.ZERO
+## Reaction to the last hit: strength (0..1, fades), time since it, and the direction it pushed (world, flat).
+var _recoil := 0.0
+var _recoil_t := 0.0
+var _recoil_dir := Vector3.ZERO
+var _shape := Vector3.ONE
 var _time := 0.0
 var _model := Node3D.new()
 var _parts: Dictionary = {}  # name -> MeshInstance3D
@@ -127,7 +132,13 @@ func take_hit(amount: float, heavy: bool, from: Vector3, crit := false) -> void:
 	var away := global_position - from
 	away.y = 0.0
 	if away.length() > 0.01:
-		_knock = away.normalized() * ((5.0 if heavy else 2.0) / (1.0 if not type.steady else 3.0))
+		_knock = away.normalized() * ((7.0 if heavy else 2.5) / (1.0 if not type.steady else 3.0))
+		_recoil_dir = away.normalized()
+	# the body squashes, springs back and leans away from the blow (steady ones less)
+	_recoil = (1.0 if heavy else 0.6) + (0.25 if crit else 0.0)
+	if type.steady:
+		_recoil *= 0.5
+	_recoil_t = 0.0
 	if vitals.is_dead():
 		_die()
 		return
@@ -690,9 +701,19 @@ func _animate(delta: float, speed: float) -> void:
 		wobble = sin(_t * 20.0) * 0.15
 	elif state == State.RECOVER and model_name() == "tusker":
 		wobble = sin(_t * 10.0) * 0.1  # dizzy after running
-	_model.scale = _model.scale.lerp(Vector3(1.0 / sqrt(squash), squash, 1.0 / sqrt(squash)), w)
+	_shape = _shape.lerp(Vector3(1.0 / sqrt(squash), squash, 1.0 / sqrt(squash)), w)
 	_model.position.y = lerpf(_model.position.y, lift, w)
-	_model.rotation.z = wobble
+	# hit reaction: a quickly damped wobble of squash and lean
+	_recoil_t += delta
+	var wave := _recoil * exp(-_recoil_t * 7.0) * cos(_recoil_t * 26.0)
+	var hit_squash := 1.0 - 0.28 * wave
+	var lean := Basis.IDENTITY
+	var dir := global_basis.inverse() * _recoil_dir
+	dir.y = 0.0
+	if dir.length() > 0.01 and _recoil > 0.0:
+		lean = Basis(Vector3.UP.cross(dir.normalized()), 0.45 * _recoil * exp(-_recoil_t * 6.0) * (1.0 - exp(-_recoil_t * 40.0)))
+	var shape := _shape * Vector3(1.0 / sqrt(hit_squash), hit_squash, 1.0 / sqrt(hit_squash))
+	_model.basis = lean * Basis(Vector3.BACK, wobble) * Basis.from_scale(shape)
 
 
 func _animate_goblin(w: float, speed: float) -> void:

@@ -59,6 +59,7 @@ func _ready() -> void:
 	combat.name = "Combat"
 	add_child(combat)
 	combat.struck.connect(_on_struck)
+	combat.blow_landed.connect(_on_blow_landed)
 	combat.hit_taken.connect(_on_hit_taken)
 	for node in visual.find_children("*", "VisualInstance3D", true, false):
 		(node as VisualInstance3D).layers = Enemy.CHARACTER_LAYER  # attack warnings are not drawn on us
@@ -146,9 +147,23 @@ func _feet_dust(delta: float, was_on_floor: bool) -> void:
 func _on_struck(count: int, heavy: bool, crit: bool) -> void:
 	Sfx.play(self, "crit" if crit else ("hit_heavy" if heavy else "hit"), null, 0.0 if heavy or crit else -2.0)
 	camera_rig.shake((0.42 if heavy else 0.22) + (0.15 if crit else 0.0) + 0.04 * (count - 1))
+	camera_rig.punch(combat.facing_dir(), (0.9 if heavy else 0.45) + (0.2 if crit else 0.0))
 	hit_stop(HIT_STOP_HEAVY if heavy or crit else HIT_STOP_LIGHT)
 	if heavy:
 		FxBits.dust(get_parent(), global_position + combat.facing_dir() * 1.3 + Vector3(0, 0.1, 0), 10, 1.3)
+
+
+## A slam (hammer, axe or fists from above) hits the ground: cracks, a ring of dust and a thud, hit or not.
+func _on_blow_landed(heavy: bool) -> void:
+	if not visual.slams(visual.action):
+		return
+	var at := global_position + combat.facing_dir() * (1.1 if heavy else 0.9)
+	at.y = ground_height(at)
+	var size := 1.3 if heavy else 0.9
+	FxBits.crack(get_parent(), at, size)
+	FxBits.ring(get_parent(), at + Vector3(0, 0.1, 0), size)
+	camera_rig.shake(0.3 if heavy else 0.15)
+	Sfx.play(self, "hit_heavy", at, -6.0 if heavy else -10.0, 0.1)
 
 
 func _on_hit_taken(amount: float, result: String) -> void:
