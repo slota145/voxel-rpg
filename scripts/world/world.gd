@@ -91,6 +91,8 @@ var _spawn_position := Vector3.ZERO
 @onready var _controls_hint: Label = %ControlsHint
 @onready var _resume: Button = %Resume
 @onready var _quit: Button = %Quit
+@onready var _options_button: Button = %Options
+@onready var _save_button: Button = %Save
 @onready var _hud: PlayerHud = %PlayerHud
 @onready var _death_panel: Control = %Death
 @onready var _death_info: Label = %DeathInfo
@@ -179,6 +181,8 @@ func _ready() -> void:
 	_bag_button.pressed.connect(open_inventory)
 	_resume.pressed.connect(set_paused.bind(false))
 	_quit.pressed.connect(quit_to_menu)
+	_options_button.pressed.connect(open_options)
+	_save_button.pressed.connect(save_now)
 	_developer.visible = Game.dev_mode()
 	_developer.pressed.connect(open_dev_menu)
 	_dev_menu.setup(DevTools.new(self))
@@ -435,6 +439,8 @@ func set_paused(value: bool) -> void:
 	if _dev_menu.is_open():
 		_dev_menu.close()  # Esc / back in the developer menu goes back to the pause menu
 		return
+	if is_instance_valid(_options):
+		return  # the options close themselves (Esc / back) and go back to the pause menu
 	paused = value
 	if value:
 		save_progress()
@@ -458,7 +464,7 @@ func _on_map_closed() -> void:
 func _update_hud() -> void:
 	var map := _map.is_open() or _inventory_screen.is_open()
 	get_tree().paused = paused or map
-	_pause_panel.visible = paused and not _dev_menu.is_open()
+	_pause_panel.visible = paused and not _dev_menu.is_open() and not is_instance_valid(_options)
 	_death_panel.visible = _death_shown and not paused and not map
 	_menu_button.visible = not paused and not map
 	if paused or map:
@@ -476,6 +482,44 @@ func _update_mouse() -> void:
 	var capture := not paused and not loading and not dead and not _map.is_open() and not _inventory_screen.is_open() \
 		and not Game.touch_controls()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
+
+
+# --- pause menu: options and saving ---
+
+## The options screen opened from the pause menu (null when closed).
+var _options: Control
+
+
+func open_options() -> void:
+	if not paused or is_instance_valid(_options):
+		return
+	_options = (load(Game.OPTIONS) as PackedScene).instantiate()
+	_options.set("in_game", true)
+	_options.connect("closed", _on_options_closed)
+	_pause_panel.get_parent().add_child(_options)
+	_update_hud()
+
+
+## Settings changed in the options take effect at once (graphics, developer button); sound, language and
+## the camera read them by themselves.
+func _on_options_closed() -> void:
+	_options = null
+	_apply_quality()
+	_developer.visible = Game.dev_mode()
+	_update_hud()
+	_options_button.grab_focus()
+
+
+## Saves the character and the world now (the Save button); the button says so for a moment.
+func save_now() -> void:
+	_character_dirty = true
+	save_progress()
+	_save_button.text = "PAUSE_SAVED"
+	_save_button.disabled = true
+	await get_tree().create_timer(1.5).timeout
+	if is_instance_valid(_save_button):
+		_save_button.text = "PAUSE_SAVE"
+		_save_button.disabled = false
 
 
 # --- developer mode ---

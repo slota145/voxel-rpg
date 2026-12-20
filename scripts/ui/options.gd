@@ -1,5 +1,11 @@
 extends Screen
 ## Options: language, graphics quality (view distance, shadows), sound, camera, developer mode and updates.
+## Opened from the main menu, or from the pause menu during the game (in_game: Back closes it there).
+
+## Emitted when the options opened in the game close.
+signal closed
+
+var in_game := false
 
 @onready var _language: OptionButton = %Language
 @onready var _quality: OptionButton = %Quality
@@ -49,6 +55,10 @@ func _ready() -> void:
 
 func go_back() -> void:
 	Game.save_settings()
+	if in_game:
+		closed.emit()
+		queue_free()
+		return
 	Game.change_scene(Game.MAIN_MENU)
 
 

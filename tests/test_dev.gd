@@ -65,6 +65,25 @@ func _test_hidden() -> void:
 	check(not world.get_node("%Developer").visible, "without developer mode the pause menu has no Developer button")
 	world.open_dev_menu()
 	check(not menu.is_open(), "and the developer menu does not open")
+	# the pause menu opens the options and saves the game
+	world.get_node("%Options").pressed.emit()
+	await wait_frames(2)
+	var options: Node = world.get("_options")
+	check(is_instance_valid(options) and options.is_inside_tree(), "the pause menu opens the options")
+	check(not world.get_node("%Pause").visible and world.paused, "over the pause menu, the game stays paused")
+	world.set_paused(false)  # Esc / back is the options' own
+	check(is_instance_valid(world.get("_options")), "Esc / back while in the options does not leave the pause")
+	game.set_dev_mode(true)
+	options.call("go_back")
+	await wait_frames(2)
+	check(world.get("_options") == null and world.get_node("%Pause").visible, "Back returns to the pause menu")
+	check(world.get_node("%Developer").visible, "a setting changed there takes effect at once")
+	game.set_dev_mode(false)
+	world.get_node("%Developer").visible = false
+	var save: Button = world.get_node("%Save")
+	save.pressed.emit()
+	check(save.text == "PAUSE_SAVED" and save.disabled, "the Save button saves and says so")
+	check(game.saves.load_character(c.id).get("level", 0) == world.level.level, "the character is saved")
 	world.set_paused(false)
 
 

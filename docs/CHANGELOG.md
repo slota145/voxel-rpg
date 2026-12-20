@@ -2,6 +2,10 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Opcje i zapis w menu pauzy
+
+- W menu pauzy są nowe przyciski: **Opcje** (zmiany, np. grafika czy kamera, działają od razu) i **Zapisz grę**.
+
 ## Poprawki postaw
 
 - Miecze w postawie pokazują ostrze (krawędź) do przodu, a nie płaską stronę.

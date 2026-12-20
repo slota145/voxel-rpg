@@ -326,6 +326,18 @@ custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 text = "PAUSE_RESUME"
 
+[node name="Options" type="Button" parent="Hud/Pause/Box/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+text = "PAUSE_OPTIONS"
+
+[node name="Save" type="Button" parent="Hud/Pause/Box/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+text = "PAUSE_SAVE"
+
 [node name="Developer" type="Button" parent="Hud/Pause/Box/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 68)

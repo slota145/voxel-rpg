@@ -89,6 +89,9 @@ func _run() -> void:
 	player.get_node("%Arm").spring_length = 4.5
 	current_scene.set_paused(true)
 	await _save(out + "/14_pause.png")
+	current_scene.open_options()
+	await _save(out + "/14_pause_options.png")
+	current_scene.get("_options").call("go_back")
 	current_scene.set_paused(false)
 	# nothing should kill the hero while the tour teleports through enemy camps
 	player.combat.invulnerable = true
