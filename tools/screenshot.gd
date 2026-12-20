@@ -471,7 +471,7 @@ func _loot_shots(out: String, n: int) -> void:
 		e.vitals.max_health = 100000.0
 		e.vitals.heal_full()
 		targets.append(e)
-	player.combat.forced_legend_chance = 1.0
+	player.combat.forced_enchant_chance = 1.0
 	var k := 1
 	for id in ["earthshaker", "stormwhisper", "phantom_whirl"]:
 		var legend := loot.legend(id)
@@ -482,9 +482,9 @@ func _loot_shots(out: String, n: int) -> void:
 		player.visual.rotation.y = 0.0
 		for i in 30:
 			await physics_frame
-		var effects: Array[LegendEffect] = []
+		var effects: Array[EnchantEffect] = []
 		var on_add := func(node: Node) -> void:
-			if node is LegendEffect:
+			if node is EnchantEffect:
 				effects.append(node)
 		node_added.connect(on_add)
 		player.input.attack = true
@@ -503,7 +503,7 @@ func _loot_shots(out: String, n: int) -> void:
 			e.queue_free()
 		k += 1
 		await create_timer(1.0).timeout
-	player.combat.forced_legend_chance = -1.0
+	player.combat.forced_enchant_chance = -1.0
 	for e in targets:
 		e.queue_free()
 	# a dual-wielder in leather and a hood, seen from the front
@@ -531,7 +531,14 @@ func _loot_shots(out: String, n: int) -> void:
 	for i in inv.bag.size():
 		if inv.bag[i] != null and inv.bag[i].legend != null:
 			legendary = i
+	# a few enchants found, two of them in the legendary item's slots, the third slot being filled
+	for id: String in ["stormwhisper", "earthshaker", "phantom_whirl"]:
+		inv.enchants[id] = {"level": {"stormwhisper": 3, "earthshaker": 1}.get(id, 2), "copies": 1}
+	if legendary >= 0:
+		inv.place_enchant(inv.bag[legendary], 0, "stormwhisper")
+		inv.place_enchant(inv.bag[legendary], 1, "stormwhisper")
 	screen.select_bag(legendary)
+	screen.pick_slot(2)
 	await _save(out + "/%d_bag.png" % (n + 5))
 	var rare := -1
 	for i in inv.bag.size():
@@ -542,6 +549,8 @@ func _loot_shots(out: String, n: int) -> void:
 		await _save(out + "/%d_bag_compare.png" % (n + 6))
 	screen.show_page(true)
 	await _save(out + "/%d_bag_materials.png" % (n + 7))
+	screen.show_enchants_page()
+	await _save(out + "/%d_bag_enchants.png" % (n + 7))
 	screen.close()
 
 

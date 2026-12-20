@@ -60,13 +60,14 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
   `FloatingText` (liczby obrażeń), `FxBits` (iskry, kurz, rozpad w klocki), `WeaponTrail` (smuga broni)
 - `scripts/gathering/` – zbieranie: `GatherType` (rodzaj złoża), `GatherSpots` (gdzie są złoża, z ziarna),
   `GatherNode` (wygląd złoża), `GatherSpawner` (złoża przy graczu, zbieranie)
-- `scripts/loot/` – łup: `LootConfig` (wszystko o łupie), `ItemRarity`, `ItemBase` (rodzaje przedmiotów), `ItemAffix`
-  (losowe cechy), `Legend`, `Item`, `LootRoller` (losowanie łupu), `Inventory` (plecak, założone rzeczy, surowce),
+- `scripts/loot/` – łup: `LootConfig` (wszystko o łupie), `ItemRarity`, `ItemBase` (rodzaje przedmiotów), `Enchant`
+  (efekty do slotów), `Legend`, `Item`, `LootRoller` (losowanie łupu), `Inventory` (plecak, założone rzeczy, surowce,
+  kolekcja enchantów),
   `PlayerStats` (liczby postaci z poziomu i przedmiotów), `LootBag` (worek na ziemi), `ItemModels` (modele broni),
-  `LegendEffect` (wygląd efektów legend)
+  `EnchantEffect` (wygląd efektów enchantów)
 - `data/terrain/default.tres` – parametry terenu (morze, góry, tarasy, kolory)
 - `data/gathering/*.tres` – rodzaje złóż (biomy wskazują, co w nich rośnie)
-- `data/loot/` – łup: `default.tres` (szanse, plecak, kolory materiałów), `rarities/`, `items/`, `affixes/`, `legends/`
+- `data/loot/` – łup: `default.tres` (szanse, plecak, kolory materiałów), `rarities/`, `items/`, `enchants/`, `legends/`
 - `data/combat/default.tres` – liczby walki, `data/enemies/*.tres` – wrogowie (biomy wskazują, kto w nich żyje)
 - `data/regions/default.tres` – regiony (rozmiar, przedziały poziomów, klimat, sylaby nazw, wioski i kapliczki),
   `data/biomes/*.tres` – biomy (kształt terenu, kolory trawy, gęstość i wygląd drzew, kwiaty, motyle i świetliki)

@@ -11,16 +11,17 @@ var reach := 0.0
 var max_health := 100.0
 var max_stamina := 100.0
 var armor := 0.0
-## Chance of a critical hit (0..1); critical hits deal CRIT_DAMAGE times more.
+## Chance of a critical hit (0..1); critical hits deal CRIT_DAMAGE times more (no source yet: enchants later).
 var crit := 0.0
-## Multipliers of health and stamina regeneration.
+## Multipliers of health and stamina regeneration (no source yet: enchants later).
 var health_regen := 1.0
 var stamina_regen := 1.0
 ## Part of a blocked hit that goes through, and the stamina multiplier of blocking.
 var block_damage := 0.2
 var block_cost := 1.0
-## Legend of the main weapon (or of the second one), or null.
-var legends: Array[Legend] = []
+## Active enchants of the worn items, each once: {"enchant": Enchant, "chance": summed chance (may go over 1:
+## a second time in a row), "power": of its highest level, "level": highest level}.
+var enchants: Array[Dictionary] = []
 ## Look of the weapons: kinds ("" = none) and whether the main one is two-handed.
 var main_kind := ""
 var offhand_kind := ""
@@ -41,14 +42,6 @@ const MAX_REDUCTION := 0.75
 
 static func compute(level: int, inventory: Inventory, combat: CombatConfig) -> PlayerStats:
 	var s := PlayerStats.new()
-	var loot := inventory.config if inventory else null
-	var health_bonus := 0
-	var stamina_bonus := 0
-	var damage_pct := 0
-	var speed_pct := 0
-	var crit_pct := 0
-	var hregen_pct := 0
-	var sregen_pct := 0
 	s.max_health = combat.player_max_health(level)
 	s.max_stamina = combat.stamina
 	s.block_damage = combat.block_damage
@@ -56,14 +49,14 @@ static func compute(level: int, inventory: Inventory, combat: CombatConfig) -> P
 		for slot: int in inventory.equipped:
 			var item: Item = inventory.equipped[slot]
 			s.armor += item.armor(combat)
-			health_bonus += item.stat(loot, &"health")
-			stamina_bonus += item.stat(loot, &"stamina")
-			s.armor += item.stat(loot, &"armor")
-			damage_pct += item.stat(loot, &"damage")
-			speed_pct += item.stat(loot, &"attack_speed")
-			crit_pct += item.stat(loot, &"crit")
-			hregen_pct += item.stat(loot, &"health_regen")
-			sregen_pct += item.stat(loot, &"stamina_regen")
+			s.max_health += item.health(combat)
+			s.max_stamina += item.stamina()
+			if item.legend and item.legend.enchant:
+				s._add_enchant(item.legend.enchant, Enchant.MAX_LEVEL)
+			for id in item.enchants:
+				var e := inventory.config.enchant(id) if id != "" else null
+				if e and e.fits_item(item.base) and inventory.enchant_level(id) > 0:
+					s._add_enchant(e, inventory.enchant_level(id))
 	var main: Item = inventory.worn(ItemBase.Slot.WEAPON) if inventory else null
 	var off: Item = inventory.worn(ItemBase.Slot.OFFHAND) if inventory else null
 	if main:
@@ -72,8 +65,6 @@ static func compute(level: int, inventory: Inventory, combat: CombatConfig) -> P
 		s.reach = main.base.reach
 		s.main_kind = main.base.kind
 		s.two_handed = main.is_two_handed()
-		if main.legend:
-			s.legends.append(main.legend)
 		if s.two_handed:
 			s.block_damage = TWO_HANDED_BLOCK
 	else:
@@ -87,16 +78,27 @@ static func compute(level: int, inventory: Inventory, combat: CombatConfig) -> P
 			s.weapon_damage += roundf(off.damage(combat) * OFFHAND_SHARE)
 			s.attack_speed *= DUAL_SPEED
 			s.block_damage = DUAL_BLOCK
-			if off.legend:
-				s.legends.append(off.legend)
-	s.weapon_damage = roundf(s.weapon_damage * (1.0 + damage_pct / 100.0))
-	s.attack_speed *= 1.0 + speed_pct / 100.0
-	s.max_health += health_bonus
-	s.max_stamina += stamina_bonus
-	s.crit = clampf(crit_pct / 100.0, 0.0, 0.75)
-	s.health_regen = 1.0 + hregen_pct / 100.0
-	s.stamina_regen = 1.0 + sregen_pct / 100.0
 	return s
+
+
+## One more of an enchant: chances add up, the power is the highest level's.
+func _add_enchant(e: Enchant, level: int) -> void:
+	for entry in enchants:
+		if entry.enchant == e:
+			entry.chance = float(entry.chance) + e.chance_at(level)
+			if level > int(entry.level):
+				entry.level = level
+				entry.power = e.power_at(level)
+			return
+	enchants.append({"enchant": e, "chance": e.chance_at(level), "power": e.power_at(level), "level": level})
+
+
+## The summed chance of an enchant (0 when not active).
+func enchant_chance(id: String) -> float:
+	for entry in enchants:
+		if (entry.enchant as Enchant).id == id:
+			return float(entry.chance)
+	return 0.0
 
 
 ## Part of an enemy's hit that the armour stops.

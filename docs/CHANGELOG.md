@@ -2,6 +2,20 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Enchanty (część 1)
+
+- **Nowy system przedmiotów:** zamiast losowych cech (+kryt, +odnawianie…) przedmioty mają **statystykę
+  bazową** zależną od rodzaju i poziomu (broń – obrażenia, zbroja – pancerz i zdrowie, biżuteria – zdrowie
+  i wytrzymałość) oraz **sloty na enchanty**: niezwykły 1, rzadki 2, epicki 3, legendarny 3 + własny
+  legendarny efekt na poziomie V. Czasem trafi się przedmiot z jednym slotem więcej.
+- **Enchanty:** efekty dawnych legend (Trzęsienie Ziemi, Burzowy Szept, Widmowy Wir) są teraz enchantami.
+  Rzadko zostawiają je pokonani wrogowie (silniejsi częściej). Znaleziony enchant trafia do **kolekcji**
+  (nowa zakładka „Enchanty” w plecaku), kolejne kopie podnoszą jego poziom (I–V).
+- Enchant wkładasz w plecaku: wybierz przedmiot i dotknij slotu. Ten sam enchant w kilku slotach **sumuje
+  szanse**; ponad 100% działa na pewno i może zadziałać drugi raz z rzędu.
+- Na razie wkładanie jest darmowe – koszt i zaklinacz w wiosce przyjdą w części 2.
+- Stare przedmioty z zapisu dostają sloty według rzadkości (ich dawne cechy znikają).
+
 ## Opcje i zapis w menu pauzy
 
 - W menu pauzy są nowe przyciski: **Opcje** (zmiany, np. grafika czy kamera, działają od razu) i **Zapisz grę**.

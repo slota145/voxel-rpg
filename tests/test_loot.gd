@@ -35,11 +35,13 @@ func _test_data() -> void:
 		ok = ok and named.call(r.name_key)
 	for b in loot.bases:
 		ok = ok and named.call(b.name_key) and b.materials.size() > 0
-	for a in loot.affixes:
-		ok = ok and named.call(a.name_key)
+	for e in loot.enchants:
+		ok = ok and named.call(e.name_key) and named.call(e.description_key)
 	for l in loot.legends:
-		ok = ok and named.call(l.name_key) and named.call(l.description_key)
-	check(ok, "every rarity, item, property and legend has a name in both languages")
+		ok = ok and named.call(l.name_key) and l.enchant != null
+	check(ok, "every rarity, item, enchant and legend has a name in both languages")
+	var slot_counts: Array = loot.rarities.map(func(r: ItemRarity) -> int: return r.slots)
+	check(slot_counts == [0, 1, 2, 3, 3], "enchant slots by rarity: 0, 1, 2, 3, 3 (%s)" % str(slot_counts))
 	var slots := {}
 	for b in loot.bases:
 		slots[b.slot] = true
@@ -52,11 +54,11 @@ func _test_data() -> void:
 	var hammer := loot.legend("earthshaker")
 	var sword := loot.legend("stormwhisper")
 	var axe := loot.legend("phantom_whirl")
-	check(hammer and hammer.base.kind == "hammer" and hammer.base.two_handed and hammer.effect == Legend.Effect.SHOCKWAVE,
+	check(hammer and hammer.base.kind == "hammer" and hammer.base.two_handed and hammer.enchant.effect == Enchant.Effect.SHOCKWAVE,
 		"legend: a two-handed hammer with a shockwave")
-	check(sword and sword.base.kind == "sword" and not sword.base.two_handed and sword.effect == Legend.Effect.LIGHTNING,
+	check(sword and sword.base.kind == "sword" and not sword.base.two_handed and sword.enchant.effect == Enchant.Effect.LIGHTNING,
 		"legend: a one-handed sword with lightning")
-	check(axe and axe.base.kind == "axe" and not axe.base.two_handed and axe.effect == Legend.Effect.PHANTOM_AXE,
+	check(axe and axe.base.kind == "axe" and not axe.base.two_handed and axe.enchant.effect == Enchant.Effect.PHANTOM_AXE,
 		"legend: an axe with a phantom axe")
 	var materials := true
 	for family in loot.families:
@@ -74,26 +76,26 @@ func _test_rolls() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var counts := {}
-	var affixes_ok := true
+	var slots_ok := true
+	var extra := 0
 	var legends_ok := true
 	var levels_ok := true
 	for i in 3000:
 		var item := roller.make(12, rng)
 		counts[item.rarity.id] = int(counts.get(item.rarity.id, 0)) + 1
 		levels_ok = levels_ok and item.level == 12
-		var ids := {}
-		for a in item.affixes:
-			var affix := loot.affix(a.id)
-			affixes_ok = affixes_ok and affix != null and affix.fits(item.base) and int(a.value) > 0 and not ids.has(a.id)
-			ids[a.id] = true
-		affixes_ok = affixes_ok and item.affixes.size() <= item.rarity.affixes
+		slots_ok = slots_ok and (item.slot_count() == item.rarity.slots or item.slot_count() == item.rarity.slots + 1)
+		slots_ok = slots_ok and item.enchants.all(func(id: String) -> bool: return id == "")
+		if item.slot_count() > item.rarity.slots:
+			extra += 1
 		legends_ok = legends_ok and ((item.legend != null) == (item.rarity.id == "legendary"))
 		if item.legend:
 			legends_ok = legends_ok and item.base == item.legend.base
 	check(int(counts.get("common", 0)) > int(counts.get("uncommon", 0)) and int(counts.get("uncommon", 0)) > int(counts.get("rare", 0))
 		and int(counts.get("rare", 0)) > int(counts.get("epic", 0)) and int(counts.get("legendary", 0)) > 0,
 		"rarities by chance (%s)" % str(counts))
-	check(affixes_ok, "properties fit the item, are not repeated and their number follows the rarity")
+	check(slots_ok, "items come with their rarity's empty enchant slots")
+	check(extra > 30 and extra < 180, "a few get one slot more (%d of 3000)" % extra)
 	check(legends_ok, "legendary items are the legends")
 	check(levels_ok, "items have the level they dropped at")
 	var gloop: EnemyType = load("res://data/enemies/gloop.tres")
@@ -112,9 +114,19 @@ func _test_rolls() -> void:
 	var plate := Item.new(loot.base("plate"), loot.rarity("common"), 1)
 	var robe := Item.new(loot.base("robe"), loot.rarity("common"), 1)
 	check(plate.armor(combat) > robe.armor(combat), "plate protects more than a robe")
-	var low := roller.affix_value(loot.affix("health"), 1, loot.rarity("rare"), 1.0)
-	var high := roller.affix_value(loot.affix("health"), 30, loot.rarity("rare"), 1.0)
-	check(high > low, "properties grow with the item level (%d -> %d)" % [low, high])
+	var low := Item.new(loot.base("helmet"), loot.rarity("common"), 1)
+	var high := Item.new(loot.base("helmet"), loot.rarity("common"), 30)
+	check(high.health(combat) > low.health(combat) and low.health(combat) > 0.0 and high.stamina() >= low.stamina(),
+		"armour gives health, growing with the item level (%d -> %d)" % [low.health(combat), high.health(combat)])
+	var enchants := 0
+	for i in 3000:
+		enchants += 1 if roller.drop_enchant(golem, rng) else 0
+	check(enchants > 20 and enchants < 300, "enemies rarely leave an enchant (%d of 3000 golems)" % enchants)
+	var hare: EnemyType = load("res://data/enemies/hare.tres")
+	var none := true
+	for i in 500:
+		none = none and roller.drop_enchant(hare, rng) == null
+	check(none, "animals leave no enchants")
 	var starter := roller.starter_weapon()
 	check(starter.base.id == "sword" and starter.level == 1 and starter.rarity.id == "common", "the starting sword")
 
@@ -197,16 +209,64 @@ func _test_stats() -> void:
 	check(big.weapon_damage > base.weapon_damage * 1.8 and big.attack_speed < base.attack_speed and big.two_handed,
 		"a two-handed hammer hits much harder but slower")
 	var ring := _item("ring")
-	ring.affixes.append({"id": "health", "value": 20})
-	ring.affixes.append({"id": "crit", "value": 5})
 	inv.equipped[ItemBase.Slot.RING] = ring
 	var with_ring := PlayerStats.compute(1, inv, combat)
-	check(with_ring.max_health == big.max_health + 20 and is_equal_approx(with_ring.crit, 0.05), "properties add up")
+	check(with_ring.max_health == big.max_health + ring.health(combat) and with_ring.max_stamina > big.max_stamina,
+		"jewellery adds health and stamina")
+	_test_enchants()
 	var armored := PlayerStats.new()
 	armored.armor = 60.0
 	check(is_equal_approx(armored.reduction(combat, 1), 0.5) and armored.reduction(combat, 20) < 0.5, "armour halves damage of equal foes")
 	armored.armor = 100000.0
 	check(armored.reduction(combat, 1) <= PlayerStats.MAX_REDUCTION, "but never stops all of it")
+
+
+func _test_enchants() -> void:
+	var inv := Inventory.for_character(loot, combat, {})
+	var storm := loot.enchant("stormwhisper")
+	var shock := loot.enchant("earthshaker")
+	check(inv.enchant_level("stormwhisper") == 0, "a new character has no enchants")
+	check(inv.add_enchant("stormwhisper") == 1, "a found enchant joins the collection at level I")
+	check(inv.add_enchant("stormwhisper") == 2, "a copy raises it to II")
+	inv.add_enchant("stormwhisper")
+	check(inv.enchant_level("stormwhisper") == 2 and inv.enchant_copies("stormwhisper") == Vector2i(1, 2),
+		"the next level takes more copies (1 of 2)")
+	for i in 20:
+		inv.add_enchant("stormwhisper")
+	check(inv.enchant_level("stormwhisper") == Enchant.MAX_LEVEL, "up to level V")
+	check(Enchant.roman(4) == "IV" and storm.chance_at(1) < storm.chance_at(5) and storm.power_at(1) < storm.power_at(5),
+		"higher levels: bigger chance and power")
+	var sword := _item("sword", 1, "epic")
+	var helmet := _item("helmet", 1, "epic")
+	var amulet := _item("amulet", 1, "rare")
+	check(inv.enchant_problem(sword, 0, "earthshaker") == "ENCHANT_NOT_FOUND", "only found enchants go in")
+	check(inv.enchant_problem(sword, 5, "stormwhisper") == "ENCHANT_NO_SLOT", "only into existing slots")
+	check(inv.enchant_problem(helmet, 0, "stormwhisper") == "ENCHANT_DOES_NOT_FIT" and storm.fits_item(amulet.base),
+		"weapon enchants fit weapons and jewellery, not armour")
+	inv.equipped[ItemBase.Slot.WEAPON] = sword
+	inv.equipped[ItemBase.Slot.AMULET] = amulet
+	var plain := PlayerStats.compute(1, inv, combat)
+	check(plain.enchants.is_empty(), "empty slots do nothing")
+	for i in 3:
+		check(inv.place_enchant(sword, i, "stormwhisper"), "an enchant goes into slot %d" % (i + 1))
+	inv.place_enchant(amulet, 0, "stormwhisper")
+	var stacked := PlayerStats.compute(1, inv, combat)
+	check(stacked.enchants.size() == 1 and is_equal_approx(stacked.enchant_chance("stormwhisper"), storm.chance_at(5) * 4),
+		"the same enchant in four slots: chances add up (%d%%)" % roundi(stacked.enchant_chance("stormwhisper") * 100))
+	inv.remove_enchant(sword, 0)
+	check(sword.enchants[0] == "" and inv.enchant_level("stormwhisper") == 5, "taking out keeps it in the collection")
+	var hammer := Item.new(loot.legend("earthshaker").base, loot.rarity("legendary"), 1)
+	hammer.legend = loot.legend("earthshaker")
+	inv.equipped[ItemBase.Slot.WEAPON] = hammer
+	var legend := PlayerStats.compute(1, inv, combat)
+	check(is_equal_approx(legend.enchant_chance("earthshaker"), shock.chance_at(5)) and hammer.slot_count() == 3,
+		"a legend: its own enchant at V (without finding it) and three free slots")
+	# saving
+	var back := Inventory.from_dict(loot, JSON.parse_string(JSON.stringify(inv.to_dict())))
+	check(back.enchant_level("stormwhisper") == 5 and back.worn(ItemBase.Slot.AMULET).enchants[0] == "stormwhisper",
+		"the collection and the enchants in items survive saving")
+	var old := Item.from_dict(loot, {"base": "sword", "rarity": "rare", "level": 3, "affixes": [["crit", 4]], "legend": ""})
+	check(old.slot_count() == 2 and old.enchants == ["", ""], "an item saved before enchants gets its rarity's slots")
 
 
 func _test_save() -> void:
@@ -292,17 +352,17 @@ func _test_world() -> void:
 	inv.add(plate)
 	var health := player.combat.vitals.max_health
 	check(inv.equip(inv.bag.find(plate), 1), "putting on a breastplate")
-	check(player.combat.stats.armor > 0.0 and player.combat.vitals.max_health == health, "gives armour")
+	check(player.combat.stats.armor > 0.0 and player.combat.vitals.max_health > health, "gives armour and health")
 	var worn_parts: int = player.visual._worn.size()
 	check(worn_parts >= 3, "and shows on the character (%d parts)" % worn_parts)
 	inv.equip(inv.bag.find(hammer), 1)
 	check(player.combat.stats.two_handed and player.visual.two_handed, "a two-handed hammer is held with both hands")
-	check(player.combat.stats.legends.size() == 1, "its legend is active")
+	check(player.combat.stats.enchant_chance("earthshaker") > 0.0, "its legendary enchant is active")
 
 	# the legend's effect
 	var triggered: Array = []
-	player.combat.legend_triggered.connect(func(l: Legend) -> void: triggered.append(l))
-	player.combat.forced_legend_chance = 1.0
+	player.combat.enchant_triggered.connect(func(e: Enchant) -> void: triggered.append(e))
+	player.combat.forced_enchant_chance = 1.0
 	player.combat.forced_crit_chance = 0.0
 	player.visual.rotation.y = 0.0
 	var dummy: Enemy = world.spawner.spawn_enemy(gloop, 1, player.global_position + Vector3(0, 0, -1.9))
@@ -313,7 +373,7 @@ func _test_world() -> void:
 		e.vitals.heal_full()
 	var effects: Array[Node] = []
 	var watch := func(node: Node) -> void:
-		if node is LegendEffect:
+		if node is EnchantEffect:
 			effects.append(node)
 	node_added.connect(watch)
 	player.input.attack = true
@@ -323,8 +383,21 @@ func _test_world() -> void:
 	check(triggered.size() >= 1, "a hit sets off the shockwave")
 	check(other.vitals.health < other.vitals.max_health, "which hurts enemies around")
 	check(effects.size() >= 1, "and is seen")
-	player.combat.forced_legend_chance = -1.0
+	# over 100%: a second time right after
+	triggered.clear()
+	player.combat.forced_enchant_chance = 1.99
+	player.combat.rng.seed = 1
+	player.combat.set("_enchant_last", {})
+	player.combat._trigger_enchants()
+	await physics(20)
+	check(triggered.size() == 2, "over 100%% chance: the effect happens twice in a row (%d)" % triggered.size())
+	player.combat.forced_enchant_chance = -1.0
 	world.spawner.clear_all()
+
+	# an enemy leaves an enchant: it joins the collection, a banner tells
+	world.find_enchant(loot.enchant("phantom_whirl"))
+	check(inv.enchant_level("phantom_whirl") == 1, "a found enchant joins the collection")
+	check(world.get_node("%RegionBanner").shown_text() == tr("ENCHANT_FOUND"), "and a banner says so")
 
 	# the bag screen
 	var screen: InventoryScreen = world.get_node("%InventoryScreen")
@@ -353,6 +426,21 @@ func _test_world() -> void:
 	screen.show_page(true)
 	await wait_frames(1)
 	check(screen._materials_list.get_child_count() == inv.materials.size(), "the materials page lists them")
+	screen.show_enchants_page()
+	await wait_frames(1)
+	check(screen._enchants_list.text.contains(tr("ENCHANT_PHANTOM_WHIRL") + " I"), "the enchants page lists the collection")
+	# putting an enchant into a slot from the bag screen
+	screen.show_page(false)
+	var axe := _item("axe", 1, "rare")
+	inv.add(axe)
+	screen.select_bag(inv.bag.find(axe))
+	check(screen._slots_row.get_child_count() == 2, "the chosen item shows its two slots")
+	(screen._slots_row.get_child(1) as Button).pressed.emit()
+	await wait_frames(1)
+	check(screen.picking == 1 and screen._choices_row.get_child_count() >= 1, "a slot lists the enchants that fit")
+	(screen._choices_row.get_child(0) as Button).pressed.emit()
+	await wait_frames(1)
+	check(axe.enchants[1] == "phantom_whirl" and screen.picking == -1, "choosing one puts it in")
 	Input.parse_input_event(press)
 	await wait_frames(3)
 	check(not screen.is_open() and not paused, "I closes it again")

@@ -27,6 +27,10 @@ enum Slot { WEAPON, OFFHAND, HEAD, CHEST, HANDS, FEET, AMULET, RING }
 @export_group("Protection")
 ## Armour at item level 1 (less damage taken).
 @export var armor := 0.0
+## Health at item level 1 (armour and jewellery).
+@export var health := 0.0
+## Stamina (armour and jewellery; grows slowly with the item level).
+@export var stamina := 0.0
 ## Shields: part of a blocked hit that still goes through (lower is better).
 @export_range(0.0, 1.0) var block := 0.2
 

@@ -179,6 +179,8 @@ func _build_items(page: VBoxContainer) -> void:
 	_button(actions, "DEV_ITEM_RANDOM", random_items)
 	_button(actions, "DEV_ITEM_LEGENDS", all_legends)
 	_button(actions, "DEV_ITEM_EMPTY", empty_bag)
+	_button(actions, "DEV_ENCHANT_FIND", find_enchant)
+	_button(actions, "DEV_ENCHANTS_ALL", all_enchants)
 	_hint(page, "DEV_ITEM_HINT")
 
 
@@ -303,6 +305,19 @@ func random_items() -> void:
 
 func all_legends() -> void:
 	_say_count(tools.all_legends(_item_level.value), tools.world.loot_config.legends.size())
+
+
+## A random enchant found, as if an enemy left it (a copy raises its level).
+func find_enchant() -> void:
+	var loot := tools.world.loot_config
+	var e: Enchant = loot.enchants[tools.rng.randi() % loot.enchants.size()]
+	tools.world.find_enchant(e)
+	_say("%s %s" % [tr(e.name_key), Enchant.roman(tools.world.inventory.enchant_level(e.id))], GOOD)
+
+
+## Every enchant into the collection at level V.
+func all_enchants() -> void:
+	_say(tr("DEV_ENCHANTS_ADDED") % tools.all_enchants(Enchant.MAX_LEVEL), GOOD)
 
 
 func _say_count(added: int, wanted: int) -> void:

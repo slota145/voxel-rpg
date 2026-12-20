@@ -13,3 +13,5 @@ weight = 1
 armor = 3
 block = 0.2
 materials = PackedStringArray("cloth")
+health = 5
+stamina = 6

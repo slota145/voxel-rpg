@@ -104,11 +104,27 @@ i rozwój postaci.
 
 ## 8. Łup i przedmioty
 
-- **Rzadkości** (ustalone): zwykły, niezwykły, rzadki, epicki, legendarny. Rzadsze są silniejsze i mają więcej losowych cech.
+- **Rzadkości** (ustalone): zwykły, niezwykły, rzadki, epicki, legendarny. Rzadsze mają więcej slotów na enchanty.
 - **Miejsca na postaci** (ustalone): broń, druga ręka, głowa, tułów, dłonie, stopy, amulet, pierścień.
 - **Bronie** (ustalone, na start): miecze, topory i młoty, jednoręczne i dwuręczne. Druga ręka: tarcza
   albo druga broń jednoręczna; broń dwuręczna zajmuje obie ręce.
-- **Losowe cechy** zależne od rzadkości i poziomu przedmiotu (poziom = poziom wroga, z którego wypadł).
+- **Statystyka bazowa** (ustalone): zależy od rodzaju i poziomu przedmiotu (poziom = poziom wroga, z którego
+  wypadł): broń – obrażenia (dwuręczna więcej, wolniej), tarcza – blok, zbroja – pancerz i zdrowie,
+  biżuteria – trochę zdrowia i wytrzymałości. Bez losowych cech liczbowych.
+- **Enchanty** (ustalone, pomysł autora): przedmioty mają sloty na enchanty według rzadkości – zwykły 0,
+  niezwykły 1, rzadki 2, epicki 3, legendarny 3 + własny legendarny efekt (na stałe, zawsze na V).
+  Każda rzadkość ma małą szansę (ok. 3%) na jeden slot więcej.
+  - Enchant to efekt jak dotychczasowe legendarne (szansa przy trafieniu itp.). Te same enchanty na kilku
+    slotach **sumują szanse**; ponad 100% efekt działa na pewno, a nadwyżka to szansa na drugi raz z rzędu.
+    Krótka przerwa między odpaleniami tego samego efektu.
+  - **Poziomy I–V** (cyfry rzymskie) zwiększają siłę i szansę. Poziom należy do enchantu w **kolekcji**
+    (ulepszenie działa na wszystkich przedmiotach z tym enchantem). Ulepszanie: kolejne znalezione kopie
+    albo surowce u zaklinacza.
+  - **Kolekcja enchantów**: znaleziony enchant zostaje na stałe; nałożenie go u zaklinacza kosztuje surowce
+    i esencję, wyjęty wraca do kolekcji. Enchanty broni (przy trafieniu) pasują do broni, enchanty zbroi
+    (przy przewrocie, bloku, otrzymaniu ciosu) do zbroi; biżuteria przyjmuje oba.
+  - Skąd: rzadko z wrogów, częściej z silniejszych; potem głównie z lochów.
+  - **Księga legend**: kolekcja zdobytych legendarnych przedmiotów.
 - **Łup na ziemi** (ustalone): świecący worek w kolorze rzadkości, podniesienie przez podejście.
 - **Wygląd** (ustalone): wszystko, co postać nosi, widać na niej (bryłki), kolor według materiału i poziomu.
 - **Legendy z unikalnymi efektami** (pierwsze trzy, pomysł autora; nazwy to propozycje):

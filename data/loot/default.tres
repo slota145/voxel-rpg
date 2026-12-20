@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/loot/loot_config.gd" id="1_s"]
 [ext_resource type="Script" path="res://scripts/loot/item_rarity.gd" id="s_r"]
 [ext_resource type="Script" path="res://scripts/loot/item_base.gd" id="s_b"]
-[ext_resource type="Script" path="res://scripts/loot/item_affix.gd" id="s_a"]
+[ext_resource type="Script" path="res://scripts/loot/enchant.gd" id="s_e"]
 [ext_resource type="Script" path="res://scripts/loot/legend.gd" id="s_l"]
 [ext_resource type="Resource" path="res://data/loot/rarities/common.tres" id="r_common"]
 [ext_resource type="Resource" path="res://data/loot/rarities/uncommon.tres" id="r_uncommon"]
@@ -29,14 +29,9 @@
 [ext_resource type="Resource" path="res://data/loot/items/greaves.tres" id="b_greaves"]
 [ext_resource type="Resource" path="res://data/loot/items/amulet.tres" id="b_amulet"]
 [ext_resource type="Resource" path="res://data/loot/items/ring.tres" id="b_ring"]
-[ext_resource type="Resource" path="res://data/loot/affixes/health.tres" id="a_health"]
-[ext_resource type="Resource" path="res://data/loot/affixes/armor.tres" id="a_armor"]
-[ext_resource type="Resource" path="res://data/loot/affixes/stamina.tres" id="a_stamina"]
-[ext_resource type="Resource" path="res://data/loot/affixes/damage.tres" id="a_damage"]
-[ext_resource type="Resource" path="res://data/loot/affixes/attack_speed.tres" id="a_attack_speed"]
-[ext_resource type="Resource" path="res://data/loot/affixes/crit.tres" id="a_crit"]
-[ext_resource type="Resource" path="res://data/loot/affixes/health_regen.tres" id="a_health_regen"]
-[ext_resource type="Resource" path="res://data/loot/affixes/stamina_regen.tres" id="a_stamina_regen"]
+[ext_resource type="Resource" path="res://data/loot/enchants/earthshaker.tres" id="e_earthshaker"]
+[ext_resource type="Resource" path="res://data/loot/enchants/stormwhisper.tres" id="e_stormwhisper"]
+[ext_resource type="Resource" path="res://data/loot/enchants/phantom_whirl.tres" id="e_phantom_whirl"]
 [ext_resource type="Resource" path="res://data/loot/legends/earthshaker.tres" id="l_earthshaker"]
 [ext_resource type="Resource" path="res://data/loot/legends/stormwhisper.tres" id="l_stormwhisper"]
 [ext_resource type="Resource" path="res://data/loot/legends/phantom_whirl.tres" id="l_phantom_whirl"]
@@ -45,6 +40,6 @@
 script = ExtResource("1_s")
 rarities = Array[ExtResource("s_r")]([ExtResource("r_common"), ExtResource("r_uncommon"), ExtResource("r_rare"), ExtResource("r_epic"), ExtResource("r_legendary")])
 bases = Array[ExtResource("s_b")]([ExtResource("b_sword"), ExtResource("b_axe"), ExtResource("b_hammer"), ExtResource("b_greatsword"), ExtResource("b_greataxe"), ExtResource("b_greathammer"), ExtResource("b_shield_wood"), ExtResource("b_shield_iron"), ExtResource("b_helmet"), ExtResource("b_hood"), ExtResource("b_plate"), ExtResource("b_jerkin"), ExtResource("b_robe"), ExtResource("b_gloves"), ExtResource("b_gauntlets"), ExtResource("b_boots"), ExtResource("b_greaves"), ExtResource("b_amulet"), ExtResource("b_ring")])
-affixes = Array[ExtResource("s_a")]([ExtResource("a_health"), ExtResource("a_armor"), ExtResource("a_stamina"), ExtResource("a_damage"), ExtResource("a_attack_speed"), ExtResource("a_crit"), ExtResource("a_health_regen"), ExtResource("a_stamina_regen")])
+enchants = Array[ExtResource("s_e")]([ExtResource("e_earthshaker"), ExtResource("e_stormwhisper"), ExtResource("e_phantom_whirl")])
 legends = Array[ExtResource("s_l")]([ExtResource("l_earthshaker"), ExtResource("l_stormwhisper"), ExtResource("l_phantom_whirl")])
 tier_colors = {"ore": PackedColorArray(0.78, 0.47, 0.27, 1, 0.62, 0.64, 0.68, 1, 0.86, 0.88, 0.92, 1, 0.3, 0.31, 0.36, 1, 0.72, 0.16, 0.18, 1, 1.0, 0.55, 0.15, 1), "leather": PackedColorArray(0.62, 0.45, 0.3, 1, 0.5, 0.33, 0.2, 1, 0.4, 0.26, 0.17, 1, 0.32, 0.22, 0.2, 1, 0.35, 0.5, 0.4, 1, 0.55, 0.15, 0.12, 1), "wood": PackedColorArray(0.85, 0.8, 0.68, 1, 0.55, 0.38, 0.22, 1, 0.65, 0.45, 0.3, 1, 0.4, 0.3, 0.25, 1, 0.8, 0.65, 0.4, 1, 0.45, 0.2, 0.12, 1), "cloth": PackedColorArray(0.88, 0.85, 0.75, 1, 0.55, 0.6, 0.7, 1, 0.6, 0.55, 0.4, 1, 0.75, 0.35, 0.6, 1, 0.3, 0.45, 0.85, 1, 0.25, 0.2, 0.35, 1), "gem": PackedColorArray(0.9, 0.9, 1.0, 1, 0.65, 0.4, 0.85, 1, 0.25, 0.45, 0.95, 1, 0.25, 0.8, 0.45, 1, 0.9, 0.15, 0.25, 1, 0.75, 0.95, 1.0, 1), "herb": PackedColorArray(1.0, 0.82, 0.25, 1, 0.35, 0.7, 0.35, 1, 0.55, 0.75, 0.85, 1, 0.45, 0.55, 0.3, 1, 0.85, 0.6, 0.35, 1, 0.95, 0.35, 0.2, 1)}
