@@ -55,12 +55,15 @@ def tone(freq, seconds, kind="sine"):
     return np.sin(phase)
 
 
-def whoosh(seconds, low, high, loud=0.7):
+def whoosh(seconds, low, high, loud=0.7, peak=0.5):
+    """Air rushing past: filtered noise rising to its loudest and brightest at `peak` (part of the length)."""
     n = int(RATE * seconds)
-    sweep = np.concatenate([np.linspace(low, high, n // 2), np.linspace(high, low * 0.7, n - n // 2)])
+    m = max(1, int(n * peak))
+    sweep = np.concatenate([np.linspace(low, high, m), np.linspace(high, low * 0.7, n - m)])
     x = highpass(lowpass(noise(seconds), sweep), low * 0.5)
-    shape = np.sin(np.linspace(0, np.pi, n)) ** 1.5
-    return x * shape * loud * 3.0
+    rise = np.sin(np.linspace(0, np.pi / 2, m)) ** 2.5
+    fall = np.cos(np.linspace(0, np.pi / 2, n - m)) ** 1.5
+    return x * np.concatenate([rise, fall]) * loud * 3.0
 
 
 def thud(seconds, freq, loud=0.9):
@@ -114,8 +117,6 @@ def save(name, x):
 
 
 def main():
-    save("swing", whoosh(0.2, 700, 3200, 0.5))
-    save("swing_heavy", whoosh(0.34, 300, 1600, 0.7))
     save("hit", mix(thud(0.16, 140, 0.8), lowpass(noise(0.08), 4000) * env(int(RATE * 0.08), 0.001, curve=3) * 0.5))
     save("hit_heavy", mix(thud(0.3, 85, 1.0), lowpass(noise(0.2), 1800) * env(int(RATE * 0.2), 0.001, curve=2.5) * 0.7))
     save("crit", mix(thud(0.18, 150, 0.8), chime([1568, 2349], 0.04, 0.3, 0.35)))
@@ -146,6 +147,11 @@ def main():
     save("throw", whoosh(0.25, 900, 2600, 0.4))
     save("enemy_attack", mix(tone(np.linspace(300, 220, int(RATE * 0.15)), 0.15, "square")
         * env(int(RATE * 0.15), 0.01, curve=2) * 0.15, whoosh(0.15, 500, 1500, 0.2)))
+    # whooshes peak when the blow lands (the swing sound starts a little before the weapon speeds up)
+    save("swish_light", whoosh(0.2, 1100, 5200, 0.5, peak=0.4))
+    n = int(RATE * 0.4)
+    rumble = lowpass(noise(0.4), 220) * np.sin(np.linspace(0, np.pi, n)) ** 2 * 1.4
+    save("swish_heavy", mix(whoosh(0.4, 200, 1300, 0.75, peak=0.6), rumble))
 
 
 if __name__ == "__main__":

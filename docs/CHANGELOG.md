@@ -2,6 +2,19 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Większe bronie i ciosy po skosie
+
+- **Większe bronie**: jednoręczne są wyraźnie większe, a dwuręczne – znacznie większe, więc ciosy dobrze widać
+  zza pleców postaci.
+- **Dłonie dalej od ciała**: zamachy prowadzą dłonie szerzej i bardziej przed postacią, ciosy z góry idą
+  nad ramieniem (dłonie nie wchodzą już w głowę), a broń dwuręczna trzymana jest przed sobą.
+- **Ciosy po skosie**: miecz, topór, młot i dwie bronie tną teraz ukośnie – z góry w dół przez ciało
+  i z powrotem w górę – zamiast tylko poziomo albo pionowo.
+- **Smuga broni** jest szersza i jaśniejsza w chwili uderzenia.
+- **Świst broni** brzmi w chwili zamachu i jest najgłośniejszy przy uderzeniu: krótki i wysoki dla lekkich
+  broni, niski i ciężki dla młotów, broni dwuręcznych i mocnych ataków.
+- Druga broń w lewej dłoni nie przebija już głowy, a topór w lewej dłoni uderza ostrzem.
+
 ## Waga ciosów
 
 - **Rytm zamachu**: broń najpierw się cofa i na chwilę zawisa, potem przyspiesza aż do uderzenia
