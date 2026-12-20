@@ -1,10 +1,11 @@
 class_name EnchantEffect
 extends Node3D
 ## How an enchant's effect looks for a moment (the damage is done by PlayerCombat):
-## a ring of force spreading on the ground, a lightning beam, or a ghostly axe sweeping around the player.
+## a ring of force spreading on the ground or a ghostly axe sweeping around the player (the newer effects live
+## on their own: EnchantFx).
 ## Bright (they glow), with a core and a halo, flying sparks and, for the axe, fading afterimages.
 
-const TIME := {Enchant.Effect.SHOCKWAVE: 0.6, Enchant.Effect.LIGHTNING: 0.45, Enchant.Effect.PHANTOM_AXE: 0.65}
+const TIME := {Enchant.Effect.SHOCKWAVE: 0.6, Enchant.Effect.PHANTOM_AXE: 0.65}
 
 var enchant: Enchant
 var _t := 0.0
@@ -64,22 +65,6 @@ func _build() -> void:
 			disc.material = floor_glow
 			_add(disc, Vector3(0, 0.08, 0))
 			FxBits.dust(parent, global_position + Vector3(0, 0.1, 0), 12, 1.6, Color(0.75, 0.66, 0.5))
-		Enchant.Effect.LIGHTNING:
-			# a zigzag of thin boxes ahead
-			var steps := 8
-			var prev := Vector3.ZERO
-			for i in steps:
-				var next := Vector3(randf_range(-0.35, 0.35), randf_range(-0.25, 0.25), -enchant.size * (i + 1) / steps)
-				for layer in 2:
-					var piece := BoxMesh.new()
-					var thick := 0.26 if layer == 0 else 0.08
-					piece.size = Vector3(thick, thick, prev.distance_to(next) + 0.08)
-					piece.material = _material if layer == 0 else _core
-					var m := _add(piece, (prev + next) * 0.5)
-					m.basis = Basis.looking_at(next - prev, Vector3.UP)
-				if i % 2 == 1:
-					FxBits.sparks(parent, global_transform * next, enchant.color.lightened(0.4), 5, 0.8)
-				prev = next
 		Enchant.Effect.PHANTOM_AXE:
 			var handle := BoxMesh.new()
 			handle.size = Vector3(0.12, 0.12, enchant.size)
@@ -129,8 +114,6 @@ func _process(delta: float) -> void:
 		Enchant.Effect.SHOCKWAVE:
 			var r := lerpf(0.5, enchant.size, 1.0 - pow(1.0 - k, 2.0))
 			_shape.scale = Vector3(r, 1.0 + 2.0 * (1.0 - k), r)
-		Enchant.Effect.LIGHTNING:
-			_shape.visible = fmod(_t, 0.08) < 0.05 or k > 0.5
 		Enchant.Effect.PHANTOM_AXE:
 			_shape.rotation.y = -TAU * (1.0 - pow(1.0 - k, 2.0))
 			for g in _ghosts.size():

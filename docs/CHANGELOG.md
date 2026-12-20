@@ -2,6 +2,21 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Enchanty (część 3, krok 1: Burza i Ogień)
+
+- **Zestaw Burzy** (broń):
+  - **Burzowy Szept** – błyskawica przeskakuje z wroga na wroga (do 5 skoków).
+  - **Pierścień Burzy** – elektryczny pierścień rozchodzi się wokół trafionego wroga, wraca i przyciąga wrogów.
+  - **Gniew Niebios** – z chmury nad pobliskim wrogiem uderza piorun; woli wrogów naelektryzowanych i bije ich mocniej.
+- **Zestaw Ognia** (broń):
+  - **Żar** – podpala trafionego wroga.
+  - **Feniks** – ognisty ptak leci przed siebie, pali wrogów na swojej drodze i zostawia płonącą ziemię.
+  - **Ogniste Tornado** – wirujący słup ognia krąży chaotycznie, ale ciągnie w stronę wrogów.
+- **Stany na wrogach:** *podpalenie* (płomienie i dym, obrażenia co chwilę, kumuluje się do 5 razy) i
+  *naelektryzowanie* (iskry i małe łuki prądu, do 10 ładunków, znika po kilku sekundach).
+- Każdy enchant ma własny efekt i dźwięk. Kolekcja enchantów pokazuje, z jakiego zestawu jest enchant.
+- Bonusy za pełny zestaw przyjdą w części 4, zestawy Krwi i Lodu – w kroku 2.
+
 ## Enchanty (część 2)
 
 - **Zaklinacz:** na rynku każdej stolicy regionu stoi zaklinacz (w spiczastym kapeluszu, za stołem

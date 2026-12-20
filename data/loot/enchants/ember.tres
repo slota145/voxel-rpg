@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Enchant" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/enchant.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "ember"
+name_key = "ENCHANT_EMBER"
+description_key = "ENCHANT_EMBER_EFFECT"
+fits = 0
+effect = 5
+chance = 0.35
+power = 0.15
+size = 1.0
+color = Color(1.0, 0.5, 0.15, 1)
+set_id = "fire"
+count = 1
+duration = 0.0
+status = "burn"
+status_power = 1.0
