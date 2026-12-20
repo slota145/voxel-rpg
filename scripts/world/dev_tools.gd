@@ -220,6 +220,26 @@ func teleport_to_biome(biome: String) -> bool:
 	return true
 
 
+## Takes the player in front of the enchanter of the nearest village; false when there is none around.
+func teleport_to_enchanter() -> bool:
+	var column := world.player_column()
+	var best := Vector2i.MAX
+	for s in world.generator.places.sites_around(world.generator, column):
+		if s.enchanter != Vector2i.MAX and (best == Vector2i.MAX or Vector2(s.enchanter - column).length() < Vector2(best - column).length()):
+			best = s.enchanter
+	if best == Vector2i.MAX:
+		return false
+	var sites := world.generator.places.sites(world.generator, world.generator.regions.region_at(best.x, best.y))
+	var towards := Vector2(sites.capital - best).normalized()
+	world.teleport(best + Vector2i((towards * 5.0).round()))
+	return true
+
+
+## Closes the menus and opens the enchanter's bag right where the player stands.
+func open_enchanter() -> void:
+	world.dev_open_enchanter()
+
+
 ## Takes the player back to where the world starts.
 func teleport_to_start() -> void:
 	world.teleport(world.generator.find_spawn())

@@ -313,7 +313,26 @@ BAG_TAB_ENCHANTS,Enchanty,Enchants
 STATS_ENCHANTS,Enchanty,Enchants
 ITEM_HEALTH,Zdrowie: %d,Health: %d
 ITEM_STAMINA,Wytrzymałość: %d,Stamina: %d
-ITEM_SLOTS,Sloty na enchanty: %d (dotknij slotu poniżej),Enchant slots: %d (tap a slot below)
+ITEM_SLOTS,Sloty na enchanty: %d (dotknij slotu poniżej; koszt przy enchancie),Enchant slots: %d (tap a slot below; the price is under each enchant)
 DEV_ENCHANT_FIND,Znajdź enchant,Find an enchant
 DEV_ENCHANTS_ALL,Wszystkie enchanty (V),All enchants (V)
 DEV_ENCHANTS_ADDED,Dodano enchantów: %d,Enchants added: %d
+ENCHANTER,Zaklinacz,Enchanter
+ENCHANTER_TITLE,U zaklinacza,At the enchanter
+TALK_BUTTON_PC,Porozmawiaj (E),Talk (E)
+TALK_BUTTON_TOUCH,Porozmawiaj,Talk
+ENCHANT_CANNOT_PAY,Brakuje surowców lub esencji.,Not enough materials or essence.
+ENCHANT_MAX,Ten enchant jest już na najwyższym poziomie.,This enchant is already at the highest level.
+ENCHANT_AT_ENCHANTER,"Enchanty wkłada i wyjmuje zaklinacz – znajdziesz go na rynku każdej stolicy regionu.",Enchants are put in and taken out by the enchanter – you will find one on the square of every region's capital.
+ITEM_SLOTS_VIEW,Sloty na enchanty: %d,Enchant slots: %d
+ENCHANTS_UPGRADE,Ulepsz,Upgrade
+ENCHANTS_UPGRADE_COST,Do poziomu %s:,To level %s:
+ENCHANTS_UPGRADE_HERE,Zaklinacz podniesie poziom za esencję.,The enchanter raises a level for essence.
+ENCHANTS_UPGRADE_AT_ENCHANTER,Poziom podniesiesz u zaklinacza albo znajdując kopie.,Raise a level at the enchanter or by finding copies.
+BAG_TAB_LEGENDS,Legendy,Legends
+LEGENDS_TITLE,Księga legend,Book of legends
+LEGENDS_FOUND,Znalezione: %d z %d.,Found: %d of %d.
+LEGENDS_UNKNOWN,nieznana legenda (%s),unknown legend (%s)
+DEV_ENCHANTER_OPEN,Zaklinacz tutaj,Enchanter here
+DEV_WORLD_ENCHANTER,Zaklinacz (najbliższa wioska),Enchanter (nearest village)
+DEV_WORLD_NO_ENCHANTER,Brak wioski w pobliżu,No village nearby

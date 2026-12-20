@@ -1,7 +1,7 @@
 class_name RegionPlaces
 extends RefCounted
 ## Places of each region (GDD 5.3), a pure function of the seed like the terrain: the capital village
-## (a stone square with a shrine and a well, winding streets with houses along them, gardens, lamps, barrels)
+## (a stone square with a shrine, a well and the enchanter, winding streets with houses along them, gardens, lamps, barrels)
 ## and fast travel shrines. Roads (RoadNet) link each capital with the capitals of the neighbouring regions,
 ## and paths lead from the shrines to the capital.
 ## Places are found on the raw land (TerrainGenerator.raw_height_at); the generator then flattens the ground
@@ -76,6 +76,8 @@ class Sites:
 	var streets: Array[PackedVector2Array] = []
 	var gardens: Array[Rect2i] = []
 	var props: Array[Prop] = []
+	## Where the enchanter stands on the square (Vector2i.MAX: no village).
+	var enchanter := Vector2i.MAX
 
 	func has_capital() -> bool:
 		return capital != Vector2i.MAX
@@ -509,6 +511,8 @@ func _add_props(gen: TerrainGenerator, s: Sites, taken: Array[Rect2i]) -> void:
 	stall.height = s.capital_height
 	stall.color = config.roof_colors[regions.hash_of(r.x, r.y, 91) % config.roof_colors.size()]
 	s.props.append(stall)
+	# the enchanter's table, on the other side of the square
+	s.enchanter = s.capital + Vector2i(Vector2.from_angle(angle - PI * 0.6) * (config.square_radius * 0.75))
 	for k in s.streets.size():
 		var street := s.streets[k]
 		var along := float(config.square_radius + 4)

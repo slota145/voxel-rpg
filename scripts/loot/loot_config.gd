@@ -21,6 +21,15 @@ extends Resource
 ## Chance that a defeated enemy leaves an enchant (times its kind's xp_factor).
 @export var enchant_drop_chance := 0.02
 
+@export_group("Enchanter")
+## Putting an enchant into an item costs the item's main material (of its tier): this many plus the enchant's
+## level...
+@export var place_material := 2
+## ...and one essence; essence_of_level[level] is the rarity whose essence it takes (levels I..V).
+@export var essence_of_level: PackedStringArray = ["", "uncommon", "uncommon", "rare", "rare", "epic"]
+## Raising an enchant from level L costs upgrade_essences * L essences of the next level's rarity.
+@export var upgrade_essences := 2
+
 @export_group("Bag and materials")
 @export var bag_size := 30
 ## Levels per material tier (1-10 copper, 10-20 iron... GDD 9) and the number of tiers.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Screenshots of the menu screens (tools/screenshot.gd) on Linux without a monitor (Xvfb + software Vulkan).
-# Usage: tools/screenshot.sh [output folder] [language pl|en] [fight|loot|gather|dev]   (default: build/screenshots, pl; all shots)
+# Usage: tools/screenshot.sh [output folder] [language pl|en] [fight|loot|gather|dev|enchanter]   (default: build/screenshots, pl; all shots)
 set -euo pipefail
 project="$(cd "$(dirname "$0")/.." && pwd)"
 out="$(realpath -m "${1:-$project/build/screenshots}")"

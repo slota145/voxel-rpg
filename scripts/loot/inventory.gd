@@ -16,6 +16,8 @@ var materials: Dictionary = {}
 ## The enchant collection: enchant id -> {"level": 1..5, "copies": copies found towards the next level}.
 ## Reaching level L + 1 takes L more copies (2: 1 copy, 3: 2 more...).
 var enchants: Dictionary = {}
+## Ids of the legends ever found (the legend book).
+var legends_found: Array[String] = []
 
 
 func _init(loot_config: LootConfig) -> void:
@@ -37,8 +39,15 @@ func add(item: Item) -> bool:
 	if i == -1:
 		return false
 	bag[i] = item
+	note_legend(item)
 	changed.emit()
 	return true
+
+
+## Writes a legendary item into the legend book (once).
+func note_legend(item: Item) -> void:
+	if item and item.legend and not legends_found.has(item.legend.id):
+		legends_found.append(item.legend.id)
 
 
 func worn(slot: ItemBase.Slot) -> Item:
@@ -202,6 +211,69 @@ func remove_enchant(item: Item, slot: int) -> void:
 		changed.emit()
 
 
+# --- at the enchanter: costs ---
+
+## What putting an enchant into an item costs: material id -> count (the item's main material of its tier,
+## more for higher enchant levels, and an essence).
+func place_cost(item: Item, id: String) -> Dictionary:
+	var level := maxi(1, enchant_level(id))
+	var cost := {}
+	if not item.base.materials.is_empty():
+		cost[LootConfig.material_id(item.base.materials[0], config.tier_of(item.level))] = config.place_material + level
+	var essence := config.essence_of_level[clampi(level, 1, config.essence_of_level.size() - 1)]
+	if essence != "":
+		cost[LootConfig.essence_id(essence)] = 1
+	return cost
+
+
+## What raising an enchant one level costs ({} at level V or when not found).
+func upgrade_cost(id: String) -> Dictionary:
+	var level := enchant_level(id)
+	if level == 0 or level >= Enchant.MAX_LEVEL:
+		return {}
+	var essence := config.essence_of_level[clampi(level + 1, 1, config.essence_of_level.size() - 1)]
+	return {LootConfig.essence_id(essence): config.upgrade_essences * level}
+
+
+func can_pay(cost: Dictionary) -> bool:
+	for id: String in cost:
+		if int(materials.get(id, 0)) < int(cost[id]):
+			return false
+	return true
+
+
+func _pay(cost: Dictionary) -> void:
+	for id: String in cost:
+		materials[id] = int(materials.get(id, 0)) - int(cost[id])
+		if int(materials[id]) <= 0:
+			materials.erase(id)
+
+
+## At the enchanter: puts an enchant into a slot and pays for it. Returns "" or why not.
+func enchant_item(item: Item, slot: int, id: String) -> String:
+	var problem := enchant_problem(item, slot, id)
+	if problem.is_empty() and not can_pay(place_cost(item, id)):
+		problem = "ENCHANT_CANNOT_PAY"
+	if not problem.is_empty():
+		return problem
+	_pay(place_cost(item, id))
+	place_enchant(item, slot, id)
+	return ""
+
+
+## At the enchanter: raises an enchant one level for materials (copies found so far stay). "" or why not.
+func upgrade_enchant(id: String) -> String:
+	var cost := upgrade_cost(id)
+	if cost.is_empty():
+		return "ENCHANT_MAX"
+	if not can_pay(cost):
+		return "ENCHANT_CANNOT_PAY"
+	_pay(cost)
+	enchants[id] = {"level": enchant_level(id) + 1, "copies": int(enchants[id].get("copies", 0))}
+	changed.emit()
+	return ""
+
+
 func to_dict() -> Dictionary:
 	var places: Array = []
 	for item: Item in bag:
@@ -209,7 +281,8 @@ func to_dict() -> Dictionary:
 	var worn_items := {}
 	for slot: int in equipped:
 		worn_items[str(slot)] = (equipped[slot] as Item).to_dict()
-	return {"bag": places, "equipped": worn_items, "materials": materials.duplicate(), "enchants": enchants.duplicate(true)}
+	return {"bag": places, "equipped": worn_items, "materials": materials.duplicate(), "enchants": enchants.duplicate(true),
+		"legends": Array(legends_found)}
 
 
 static func from_dict(loot_config: LootConfig, data: Variant) -> Inventory:
@@ -237,6 +310,14 @@ static func from_dict(loot_config: LootConfig, data: Variant) -> Inventory:
 			if loot_config.enchant(str(id)) and entry is Dictionary:
 				inv.enchants[str(id)] = {"level": clampi(int(entry.get("level", 1)), 1, Enchant.MAX_LEVEL),
 					"copies": maxi(0, int(entry.get("copies", 0)))}
+	var legends: Variant = data.get("legends", [])
+	if legends is Array:
+		for id: Variant in legends:
+			if loot_config.legend(str(id)) and not inv.legends_found.has(str(id)):
+				inv.legends_found.append(str(id))
+	# items owned from before the legend book
+	for item: Variant in inv.bag + inv.equipped.values():
+		inv.note_legend(item)
 	return inv
 
 

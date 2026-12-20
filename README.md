@@ -49,7 +49,7 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
   `LodTree` (które kawałki i jak szczegółowe), `TerrainStreamer` (budowanie w tle), scena świata;
   regiony i biomy: `WorldRegions` (podział świata, poziomy, nazwy), `TreePlanter` (drzewa);
   miejsca: `RegionPlaces` (stolice, ulice, ogródki i kapliczki), `RoadNet` (ulice, drogi i ścieżki),
-  `HouseMesher` (domki i drobiazgi: studnie, latarnie, beczki), `ShrineView` (kapliczka w świecie),
+  `HouseMesher` (domki i drobiazgi: studnie, latarnie, beczki), `ShrineView` (kapliczka w świecie), `EnchanterView` (zaklinacz na rynku),
   przyroda: `Flora` (kępki trawy i kwiaty), `Critters` (motyle i świetliki przy graczu),
   `WorldProgress` (odkryta mapa i kapliczki postaci w świecie), `DevTools` (skróty trybu deweloperskiego);
   mapy: `ExplorationMap` (co postać odkryła), `MapPainter` (obrazki minimapy), `MapMesher` (makieta mapy 3D)
@@ -62,7 +62,7 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
   `GatherNode` (wygląd złoża), `GatherSpawner` (złoża przy graczu, zbieranie)
 - `scripts/loot/` – łup: `LootConfig` (wszystko o łupie), `ItemRarity`, `ItemBase` (rodzaje przedmiotów), `Enchant`
   (efekty do slotów), `Legend`, `Item`, `LootRoller` (losowanie łupu), `Inventory` (plecak, założone rzeczy, surowce,
-  kolekcja enchantów),
+  kolekcja enchantów, księga legend, koszty u zaklinacza),
   `PlayerStats` (liczby postaci z poziomu i przedmiotów), `LootBag` (worek na ziemi), `ItemModels` (modele broni),
   `EnchantEffect` (wygląd efektów enchantów)
 - `data/terrain/default.tres` – parametry terenu (morze, góry, tarasy, kolory)
