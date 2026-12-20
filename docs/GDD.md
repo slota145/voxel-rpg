@@ -177,6 +177,27 @@ i rozwój postaci.
       - *Ogniste Tornado*: tornado ognia błądzi chaotycznie po polu walki, skręcając w stronę wrogów.
       - Zestaw *Pożoga*: podpalenie zadaje wszystkie swoje obrażenia w 1 sekundę, z widocznym wybuchem
         płomienia.
+  - **Zestawy na zbroję** (ustalone, ankiety: motywy Natura, Stal, Ziemia i Światłość; najpierw Natura i Stal,
+    potem Ziemia i Światłość, bonusy zestawów w osobnym kroku). Enchanty zbroi odpalają się **przy przewrocie,
+    przy bloku i parowaniu, przy otrzymaniu ciosu albo przy niskim zdrowiu**; po parowaniu efekty bloku są
+    mocniejsze (×1,5). Pomysły na później: Bariera, Ścieżka Pnączy, Ognisty Ślad.
+    - **Natura** – stan: *oplątanie* (stacki pnączy; każdy spowalnia chodzenie o 8%). Przy 5 stackach wróg
+      jest przyrośnięty do ziemi na 2 s: może bić, ale nie chodzi, nie szarżuje i nie skacze; potem 2 s
+      odporności. Silni wrogowie (golemy, bossowie) tylko mocno zwalniają. Stacki znikają 4 s po ostatnim.
+      - *Ciernie* (przy otrzymaniu ciosu): z pancerza wystrzeliwują kolce – oddają napastnikowi część
+        obrażeń (od siły broni) i go oplątują; mniejsze kolce ranią wrogów tuż obok.
+      - *Drugi Oddech* (przy niskim zdrowiu, poniżej 35%; raz na 60 s): wybuch liści i kwiatów leczy postać
+        (na V 25% zdrowia) i mocno oplątuje wrogów wokół.
+      - *Kwitnąca Tarcza* (przy bloku i parowaniu): wokół postaci rozkwita wielki kwiat, który odpycha
+        wrogów, rani ich i oplątuje korzeniami.
+    - **Stal** – stan: *pęknięty pancerz* (stacki rys; każdy +4% otrzymywanych obrażeń, do 10 stacków,
+      znikają 6 s po ostatnim; widać pęknięcia i odpryski).
+      - *Riposta* (przy bloku i parowaniu): widmowe stalowe ostrze od razu kontruje atakującego mocnym
+        cięciem (po parowaniu mocniejszym).
+      - *Stalowy Wir* (przy przewrocie): wokół postaci wirują ostrza i tną wrogów, przez których się
+        przetacza.
+      - *Odbicie* (przy bloku i parowaniu): cios odbija się stalową falą uderzeniową w stożku przed postacią;
+        zablokowana włócznia wraca do rzucającego.
 - **Łup na ziemi** (ustalone): świecący worek w kolorze rzadkości, podniesienie przez podejście.
 - **Wygląd** (ustalone): wszystko, co postać nosi, widać na niej (bryłki), kolor według materiału i poziomu.
 - **Legendy z unikalnymi efektami** (pierwsze trzy, pomysł autora; nazwy to propozycje):

@@ -569,7 +569,7 @@ func _full_sets(item: Item) -> Array[EnchantSet]:
 			var e := inventory.config.enchant(id) if id != "" else null
 			if e and e.set_id == es.id:
 				ids[id] = true
-		if ids.size() >= PlayerStats.SET_SIZE:
+		if ids.size() >= PlayerStats.SET_SIZE and es.has_bonus():
 			result.append(es)
 	return result
 
@@ -750,8 +750,12 @@ func _fill_enchants() -> void:
 			for other in inventory.config.enchants:
 				if other.set_id == es.id and inventory.enchant_level(other.id) > 0:
 					found += 1
-			_line(_enchants_list, "\n[color=#%s][b]%s[/b][/color]\n[color=#%s]%s[/color]" % [es.color.lightened(0.25).to_html(false),
-				tr("SET_HEADER") % [tr(es.name_key), tr(es.bonus_key), found], MUTED.to_html(false), tr(es.description_key)])
+			if es.has_bonus():
+				_line(_enchants_list, "\n[color=#%s][b]%s[/b][/color]\n[color=#%s]%s[/color]" % [es.color.lightened(0.25).to_html(false),
+					tr("SET_HEADER") % [tr(es.name_key), tr(es.bonus_key), found], MUTED.to_html(false), tr(es.description_key)])
+			else:
+				_line(_enchants_list, "\n[color=#%s][b]%s[/b][/color]" % [es.color.lightened(0.25).to_html(false),
+					tr("SET_HEADER_SOON") % [tr(es.name_key), found]])
 		var lvl := inventory.enchant_level(e.id)
 		if lvl == 0:
 			_line(_enchants_list, "[color=#%s]? ? ?[/color]" % MUTED.to_html(false))

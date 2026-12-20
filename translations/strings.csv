@@ -374,3 +374,18 @@ SETS_HOW,"Trzy różne enchanty z jednego zestawu na jednym przedmiocie budzą b
 SET_HEADER,"%s – bonus: %s (masz %d/3)","%s – bonus: %s (you have %d/3)"
 SETS_ACTIVE,Bonusy zestawów,Set bonuses
 ITEM_SET_BONUS,"◆ %s – pełny zestaw","◆ %s – full set"
+SET_NATURE,Zestaw: Natura,Set: Nature
+SET_STEEL,Zestaw: Stal,Set: Steel
+SET_HEADER_SOON,%s – bonus zestawu już wkrótce (masz %d/3),%s – set bonus coming soon (you have %d/3)
+ENCHANT_THORNS,Ciernie,Thorns
+ENCHANT_THORNS_EFFECT,"otrzymany cios ma %d%% szans wypuścić z pancerza kolce, które ranią i oplątują napastnika","a blow you take has a %d%% chance to burst thorns from your armour, hurting and entangling the attacker"
+ENCHANT_SECOND_WIND,Drugi Oddech,Second Wind
+ENCHANT_SECOND_WIND_EFFECT,"gdy zdrowie spadnie nisko, ma %d%% szans wybuchnąć liśćmi i kwiatami, które cię leczą i oplątują wrogów wokół (raz na minutę)","when your health falls low, it has a %d%% chance to burst into leaves and blossoms that heal you and entangle enemies around (once a minute)"
+ENCHANT_BLOOM,Kwitnąca Tarcza,Blooming Shield
+ENCHANT_BLOOM_EFFECT,"blok ma %d%% szans otworzyć wokół ciebie wielki kwiat, który odpycha wrogów, rani ich i oplątuje korzeniami","a block has a %d%% chance to open a great flower around you that pushes enemies away, hurts them and roots them"
+ENCHANT_RIPOSTE,Riposta,Riposte
+ENCHANT_RIPOSTE_EFFECT,"blok ma %d%% szans przywołać widmowy miecz, który tnie atakującego i kruszy jego pancerz (po parowaniu mocniej)",a block has a %d%% chance to call a ghostly sword that cuts the attacker and cracks its armour (stronger after a parry)
+ENCHANT_STEEL_WHIRL,Stalowy Wir,Steel Whirl
+ENCHANT_STEEL_WHIRL_EFFECT,"przewrót ma %d%% szans otoczyć cię wirującymi ostrzami, które tną wrogów i kruszą ich pancerz",a roll has a %d%% chance to surround you with whirling blades that cut enemies and crack their armour
+ENCHANT_DEFLECT,Odbicie,Deflect
+ENCHANT_DEFLECT_EFFECT,"blok ma %d%% szans odbić cios stalową falą, która odrzuca wrogów przed tobą i kruszy ich pancerz; zablokowana włócznia wraca do rzucającego",a block has a %d%% chance to bounce the blow off as a steel wave that throws back enemies ahead and cracks their armour; a blocked spear flies back at its thrower

@@ -18,6 +18,15 @@ const BLOOD := [Color(1.0, 0.22, 0.22), Color(0.78, 0.03, 0.08), Color(0.45, 0.0
 const ICE := Color(0.72, 0.92, 1.0)
 const ICE_DEEP := Color(0.3, 0.62, 1.0)
 const FROST := Color(0.94, 0.98, 1.0)
+## Nature: leaves from young bright to dark, bark, blossoms and pollen.
+const LEAF := [Color(0.62, 1.0, 0.3), Color(0.3, 0.78, 0.2), Color(0.12, 0.45, 0.12)]
+const BARK := Color(0.4, 0.27, 0.15)
+const BLOOM := Color(1.0, 0.5, 0.72)
+const POLLEN := Color(1.0, 0.9, 0.42)
+## Steel: bright blade, its cold glint, dark iron.
+const STEEL := Color(0.8, 0.84, 0.9)
+const STEEL_GLINT := Color(0.72, 0.88, 1.0)
+const STEEL_DARK := Color(0.32, 0.35, 0.42)
 
 var combat: PlayerCombat
 var enchant: Enchant
@@ -31,13 +40,16 @@ var origin := Vector3.ZERO
 var forward := Vector3.FORWARD
 ## Set bonus effects (SetBonuses): the set whose bonus this is (null for an enchant's effect).
 var bonus: EnchantSet
+## Armour enchants: about the blow taken – "attacker" (Enemy or null), "from" (Vector3), "thrown", "parry".
+var answer := {}
 var _t := 0.0
 
 
 ## Creates an effect of a script under a parent and starts it.
 static func start(script: GDScript, parent: Node, fighter: PlayerCombat, value: Enchant, part_of_hit: float,
-		strength: float, hit: Enemy, from: Vector3, facing: Vector3) -> EnchantFx:
+		strength: float, hit: Enemy, from: Vector3, facing: Vector3, about := {}) -> EnchantFx:
 	var fx: EnchantFx = script.new()
+	fx.answer = about
 	fx.combat = fighter
 	fx.enchant = value
 	fx.power = part_of_hit
@@ -95,7 +107,13 @@ func begin() -> void:
 func hit(enemy: Enemy, part := 1.0, heavy := false, from := Vector3.INF) -> void:
 	if not is_instance_valid(combat) or not is_instance_valid(enemy) or enemy.is_dead():
 		return
-	combat.enchant_hit(enemy, power * part, enchant, global_position if from == Vector3.INF else from, heavy, level_part)
+	combat.enchant_hit(enemy, power * part, enchant, global_position if from == Vector3.INF else from, heavy, level_part,
+		more())
+
+
+## How many times more stacks its hits leave (after a parry).
+func more() -> float:
+	return PlayerCombat.PARRY_BOOST if answer.get("parry", false) else 1.0
 
 
 ## Damage without a blow (no knockback or flash, small numbers) and the enchant's state: storms, fields.
@@ -109,7 +127,7 @@ func hurt(enemy: Enemy, part := 1.0, color := Color(0.75, 0.92, 1.0)) -> void:
 ## Only the enchant's state, without damage (burning ground, a storm cloud's charge...).
 func afflict(enemy: Enemy, part := 1.0) -> void:
 	if is_instance_valid(combat) and is_instance_valid(enemy) and not enemy.is_dead():
-		combat.apply_status(enemy, enchant, level_part * part)
+		combat.apply_status(enemy, enchant, level_part * part, more())
 
 
 func living_enemies() -> Array[Enemy]:
@@ -170,6 +188,19 @@ static func ice(alpha := 0.72, color := ICE) -> StandardMaterial3D:
 	m.emission_energy_multiplier = 0.55
 	m.roughness = 0.15
 	m.metallic_specular = 0.9
+	return m
+
+
+## A lit, solid material (bark, petals, blades), optionally a bit shiny like metal.
+static func solid(color: Color, metal := 0.0, shine := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.metallic = metal
+	m.roughness = 0.85 - metal * 0.6
+	if shine > 0.0:
+		m.emission_enabled = true
+		m.emission = color
+		m.emission_energy_multiplier = shine
 	return m
 
 

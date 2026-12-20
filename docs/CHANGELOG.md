@@ -2,6 +2,23 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Enchanty na zbroję (krok 1: Natura i Stal)
+
+- **Enchanty zbroi** działają teraz naprawdę: odpalają się przy przewrocie, przy bloku i parowaniu,
+  gdy dostajesz cios albo gdy zdrowie spada nisko. Po parowaniu efekty bloku są mocniejsze.
+- **Natura** oplątuje wrogów pnączami: każdy stack spowalnia chodzenie, a przy pięciu wróg zostaje
+  przyrośnięty korzeniami do ziemi na 2 sekundy (może bić, ale nie chodzi, nie szarżuje i nie skacze).
+  - **Ciernie:** gdy dostajesz cios, z pancerza wystrzeliwują kolce, a cierniste pnącze smaga napastnika.
+  - **Drugi Oddech:** gdy zdrowie spada nisko, wybuch liści i kwiatów leczy cię i oplątuje wrogów wokół
+    (raz na minutę).
+  - **Kwitnąca Tarcza:** przy bloku wokół ciebie rozkwita wielki kwiat, który odpycha i oplątuje wrogów.
+- **Stal** kruszy pancerz wrogów: każda rysa to +4% otrzymywanych obrażeń (do 10 rys).
+  - **Riposta:** przy bloku widmowy stalowy miecz tnie atakującego.
+  - **Stalowy Wir:** przy przewrocie wokół ciebie wirują ostrza.
+  - **Odbicie:** przy bloku cios odbija się stalową falą przed tobą, a zablokowana włócznia wraca do
+    rzucającego.
+- Bonusy zestawów Natura i Stal pojawią się w osobnym kroku (kolekcja pokazuje je jako „już wkrótce”).
+
 ## Poprawki: napisy i płynność
 
 - **Napisy po aktualizacji:** nowe teksty (pauza, enchanty, zestawy, tryb deweloperski) pokazywały się jako

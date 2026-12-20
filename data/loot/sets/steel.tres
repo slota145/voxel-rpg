@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="EnchantSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/enchant_set.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "steel"
+name_key = "SET_STEEL"
+bonus_key = ""
+description_key = ""
+color = Color(0.72, 0.82, 0.95, 1)

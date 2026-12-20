@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Enchant" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/enchant.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "second_wind"
+name_key = "ENCHANT_SECOND_WIND"
+description_key = "ENCHANT_SECOND_WIND_EFFECT"
+fits = 1
+effect = 15
+trigger = 4
+chance = 1.0
+power = 0.3
+size = 4.5
+color = Color(0.6, 1, 0.45, 1)
+set_id = "nature"
+count = 1
+duration = 0.0
+status = "entangle"
+status_power = 3.0
+heal = 0.25
+cooldown = 60.0

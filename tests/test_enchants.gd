@@ -22,13 +22,15 @@ func _test_data() -> void:
 	for e in loot.enchants:
 		if e.set_id != "":
 			sets[e.set_id] = sets.get(e.set_id, 0) + 1
-	check(sets == {"storm": 3, "fire": 3, "blood": 3, "ice": 3}, "three enchants in each set (%s)" % sets)
+	check(sets == {"storm": 3, "fire": 3, "blood": 3, "ice": 3, "nature": 3, "steel": 3},
+		"three enchants in each set (%s)" % sets)
 	var ok := true
 	for e in loot.enchants:
-		if e.set_id != "":
-			ok = ok and e.fits == Enchant.Fits.WEAPON and (e.status in ["shock", "burn", "bleed", "chill"] or e.heal > 0.0) \
+		if e.set_id in ["storm", "fire", "blood", "ice"]:
+			ok = ok and e.fits == Enchant.Fits.WEAPON and e.trigger == Enchant.Trigger.HIT \
+				and (e.status in ["shock", "burn", "bleed", "chill"] or e.heal > 0.0) \
 				and tr("SET_" + e.set_id.to_upper()) != "SET_" + e.set_id.to_upper()
-	check(ok, "set enchants fit weapons, leave a state (or heal) and their set has a name")
+	check(ok, "weapon set enchants fit weapons, happen on a hit, leave a state (or heal) and their set has a name")
 
 
 func _test_status() -> void:
@@ -370,9 +372,12 @@ func _test_set_stats() -> void:
 	inv.equipped[ItemBase.Slot.RING] = ring
 	check(PlayerStats.compute(1, inv, combat).sets.is_empty(), "spread over two items they wake nothing")
 	var named := true
+	var with_bonus := 0
 	for es in loot.sets:
-		named = named and tr(es.bonus_key) != es.bonus_key and tr(es.description_key) != es.description_key
-	check(loot.sets.size() == 4 and named, "four sets, each bonus with a name and a description")
+		if es.has_bonus():
+			with_bonus += 1
+			named = named and tr(es.bonus_key) != es.bonus_key and tr(es.description_key) != es.description_key
+	check(with_bonus == 4 and named, "four sets with a bonus, each with a name and a description")
 
 
 func _wake(id: String) -> void:

@@ -4,7 +4,9 @@ extends Node3D
 ## stacks; charge – small lightning arcs crackling over the body and blue sparks, more with more stacks;
 ## bleeding – drops of blood dripping and spurting from the body; chill – frost flakes drifting off it (the
 ## body itself turns blue, see Enemy); frozen – a crystal of ice blocks around the body that pops into place
-## and bursts into shards when it melts.
+## and bursts into shards when it melts; entanglement – vines wound around the legs, one more with each
+## stack, and thick roots out of the ground while it is rooted; cracked armour – glowing cracks over the
+## body, one more with each stack, chipping metal bits off.
 ## A child of the Enemy, made when it first gets a state.
 
 const ARCS := 3
@@ -26,6 +28,13 @@ var _crystal := Node3D.new()
 var _crystal_t := 0.0
 var _was_frozen := false
 var _flare_t := 10.0
+var _vines: Array[MeshInstance3D] = []
+var _roots := Node3D.new()
+var _roots_t := 0.0
+var _was_rooted := false
+var _leaves: CPUParticles3D
+var _cracks: Array[MeshInstance3D] = []
+var _shown_cracks := 0
 
 
 func setup(enemy_status: EnemyStatus, body_size: float, body_height: float) -> void:
@@ -75,6 +84,8 @@ func setup(enemy_status: EnemyStatus, body_size: float, body_height: float) -> v
 	_frost.emitting = false
 	add_child(_frost)
 	_build_crystal()
+	_build_vines()
+	_build_cracks()
 	for i in ARCS:
 		var arc := MeshInstance3D.new()
 		arc.material_override = _arc_material
@@ -101,6 +112,8 @@ func _process(delta: float) -> void:
 		_drips.scale_amount_max = 1.2 * flow
 	_frost.emitting = status.chill > 0 or status.is_frozen()
 	_update_crystal(delta)
+	_update_vines(delta)
+	_update_cracks()
 	var charge := float(status.shock) / EnemyStatus.MAX_SHOCK
 	_sparks.emitting = status.shock > 0
 	if status.shock > 0:
@@ -184,6 +197,152 @@ func _burst(amount: int, size: float) -> void:
 	shards.gravity = Vector3(0, -12.0, 0)
 	add_child(shards)
 	EnchantFx.free_later(shards)
+
+
+## Vines (one per entanglement stack) wound around the lower body, and roots that grow out of the ground
+## around it when it is rooted.
+func _build_vines() -> void:
+	var green := EnchantFx.solid(EnchantFx.LEAF[1], 0.0, 0.25)
+	var leaf := EnchantFx.solid(EnchantFx.LEAF[0], 0.0, 0.35)
+	var r := _size * 0.5
+	for i in EnemyStatus.ROOT_AT:
+		var points := PackedVector3Array()
+		var start := TAU * i / EnemyStatus.ROOT_AT + randf_range(-0.4, 0.4)
+		var low := randf_range(0.05, 0.25) * _height
+		var high := low + randf_range(0.25, 0.45) * _height
+		for k in 9:
+			var t := k / 8.0
+			var a := start + t * TAU * 0.9 * (1 if i % 2 == 0 else -1)
+			points.append(Vector3(cos(a) * r, lerpf(low, high, t), sin(a) * r))
+		var vine := MeshInstance3D.new()
+		vine.mesh = EnchantFx.line_mesh(points, 0.07 * clampf(_size, 0.8, 1.6))
+		vine.material_override = green
+		vine.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		vine.layers = Enemy.CHARACTER_LAYER
+		vine.visible = false
+		add_child(vine)
+		for k in 3:  # a few leaves on it
+			var p := points[2 + k * 2]
+			var l := MeshInstance3D.new()
+			var mesh := BoxMesh.new()
+			mesh.size = Vector3(0.14, 0.03, 0.09) * clampf(_size, 0.8, 1.4)
+			l.mesh = mesh
+			l.material_override = leaf
+			l.position = p * 1.08
+			l.rotation = Vector3(randf_range(-0.6, 0.6), randf() * TAU, randf_range(-0.6, 0.6))
+			l.layers = Enemy.CHARACTER_LAYER
+			vine.add_child(l)
+		_vines.append(vine)
+	add_child(_roots)
+	_roots.visible = false
+	var bark := EnchantFx.solid(EnchantFx.BARK)
+	for i in 6:
+		var a := TAU * i / 6.0 + randf_range(-0.3, 0.3)
+		var out := Vector3(cos(a), 0, sin(a))
+		var points := PackedVector3Array()
+		for k in 6:
+			var t := k / 5.0
+			var reach := lerpf(r * 2.2, r * 0.85, sqrt(t))
+			var turn := out.rotated(Vector3.UP, t * 1.2)
+			points.append(turn * reach + Vector3(0, -0.15 + t * _height * 0.65, 0))
+		var root := MeshInstance3D.new()
+		root.mesh = EnchantFx.line_mesh(points, 0.18 * clampf(_size, 0.8, 1.6))
+		root.material_override = bark if i % 2 == 0 else green
+		root.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.layers = Enemy.CHARACTER_LAYER
+		_roots.add_child(root)
+	_leaves = EnchantFx.cubes(8, 1.1, 0.09, [Color(EnchantFx.LEAF[0], 0.0), Color(EnchantFx.LEAF[1], 0.95),
+		Color(EnchantFx.LEAF[2], 0.0)], false, 1.15)
+	_leaves.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_leaves.emission_box_extents = Vector3(r, _height * 0.2, r)
+	_leaves.position = Vector3(0, _height * 0.3, 0)
+	_leaves.spread = 180.0
+	_leaves.initial_velocity_min = 0.2
+	_leaves.initial_velocity_max = 0.6
+	_leaves.gravity = Vector3(0, -1.0, 0)
+	_leaves.emitting = false
+	add_child(_leaves)
+
+
+func _update_vines(delta: float) -> void:
+	for i in _vines.size():
+		_vines[i].visible = i < status.entangle or status.is_rooted()
+	_leaves.emitting = status.entangle > 0 or status.is_rooted()
+	var rooted := status.is_rooted()
+	if rooted and not _was_rooted:
+		_roots_t = 0.0
+		_roots.rotation.y = randf() * TAU
+		_dirt_burst()
+	_was_rooted = rooted
+	_roots.visible = rooted
+	if rooted:
+		_roots_t += delta
+		var k := clampf(_roots_t / 0.2, 0.0, 1.0)
+		var sink := clampf(status.rooted / 0.25, 0.0, 1.0)  # draws back into the ground at the end
+		_roots.scale = Vector3(1.0, maxf(0.01, k * (1.0 + sin(k * PI) * 0.15) * sink), 1.0)
+
+
+## Earth and leaves bursting up as the roots come out.
+func _dirt_burst() -> void:
+	var bits := EnchantFx.cubes(22, 0.6, 0.1, [Color(EnchantFx.BARK, 1.0), Color(EnchantFx.LEAF[1], 0.9),
+		Color(EnchantFx.LEAF[2], 0.0)], false, 1.1, true)
+	bits.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	bits.emission_ring_axis = Vector3.UP
+	bits.emission_ring_radius = _size * 0.8
+	bits.emission_ring_inner_radius = _size * 0.4
+	bits.emission_ring_height = 0.1
+	bits.direction = Vector3.UP
+	bits.spread = 35.0
+	bits.initial_velocity_min = 2.0
+	bits.initial_velocity_max = 4.0
+	bits.gravity = Vector3(0, -12.0, 0)
+	add_child(bits)
+	EnchantFx.free_later(bits)
+
+
+## Cracks (one per stack) over the body's outside: jagged glowing lines.
+func _build_cracks() -> void:
+	var glint := EnchantFx.glow(EnchantFx.STEEL_GLINT, 1.6, 0.95)
+	var r := _size * 0.5 + 0.02
+	for i in EnemyStatus.MAX_CRACKS:
+		var a := TAU * i / EnemyStatus.MAX_CRACKS + randf_range(-0.25, 0.25)
+		var y := randf_range(0.25, 0.85) * _height
+		var a2 := a + randf_range(-0.35, 0.35)
+		var from := Vector3(cos(a) * r, y + 0.2 * _height, sin(a) * r)
+		var to := Vector3(cos(a2) * r, y - 0.2 * _height, sin(a2) * r)
+		var crack := MeshInstance3D.new()
+		crack.mesh = EnchantFx.line_mesh(EnchantFx.bolt_points(from, to, 5, 0.1 * _size), 0.04)
+		crack.material_override = glint
+		crack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		crack.layers = Enemy.CHARACTER_LAYER
+		crack.visible = false
+		add_child(crack)
+		_cracks.append(crack)
+
+
+func _update_cracks() -> void:
+	if status.cracks == _shown_cracks:
+		return
+	if status.cracks > _shown_cracks:
+		_chips(6 + 3 * (status.cracks - _shown_cracks))
+	_shown_cracks = status.cracks
+	for i in _cracks.size():
+		_cracks[i].visible = i < _shown_cracks
+
+
+## Bits of metal chipping off.
+func _chips(amount: int) -> void:
+	var bits := EnchantFx.cubes(amount, 0.5, 0.07, [Color(Color.WHITE, 1.0), Color(EnchantFx.STEEL, 1.0),
+		Color(EnchantFx.STEEL_DARK, 0.0)], false, 1.3, true)
+	bits.position = Vector3(0, _height * 0.55, 0)
+	bits.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	bits.emission_sphere_radius = _size * 0.45
+	bits.spread = 180.0
+	bits.initial_velocity_min = 1.5
+	bits.initial_velocity_max = 3.5
+	bits.gravity = Vector3(0, -12.0, 0)
+	add_child(bits)
+	EnchantFx.free_later(bits)
 
 
 ## Pożoga: the burning flares up at once – a burst of flame tongues and embers and a flash of light

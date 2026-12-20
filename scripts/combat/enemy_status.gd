@@ -6,8 +6,13 @@ extends RefCounted
 ## - chill: stacks that slow the enemy (moving and attacking, CHILL_SLOW each); at FREEZE_AT it freezes in an
 ##   ice crystal for FREEZE_TIME – it stands still and takes more damage (FROZEN_DAMAGE). Steady enemies
 ##   (bosses, golems) don't freeze solid: they are only strongly slowed for that time. After a freeze the
-##   enemy can't freeze again for THAW_GUARD seconds.
-## Pure logic: Enemy calls tick() and takes the damage it returns, and slows by time_scale(); StatusView
+##   enemy can't freeze again for THAW_GUARD seconds;
+## - entanglement (nature): stacks of vines that slow walking (ENTANGLE_SLOW each); at ROOT_AT the enemy is
+##   rooted for ROOT_TIME – it can still swing but not walk, charge or leap (steady ones only walk slowly,
+##   STEADY_ROOTED); then ROOT_GUARD seconds without rooting;
+## - cracked armour (steel): stacks, each CRACK_DAMAGE more damage taken, fading CRACK_TIME after the last.
+## Pure logic: Enemy calls tick() and takes the damage it returns, slows by time_scale() and walks by
+## walk_scale(); StatusView
 ## shows the states.
 
 ## Seconds a burn stack lasts, and how often burning and bleeding hurt.
@@ -28,6 +33,17 @@ const THAW_GUARD := 2.0
 const FROZEN_DAMAGE := 1.3
 ## How fast a steady enemy still moves while "frozen".
 const STEADY_FROZEN := 0.35
+## Entanglement: stacks to root, how much one stack slows walking, seconds it fades after the last stack.
+const ROOT_AT := 5
+const ENTANGLE_SLOW := 0.08
+const ENTANGLE_TIME := 4.0
+const ROOT_TIME := 2.0
+const ROOT_GUARD := 2.0
+const STEADY_ROOTED := 0.4
+## Cracked armour: most stacks, more damage taken per stack, seconds it fades after the last stack.
+const MAX_CRACKS := 10
+const CRACK_DAMAGE := 0.04
+const CRACK_TIME := 6.0
 
 ## Burn and bleed stacks: [damage left, seconds left].
 var burns: Array[Vector2] = []
@@ -37,6 +53,14 @@ var chill := 0
 ## Seconds of freeze left (0 = not frozen), and whether it is a real freeze (not a steady enemy's slow).
 var frozen := 0.0
 var solid := false
+var entangle := 0
+## Seconds of rooting left (0 = free), and whether it really holds (not a steady enemy's slow).
+var rooted := 0.0
+var held := false
+var cracks := 0
+var _entangle_left := 0.0
+var _root_guard := 0.0
+var _crack_left := 0.0
 var _shock_left := 0.0
 var _chill_left := 0.0
 var _guard := 0.0
@@ -57,7 +81,12 @@ func is_frozen() -> bool:
 
 ## Whether any state is on (Enemy only ticks then).
 func active() -> bool:
-	return burning() or bleeding() or shock > 0 or chill > 0 or frozen > 0.0 or _guard > 0.0
+	return burning() or bleeding() or shock > 0 or chill > 0 or frozen > 0.0 or _guard > 0.0 \
+		or entangle > 0 or rooted > 0.0 or _root_guard > 0.0 or cracks > 0
+
+
+func is_rooted() -> bool:
+	return rooted > 0.0
 
 
 ## Damage still to burn or bleed away.
@@ -97,6 +126,33 @@ func add_chill(stacks: int, can_freeze_solid := true) -> bool:
 	return false
 
 
+## Entanglement stacks; returns true if the enemy got rooted now. `can_hold`: false for steady enemies.
+func add_entangle(stacks: int, can_hold := true) -> bool:
+	if stacks <= 0 or rooted > 0.0:
+		return false
+	entangle = mini(ROOT_AT, entangle + stacks)
+	_entangle_left = ENTANGLE_TIME
+	if entangle >= ROOT_AT and _root_guard <= 0.0:
+		rooted = ROOT_TIME
+		held = can_hold
+		return true
+	return false
+
+
+func add_crack(stacks: int) -> void:
+	if stacks <= 0:
+		return
+	cracks = mini(MAX_CRACKS, cracks + stacks)
+	_crack_left = CRACK_TIME
+
+
+## How fast it walks (on top of time_scale): slower when entangled, 0 rooted.
+func walk_scale() -> float:
+	if rooted > 0.0:
+		return 0.0 if held else STEADY_ROOTED
+	return 1.0 - ENTANGLE_SLOW * entangle
+
+
 ## How fast the enemy's own time runs (moving, attacking, animating): 1 normal, less when chilled, 0 frozen.
 func time_scale() -> float:
 	if frozen > 0.0:
@@ -106,7 +162,7 @@ func time_scale() -> float:
 
 ## Multiplier of the damage hits do to it (more while frozen in ice).
 func damage_taken() -> float:
-	return FROZEN_DAMAGE if frozen > 0.0 and solid else 1.0
+	return (FROZEN_DAMAGE if frozen > 0.0 and solid else 1.0) * (1.0 + CRACK_DAMAGE * cracks)
 
 
 ## Time passes; returns the damage done now (on BURN_TICK beats): x – burning, y – bleeding.
@@ -126,6 +182,21 @@ func tick(delta: float) -> Vector2:
 		_chill_left -= delta
 		if _chill_left <= 0.0:
 			chill = 0
+	_root_guard = maxf(0.0, _root_guard - delta)
+	if rooted > 0.0:
+		rooted -= delta
+		if rooted <= 0.0:
+			rooted = 0.0
+			entangle = 0
+			_root_guard = ROOT_GUARD
+	elif entangle > 0:
+		_entangle_left -= delta
+		if _entangle_left <= 0.0:
+			entangle = 0
+	if cracks > 0:
+		_crack_left -= delta
+		if _crack_left <= 0.0:
+			cracks = 0
 	if burns.is_empty() and bleeds.is_empty():
 		_tick = 0.0
 		return Vector2.ZERO
@@ -144,6 +215,10 @@ func clear() -> void:
 	chill = 0
 	frozen = 0.0
 	_guard = 0.0
+	entangle = 0
+	rooted = 0.0
+	_root_guard = 0.0
+	cracks = 0
 
 
 static func _left(stacks: Array[Vector2]) -> float:

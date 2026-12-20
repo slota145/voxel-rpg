@@ -432,7 +432,7 @@ func _test_world() -> void:
 	player.combat.forced_enchant_chance = 1.99
 	player.combat.rng.seed = 1
 	player.combat.set("_enchant_last", {})
-	player.combat._trigger_enchants()
+	player.combat._trigger_enchants(Enchant.Trigger.HIT)
 	await physics(20)
 	check(triggered.size() == 2, "over 100%% chance: the effect happens twice in a row (%d)" % triggered.size())
 	player.combat.forced_enchant_chance = -1.0

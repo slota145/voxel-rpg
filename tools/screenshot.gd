@@ -32,7 +32,7 @@ func _run() -> void:
 	game.character_id = aria.id
 	game.world_id = vale.id
 	game.set_dev_mode(false)
-	if args.size() > 2 and args[2] in ["fight", "loot", "gather", "dev", "enchanter", "enchants"]:
+	if args.size() > 2 and args[2] in ["fight", "loot", "gather", "dev", "enchanter", "enchants", "armor"]:
 		game.set_dev_mode(args[2] == "dev")
 		change_scene_to_file(game.WORLD)
 		await _wait_loaded()
@@ -46,6 +46,8 @@ func _run() -> void:
 			await _enchanter_shot(out, 23)
 		elif args[2] == "enchants":
 			await _enchant_shots(out, 54)
+		elif args[2] == "armor":
+			await _armor_shots(out, 72)
 		else:
 			await _loot_shots(out, 34)
 		quit()
@@ -228,6 +230,7 @@ func _run() -> void:
 	await _gather_shots(out, n + 17)
 	await _dev_shots(out, n + 23)
 	await _enchant_shots(out, n + 29)
+	await _armor_shots(out, n + 47)
 	quit()
 
 
@@ -741,6 +744,98 @@ func _enchant_shots(out: String, n: int) -> void:
 			fx.queue_free()
 		player.combat.stats.sets.clear()
 		await create_timer(0.3).timeout
+
+
+## Armour enchant effects of the nature and steel sets (each in its pose: struck, blocking, rolling) and the
+## states they leave: vines, roots and cracked armour.
+func _armor_shots(out: String, n: int) -> void:
+	var world: Node = current_scene
+	var player: Player = world.get_node("%Player")
+	var spawner: EnemySpawner = world.spawner
+	var loot: LootConfig = world.loot_config
+	spawner.active = false
+	world.animals.active = false
+	spawner.clear_all()
+	world.animals.clear_all()
+	player.combat.invulnerable = true
+	var arm: SpringArm3D = player.get_node("%Arm")
+	var still: EnemyType = (load("res://data/enemies/gloop.tres") as EnemyType).duplicate()
+	still.speed = 0.0
+	still.attack_range = 0.0
+	var goblin: EnemyType = (load("res://data/enemies/goblin.tres") as EnemyType).duplicate()
+	goblin.speed = 0.0
+	goblin.attack_range = 0.0
+	var gen: TerrainGenerator = world.generator
+	var spot := _open_spot(gen, Vector2i(floori(player.global_position.x * 2.0), floori(player.global_position.z * 2.0)))
+	await _place(player, gen, spot)
+	await create_timer(4.0).timeout
+	var here := player.global_position
+	# (enchant, pose, enemy spots, seconds until the shot, camera yaw, pitch, distance)
+	var shots := [
+		["thorns", "struck", [Vector3(0, 0, -2.0), Vector3(1.8, 0, -0.6)], 0.14, 0.7, -0.25, 5.0],
+		["second_wind", "", [Vector3(0, 0, -3.2), Vector3(2.6, 0, -1.6), Vector3(-2.8, 0, -2.0)], 0.45, 0.6, -0.35, 7.0],
+		["bloom", "block", [Vector3(0, 0, -2.2), Vector3(1.9, 0, -1.4), Vector3(-1.8, 0, -1.6)], 0.24, 0.6, -0.38, 6.5],
+		["riposte", "block", [Vector3(0, 0, -2.6)], 0.21, 1.0, -0.2, 6.0],
+		["steel_whirl", "roll", [Vector3(1.8, 0, -1.0), Vector3(-1.6, 0, -2.0)], 0.22, 0.6, -0.35, 6.0],
+		["deflect", "block", [Vector3(0, 0, -3.0), Vector3(1.4, 0, -4.4), Vector3(-1.2, 0, -4.8)], 0.14, 1.5, -0.35, 7.5],
+	]
+	var k := 0
+	for shot: Array in shots:
+		var e := loot.enchant(shot[0])
+		var foes: Array[Enemy] = []
+		for i in (shot[2] as Array).size():
+			var foe := spawner.spawn_enemy(goblin if i % 2 == 0 else still, 3, here + (shot[2] as Array)[i])
+			foe.vitals.max_health = 100000.0
+			foe.vitals.heal_full()
+			foe.target = player
+			foes.append(foe)
+		player.visual.rotation.y = 0.0
+		player.camera_rig.yaw = shot[4]
+		player.camera_rig.pitch = shot[5]
+		arm.spring_length = shot[6]
+		await create_timer(0.6).timeout
+		match shot[1]:
+			"block":
+				player.combat._set_state(PlayerCombat.State.BLOCK)
+				player.combat._t = 1.0
+				player.input.block = true
+			"roll":
+				player.combat._start_dodge(Vector3.ZERO)
+		var answer := {"attacker": foes[0], "from": foes[0].global_position, "thrown": false, "parry": false}
+		player.combat._enchant(e, {"enchant": e, "chance": 1.0, "power": e.power_at(5), "level": 5}, foes[0], answer)
+		await create_timer(shot[3]).timeout
+		paused = true
+		await _save(out + "/%d_armor_%s.png" % [n + k, e.id])
+		paused = false
+		player.input.block = false
+		k += 1
+		await create_timer(1.5).timeout
+		spawner.clear_all()
+		for fx in world.find_children("*", "EnchantFx", true, false):
+			fx.queue_free()
+		await create_timer(0.3).timeout
+	# states: vines (a few stacks), rooted, cracked armour
+	var spots := [Vector3(-1.8, 0, -3.0), Vector3(0.4, 0, -3.6), Vector3(2.4, 0, -3.0)]
+	var foes: Array[Enemy] = []
+	for i in spots.size():
+		var foe := spawner.spawn_enemy(goblin if i != 1 else still, 3, here + spots[i])
+		foe.vitals.max_health = 100000.0
+		foe.vitals.heal_full()
+		foe.target = player
+		foes.append(foe)
+	player.visual.rotation.y = 0.0
+	player.camera_rig.yaw = 0.35
+	player.camera_rig.pitch = -0.25
+	arm.spring_length = 5.5
+	await create_timer(0.6).timeout
+	foes[0].add_entangle(3)
+	foes[1].add_entangle(EnemyStatus.ROOT_AT)
+	foes[2].add_crack(7)
+	await create_timer(0.5).timeout
+	paused = true
+	await _save(out + "/%d_armor_states.png" % (n + k))
+	paused = false
+	spawner.clear_all()
 
 
 ## A column near `around` with no trees within about 22 columns and flat, dry land within 24.

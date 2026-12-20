@@ -70,7 +70,7 @@ static func compute(level: int, inventory: Inventory, combat: CombatConfig) -> P
 			for set_id: String in of_set:
 				var parts: Dictionary = of_set[set_id]
 				var es := inventory.config.enchant_set(set_id)
-				if es and parts.size() >= SET_SIZE:
+				if es and es.has_bonus() and parts.size() >= SET_SIZE:
 					var total := 0.0
 					for part: float in parts.values():
 						total += part

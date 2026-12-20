@@ -10,13 +10,15 @@ var radius := 0.6
 var damage := 10.0
 var level := 1
 var target: Player
+## Who threw it (armour enchants answer them: Odbicie sends the spear back).
+var thrower: Enemy
 
 var _from := Vector3.ZERO
 var _done := false
 
 
 static func spawn(parent: Node, at: Vector3, dir: Vector3, flight: float, fly_speed: float, hit_radius: float,
-		amount: float, enemy_level: int, player: Player) -> Projectile:
+		amount: float, enemy_level: int, player: Player, by: Enemy = null) -> Projectile:
 	var p := Projectile.new()
 	p.direction = Vector3(dir.x, 0, dir.z).normalized()
 	p.length = flight
@@ -25,6 +27,7 @@ static func spawn(parent: Node, at: Vector3, dir: Vector3, flight: float, fly_sp
 	p.damage = amount
 	p.level = enemy_level
 	p.target = player
+	p.thrower = by
 	p.name = "Spear"
 	parent.add_child(p)
 	p.global_position = at
@@ -61,7 +64,8 @@ func _physics_process(delta: float) -> void:
 		var flat := Vector2(to.x, to.z).length()
 		if flat <= radius + 0.35 and to.y > -2.0 and to.y < 1.0:
 			_done = true
-			target.combat.receive_hit(damage, global_position - direction, level)
+			target.combat.receive_hit(damage, global_position - direction, level,
+				thrower if is_instance_valid(thrower) else null, true)
 			queue_free()
 			return
 	if global_position.distance_to(_from) >= length:
