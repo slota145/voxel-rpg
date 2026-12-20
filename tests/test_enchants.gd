@@ -164,6 +164,11 @@ func _test_world() -> void:
 		"at most two tornadoes at once")
 	_clear()
 
+	# the tornadoes die down (they would burn the next enemies)
+	for tornado in get_nodes_in_group(&"fire_tornado"):
+		tornado.set("_t", 999.0)
+	await physics(5)
+
 	# Rozdarcie: the hit enemy bleeds, and bleeding hurts over time
 	foes = _line(1)
 	await _fire("rend", foes[0])
