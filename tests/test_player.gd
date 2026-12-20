@@ -119,6 +119,28 @@ func run() -> void:
 	var body: Node3D = visual.get_node("%Body")
 	check(absf(wrapf(head.rotation.y, -PI, PI)) < 0.1 and absf(wrapf(body.rotation.y, -PI, PI)) < 0.1,
 		"facing forward after a spin (head %.2f, body %.2f)" % [head.rotation.y, body.rotation.y])
+	# no weapon sinks into the ground: every style, size and variant, all through every move
+	var hand_r: Node3D = visual.get_node("%HandR")
+	var lowest := 10.0
+	var kinds := {}
+	for setup: Array in [["blade", false], ["blade", true], ["axe", true], ["hammer", false], ["hammer", true]]:
+		visual.weapon_style = setup[0]
+		visual.two_handed = setup[1]
+		visual.set("_reach_r", 1.9 if setup[1] else 1.25)
+		for variant in 2:
+			visual.variant_override = variant
+			for move in ["light1", "light2", "light3", "heavy"]:
+				kinds[str(visual._swing_of(move))] = true
+				for i in 31:
+					visual.set_action(move, i / 30.0)
+					visual.animate(1.0 / 60.0, 0.0, true, 0.0, false)
+					lowest = minf(lowest, (hand_r.position + hand_r.basis.y * float(visual.get("_reach_r"))).y)
+	check(lowest > 0.0, "weapon tips stay above the ground (lowest %.2f)" % lowest)
+	check(kinds.size() >= 30, "moves come in many different swings (%d)" % kinds.size())
+	visual.variant_override = -1
+	visual.two_handed = false
+	visual.set("_reach_r", 0.0)
+	visual.set_action("", 0.0)
 	visual.weapon_style = style
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	world.quit_to_menu()

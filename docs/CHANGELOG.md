@@ -2,6 +2,16 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Różnorodne ciosy
+
+- **Nowe serie ciosów** dla każdej broni: **miecz** tnie szybko na zmianę z obu stron (skos z jednej góry,
+  potem z drugiej, płaskie cięcie albo pchnięcie), **topór** rąbie ciężko po skosach i z góry, **młot**
+  zamiata szeroko i płasko albo wali z góry, **dwie bronie** tną na zmianę i na krzyż.
+- **Warianty**: prawie każdy cios ma dwie wersje (inny kąt albo strona) i gra losuje jedną, więc kolejne
+  serie nie wyglądają tak samo.
+- **Skosy są bardziej płaskie** (ok. 26° zamiast 45°).
+- **Bronie nie wchodzą już pod ziemię**: gdy czubek broni schodziłby pod stopy, animacja unosi go tuż nad ziemią.
+
 ## Większe bronie i ciosy po skosie
 
 - **Większe bronie**: jednoręczne są wyraźnie większe, a dwuręczne – znacznie większe, więc ciosy dobrze widać
