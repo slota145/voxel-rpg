@@ -196,6 +196,28 @@ def main():
     save("blizzard", mix(howl, highpass(noise(1.6), 4000) * env(n, 0.2, curve=1.2) * 0.25))
     save("freeze", mix(metal(0.4, 2400, 0.35), highpass(noise(0.2), 2500) * env(int(RATE * 0.2), 0.001, curve=3) * 0.7,
         thud(0.1, 300, 0.4)))
+    # nature: thorns bursting out, a healing gust of leaves, a flower opening, roots creaking up
+    n = int(RATE * 0.5)
+    rustle = highpass(lowpass(noise(0.5), 5000), 1200) * env(n, 0.005, curve=2.5) * 0.8
+    stabs = np.zeros(n)
+    for k in range(5):
+        start = int(RATE * (0.01 + 0.035 * k))
+        g = thud(0.06, rng.uniform(300, 520), 0.5)[:n - start]
+        stabs[start:start + len(g)] += g
+    save("thorns", mix(rustle, stabs, whoosh(0.25, 800, 3000, 0.3, peak=0.2)))
+    save("second_wind", mix(whoosh(1.2, 300, 2200, 0.55, peak=0.4),
+        chime([523, 659, 784, 1047, 1319], 0.12, 0.7, 0.25)))
+    save("bloom", mix(whoosh(0.7, 200, 1400, 0.5, peak=0.3), thud(0.25, 90, 0.6),
+        chime([784, 988, 1175], 0.06, 0.6, 0.2)))
+    n = int(RATE * 0.6)
+    creak = tone(140 + 40 * np.sin(np.linspace(0, 25, n)), 0.6, "tri") * env(n, 0.03, curve=1.5) * 0.35
+    save("roots", mix(lowpass(creak, 900), thud(0.2, 70, 0.6), highpass(noise(0.4), 1500) * env(int(RATE * 0.4), 0.01, curve=2) * 0.3))
+    # steel: a ghostly sword's cut, whirling blades, a blow bouncing off
+    save("riposte", mix(metal(0.6, 1500, 0.35), whoosh(0.22, 1200, 5000, 0.6, peak=0.6), thud(0.15, 140, 0.5)))
+    n = int(RATE * 0.8)
+    whirr = whoosh(0.8, 900, 3500, 0.5, peak=0.5) * (0.6 + 0.4 * np.sin(np.linspace(0, 2 * np.pi * 14, n)))
+    save("steel_whirl", mix(whirr, metal(0.5, 2100, 0.2)))
+    save("deflect", mix(metal(0.7, 900, 0.6), thud(0.2, 110, 0.7), whoosh(0.35, 600, 2500, 0.4, peak=0.15)))
 
 
 if __name__ == "__main__":

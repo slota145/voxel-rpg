@@ -14,10 +14,17 @@ extends Resource
 ## BLOOD_ERUPTION: a bleeding enemy bursts, spreading its bleeding around; ICE_SPIKES: ice spikes burst from the
 ## ground around the player; CRYSTAL_WAVE: a cone of crystals grows from the hit enemy away from the player;
 ## BLIZZARD: a snowstorm over the hit enemy's spot.
+## Armour: THORNS: thorns burst out of the armour at the attacker; SECOND_WIND: leaves and blossoms heal the
+## player and tie enemies around in vines; BLOOM: a great flower opens around the player, pushing enemies
+## away and rooting them; RIPOSTE: a ghostly steel blade strikes back at the attacker; STEEL_WHIRL: blades
+## whirl around the rolling player; DEFLECT: the blow bounces off as a steel wave ahead (a thrown spear flies
+## back).
 enum Effect { SHOCKWAVE, LIGHTNING, PHANTOM_AXE, STORM_RING, SKY_BOLT, IGNITE, PHOENIX, FIRE_TORNADO, REND, LEECH,
-	BLOOD_ERUPTION, ICE_SPIKES, CRYSTAL_WAVE, BLIZZARD }
+	BLOOD_ERUPTION, ICE_SPIKES, CRYSTAL_WAVE, BLIZZARD, THORNS, SECOND_WIND, BLOOM, RIPOSTE, STEEL_WHIRL, DEFLECT }
 ## What it may go into: weapons (effects on a hit) or armour (shields too); jewellery takes both.
 enum Fits { WEAPON, ARMOR }
+## When it may happen: a hit on an enemy (weapons), a roll, a block or parry, a blow taken, health falling low.
+enum Trigger { HIT, ROLL, BLOCK, STRUCK, LOW_HEALTH }
 
 const MAX_LEVEL := 5
 const ROMAN := ["", "I", "II", "III", "IV", "V"]
@@ -28,7 +35,8 @@ const ROMAN := ["", "I", "II", "III", "IV", "V"]
 @export var description_key := ""
 @export var fits := Fits.WEAPON
 @export var effect := Effect.SHOCKWAVE
-## Chance per swing that hits something, at level V (lower levels: CHANCE_AT).
+@export var trigger := Trigger.HIT
+## Chance each time its trigger comes (a swing that hits, a roll, a block...), at level V (lower levels: CHANCE_AT).
 @export_range(0.0, 1.0) var chance := 0.2
 ## Damage of the effect as a part of the weapon's hit at level V (lower levels: POWER_AT), and its size
 ## (m: radius or length).
@@ -40,12 +48,15 @@ const ROMAN := ["", "I", "II", "III", "IV", "V"]
 ## How many (chain jumps) and how long it lasts (s; tornado, burning ground).
 @export var count := 1
 @export var duration := 0.0
-## The state it leaves on enemies (EnemyStatus): "shock" or "chill" (status_power stacks), "burn" or "bleed"
+## The state it leaves on enemies (EnemyStatus): "shock", "chill", "entangle" or "crack" (status_power stacks),
+## "burn" or "bleed"
 ## (doing status_power of a weapon hit over EnemyStatus.BURN_TIME / BLEED_TIME); "" = none.
 @export var status := ""
 @export var status_power := 0.0
 ## Part of the damage it does that heals the player (Pijawka; twice as much from bleeding enemies).
 @export var heal := 0.0
+## Seconds before it can happen again (at least PlayerCombat.ENCHANT_GAP; Drugi Oddech: a long wait).
+@export var cooldown := 0.0
 
 ## Part of the level V chance and power at levels I..V.
 const CHANCE_AT := [0.0, 0.4, 0.55, 0.7, 0.85, 1.0]

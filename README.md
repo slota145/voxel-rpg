@@ -24,7 +24,7 @@ zaimportuje nowe pliki przy otwarciu projektu.
 | Co | Jak |
 |---|---|
 | Testy (bez okna) | `tests/run_tests.sh` (Linux) albo `powershell -File tests/run_tests.ps1 -Godot <Godot_..._console.exe>` |
-| Zrzuty ekranów menu | `tools/screenshot.sh [folder] [pl\|en] [fight\|loot\|gather\|dev\|enchanter\|enchants]` (Linux, także w chmurze; `fight` – tylko walka, `loot` – tylko łup, `gather` – zbieranie, `dev` – menu deweloperskie, `enchanter` – zaklinacz, `enchants` – efekty enchantów) |
+| Zrzuty ekranów menu | `tools/screenshot.sh [folder] [pl\|en] [fight\|loot\|gather\|dev\|enchanter\|enchants\|armor]` (Linux, także w chmurze; `fight` – tylko walka, `loot` – tylko łup, `gather` – zbieranie, `dev` – menu deweloperskie, `enchanter` – zaklinacz, `enchants` – efekty enchantów, `armor` – efekty enchantów zbroi) |
 | Pozy ataków (siatka: zamach, zawieszenie, w połowie, uderzenie, po uderzeniu – dla każdej broni i wariantu; `back` – widok zza pleców; `stance` – postawy z bronią w spoczynku i w marszu) | `godot --path . -s res://tools/pose_shots.gd -- build/poses [broń\|all] [back\|stance]` (pod `xvfb-run`, jak zrzuty) |
 | Dźwięki | `python3 tools/make_sounds.py` → `assets/sounds/` |
 | Ikony przycisków dotykowych | `python3 tools/make_touch_icons.py` (Pillow) |
@@ -67,7 +67,8 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
   `EnchantEffect` (wygląd starszych efektów enchantów)
 - `scripts/enchants/` – efekty enchantów z zestawów: `EnchantFx` (wspólna baza: trafienia, świecące materiały, cząsteczki),
   po jednym skrypcie na enchant (`chain_lightning`, `storm_ring`, `sky_bolt`, `ignite`, `phoenix`, `fire_tornado`,
-  `rend`, `leech`, `blood_eruption`, `ice_spikes`, `crystal_wave`, `blizzard`),
+  `rend`, `leech`, `blood_eruption`, `ice_spikes`, `crystal_wave`, `blizzard`; zbroja: `thorns`, `second_wind`,
+  `bloom`, `riposte`, `steel_whirl`, `deflect`),
   `BurningGround` (płonąca ziemia po Feniksie), `StatusView` (wygląd stanów na wrogu), `SetBonuses` (bonusy
   zestawów i co je budzi) z efektami `storm_eye`, `blood_vortex`, `ice_burst`
 - `data/terrain/default.tres` – parametry terenu (morze, góry, tarasy, kolory)

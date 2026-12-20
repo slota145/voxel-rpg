@@ -19,3 +19,8 @@ extends Resource
 @export var size := 0.0
 ## Part of the player's health it heals (Krwawy Wir: per drop).
 @export var heal := 0.0
+
+
+## Whether its bonus is made already (new sets get theirs in a later step: no key yet).
+func has_bonus() -> bool:
+	return not bonus_key.is_empty()

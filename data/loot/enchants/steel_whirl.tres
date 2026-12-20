@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Enchant" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/enchant.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "steel_whirl"
+name_key = "ENCHANT_STEEL_WHIRL"
+description_key = "ENCHANT_STEEL_WHIRL_EFFECT"
+fits = 1
+effect = 18
+trigger = 1
+chance = 0.4
+power = 0.6
+size = 1.8
+color = Color(0.8, 0.85, 0.95, 1)
+set_id = "steel"
+count = 1
+duration = 0.75
+status = "crack"
+status_power = 1.0
+heal = 0.0
+cooldown = 0.0

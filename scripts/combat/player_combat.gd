@@ -17,6 +17,10 @@ signal enchant_triggered(enchant: Enchant)
 ## The same enchant does not happen again sooner than this (s); a second time in a row comes this much later.
 const ENCHANT_GAP := 0.3
 const ENCHANT_REPEAT := 0.15
+## Armour enchants: health part under which "low health" ones may happen, and how much stronger the block
+## ones are after a parry.
+const LOW_HEALTH := 0.35
+const PARRY_BOOST := 1.5
 
 enum State { READY, LIGHT, HEAVY, DODGE, BLOCK, DEAD }
 
@@ -288,8 +292,8 @@ func facing_dir() -> Vector3:
 
 
 ## An enemy attack reaches the player; from: where it comes from; armour softens it by the enemy's level.
-## Returns what happened.
-func receive_hit(amount: float, from: Vector3, enemy_level := 1) -> String:
+## Returns what happened. attacker: who struck (armour enchants answer it); thrown: a spear, not a blow.
+func receive_hit(amount: float, from: Vector3, enemy_level := 1, attacker: Enemy = null, thrown := false) -> String:
 	if state == State.DEAD:
 		return "none"
 	var result := "hit"
@@ -314,6 +318,15 @@ func receive_hit(amount: float, from: Vector3, enemy_level := 1) -> String:
 	hit_taken.emit(taken, result)
 	if vitals.is_dead():
 		_die()
+		return result
+	var answer := {"attacker": attacker, "from": from, "thrown": thrown, "parry": result == "parried"}
+	match result:
+		"hit":
+			_trigger_enchants(Enchant.Trigger.STRUCK, attacker, answer)
+		"blocked", "parried":
+			_trigger_enchants(Enchant.Trigger.BLOCK, attacker, answer)
+	if result != "dodged" and vitals.health < vitals.max_health * LOW_HEALTH:
+		_trigger_enchants(Enchant.Trigger.LOW_HEALTH, attacker, answer)
 	return result
 
 
@@ -363,6 +376,7 @@ func _start_dodge(move_dir: Vector3) -> void:
 	_player.visual.rotation.y = atan2(-_dodge_dir.x, -_dodge_dir.z)
 	_set_state(State.DODGE)
 	Sfx.play(_player, "dodge", null, -4.0)
+	_trigger_enchants(Enchant.Trigger.ROLL)
 
 
 ## Turns towards the nearest enemy roughly where the player wants to hit.
@@ -412,27 +426,34 @@ func _strike(multiplier: float, reach: float, arc: float, heavy: bool) -> void:
 			first_d = d
 	if hit_any:
 		struck.emit(count, heavy, any_crit)
-		_trigger_enchants(first)
+		_trigger_enchants(Enchant.Trigger.HIT, first)
 
 
-## Enchants that happen on a hit: each by its summed chance; over 100% it happens surely and the rest is the
-## chance of a second time right after. The same effect waits ENCHANT_GAP before happening again.
-func _trigger_enchants(target: Enemy = null) -> void:
+## Enchants of a trigger (a hit, a roll, a block...): each by its summed chance; over 100% it happens surely
+## and the rest is the chance of a second time right after. The same effect waits ENCHANT_GAP (or its own
+## cooldown) before happening again. answer: about the blow taken (armour: attacker, from, thrown, parry).
+func _trigger_enchants(trigger: Enchant.Trigger, target: Enemy = null, answer := {}) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	for entry in stats.enchants:
 		var e: Enchant = entry.enchant
-		if e.fits != Enchant.Fits.WEAPON or now - float(_enchant_last.get(e.id, -10.0)) < ENCHANT_GAP:
+		if e.trigger != trigger or now - float(_enchant_last.get(e.id, -1000.0)) < maxf(ENCHANT_GAP, e.cooldown):
 			continue
 		var chance := forced_enchant_chance if forced_enchant_chance >= 0.0 else float(entry.chance)
 		var times := floori(chance) + (1 if rng.randf() < chance - floorf(chance) else 0)
 		if times <= 0:
 			continue
 		_enchant_last[e.id] = now
-		_enchant(e, entry, target)
-		for k in mini(times, 2) - 1:
-			await get_tree().create_timer(ENCHANT_REPEAT, false).timeout
-			if is_inside_tree():
-				_enchant(e, entry, target if is_instance_valid(target) and not target.is_dead() else null)
+		_enchant(e, entry, target, answer)
+		if e.cooldown > ENCHANT_GAP:
+			continue  # a long wait: never twice
+		_repeat(e, entry, target, answer, mini(times, 2) - 1)
+
+
+func _repeat(e: Enchant, entry: Dictionary, target: Enemy, answer: Dictionary, times: int) -> void:
+	for k in times:
+		await get_tree().create_timer(ENCHANT_REPEAT, false).timeout
+		if is_inside_tree() and not is_dead():
+			_enchant(e, entry, target if is_instance_valid(target) and not target.is_dead() else null, answer)
 
 
 func _hit_enemy(enemy: Enemy, multiplier: float, heavy: bool, from: Vector3) -> bool:
@@ -457,6 +478,12 @@ const FX_SCRIPTS := {
 	Enchant.Effect.ICE_SPIKES: preload("res://scripts/enchants/ice_spikes.gd"),
 	Enchant.Effect.CRYSTAL_WAVE: preload("res://scripts/enchants/crystal_wave.gd"),
 	Enchant.Effect.BLIZZARD: preload("res://scripts/enchants/blizzard.gd"),
+	Enchant.Effect.THORNS: preload("res://scripts/enchants/thorns.gd"),
+	Enchant.Effect.SECOND_WIND: preload("res://scripts/enchants/second_wind.gd"),
+	Enchant.Effect.BLOOM: preload("res://scripts/enchants/bloom.gd"),
+	Enchant.Effect.RIPOSTE: preload("res://scripts/enchants/riposte.gd"),
+	Enchant.Effect.STEEL_WHIRL: preload("res://scripts/enchants/steel_whirl.gd"),
+	Enchant.Effect.DEFLECT: preload("res://scripts/enchants/deflect.gd"),
 }
 ## Sound of each effect (Sfx).
 const FX_SOUNDS := {
@@ -464,21 +491,29 @@ const FX_SOUNDS := {
 	Enchant.Effect.IGNITE: "ignite", Enchant.Effect.PHOENIX: "fire_whoosh", Enchant.Effect.FIRE_TORNADO: "fire_whoosh",
 	Enchant.Effect.REND: "rend", Enchant.Effect.LEECH: "leech", Enchant.Effect.BLOOD_ERUPTION: "blood_burst",
 	Enchant.Effect.ICE_SPIKES: "ice_spikes", Enchant.Effect.CRYSTAL_WAVE: "crystal_wave", Enchant.Effect.BLIZZARD: "blizzard",
+	Enchant.Effect.THORNS: "thorns", Enchant.Effect.SECOND_WIND: "second_wind", Enchant.Effect.BLOOM: "bloom",
+	Enchant.Effect.RIPOSTE: "riposte", Enchant.Effect.STEEL_WHIRL: "steel_whirl", Enchant.Effect.DEFLECT: "deflect",
 }
 
 
-## An enchant's effect (entry: PlayerStats.enchants entry; target: the enemy the blow hit, may be null).
-func _enchant(e: Enchant, entry: Dictionary, target: Enemy = null) -> void:
+## An enchant's effect (entry: PlayerStats.enchants entry; target: the enemy the blow hit or who struck the
+## player, may be null; answer: about a blow taken, see _trigger_enchants).
+func _enchant(e: Enchant, entry: Dictionary, target: Enemy = null, answer := {}) -> void:
 	var power := float(entry.get("power", e.power))
 	var part := float(Enchant.POWER_AT[clampi(int(entry.get("level", Enchant.MAX_LEVEL)), 1, Enchant.MAX_LEVEL)])
+	if answer.get("parry", false):
+		power *= PARRY_BOOST
 	if target == null:
 		target = _nearest_enemy(LIGHT_RANGE + 1.5)
+	if e.effect == Enchant.Effect.RIPOSTE and (target == null or target.is_dead() or _distance_to(target) > e.size):
+		return  # nobody to strike back at
 	if e.effect == Enchant.Effect.BLOOD_ERUPTION:
 		target = _bleeding_near(target, LIGHT_RANGE + 1.5)
 		if target == null:
 			return  # only a bleeding enemy can burst
 	if FX_SCRIPTS.has(e.effect):
-		EnchantFx.start(FX_SCRIPTS[e.effect], _effects(), self, e, power, part, target, _player.global_position, facing_dir())
+		EnchantFx.start(FX_SCRIPTS[e.effect], _effects(), self, e, power, part, target, _player.global_position, facing_dir(),
+			answer)
 		Sfx.play(_player, FX_SOUNDS[e.effect], null, -3.0, 0.08)
 		enchant_triggered.emit(e)
 		return
@@ -499,16 +534,18 @@ func _enchant(e: Enchant, entry: Dictionary, target: Enemy = null) -> void:
 
 ## An enchant's damage (a part of a weapon hit) on an enemy, and the state it leaves (level_part: part of the
 ## enchant's full strength at its level).
-func enchant_hit(enemy: Enemy, power: float, e: Enchant, from: Vector3, heavy := false, level_part := 1.0) -> void:
+## more: stacks of the state are this many times more (after a parry).
+func enchant_hit(enemy: Enemy, power: float, e: Enchant, from: Vector3, heavy := false, level_part := 1.0, more := 1.0) -> void:
 	if enemy.is_dead():
 		return
 	if power > 0.0:
 		_hit_enemy(enemy, power, heavy, from)
-	apply_status(enemy, e, level_part)
+	apply_status(enemy, e, level_part, more)
 
 
-## The state an enchant leaves on an enemy: charge stacks, or burning worth a part of a weapon hit.
-func apply_status(enemy: Enemy, e: Enchant, level_part := 1.0) -> void:
+## The state an enchant leaves on an enemy: stacks (charge, chill, vines, cracks; `more` times as many), or
+## burning or bleeding worth a part of a weapon hit.
+func apply_status(enemy: Enemy, e: Enchant, level_part := 1.0, more := 1.0) -> void:
 	if enemy.is_dead():
 		return
 	match e.status:
@@ -523,6 +560,10 @@ func apply_status(enemy: Enemy, e: Enchant, level_part := 1.0) -> void:
 			enemy.add_bleed(config.player_hit(stats.weapon_damage, level, enemy.level, e.status_power * level_part))
 		"chill":
 			enemy.add_chill(maxi(1, roundi(e.status_power)))
+		"entangle":
+			enemy.add_entangle(maxi(1, roundi(e.status_power * more)))
+		"crack":
+			enemy.add_crack(maxi(1, roundi(e.status_power * more)))
 
 
 ## How much a part of a weapon hit does to an enemy (no critical hits): for effects that hurt without a blow.
@@ -539,6 +580,11 @@ func heal(amount: float) -> float:
 		FloatingText.spawn(_effects(), _player.global_position + Vector3(0, 2.3, 0), "+%d" % roundi(gained),
 			Color(0.5, 1.0, 0.45), 1.0)
 	return gained
+
+
+func _distance_to(enemy: Enemy) -> float:
+	var to := enemy.global_position - _player.global_position
+	return Vector2(to.x, to.z).length()
 
 
 ## The hit enemy if it bleeds, else the nearest bleeding enemy within a distance (m), or null.

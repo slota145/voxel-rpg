@@ -52,8 +52,10 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
 - [x] Część 3, krok 2: zestawy Krew i Lód ze stanami krwawienie, chłód i zamrożenie
 - [ ] Reszta części 3: enchanty zestawów częściej z silniejszych wrogów, później z lochów; Trzęsienie Ziemi
   i Widmowy Wir czekają na swoje zestawy (ziemia, iluzja)
-- [ ] Enchanty na zbroję (pomysły: Ognisty Ślad, Ciernie, Bariera, Riposta, Drugi Oddech) i Miażdżyciel –
-  do ułożenia w zestawy w ankietach
+- [x] Enchanty na zbroję, krok 1: zestawy Natura i Stal ze stanami oplątanie i pęknięty pancerz
+  (wyzwalacze: przewrót, blok i parowanie, otrzymany cios, niskie zdrowie)
+- [ ] Enchanty na zbroję, krok 2: zestawy Ziemia i Światłość; potem bonusy zestawów zbroi
+  (pomysły na później: Bariera, Ścieżka Pnączy, Ognisty Ślad, Miażdżyciel)
 - [x] Część 4: bonusy zestawów (3 enchanty z jednego zestawu na jednym przedmiocie dają dodatkowy efekt),
   zestawy w kolekcji
 - [ ] Później: kolejne zestawy po trochu (np. ziemia, woda, natura, powietrze, światłość, ciemność, czas,

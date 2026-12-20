@@ -203,9 +203,36 @@ func add_chill(stacks: int) -> bool:
 	return froze
 
 
+## Stacks of vines (Natura); enough of them root it to the ground (steady ones only walk slowly). Returns true
+## if it got rooted.
+func add_entangle(stacks: int) -> bool:
+	if is_dead():
+		return false
+	var rooted := status.add_entangle(stacks, not type.steady)
+	_show_status()
+	if rooted:
+		Sfx.play(self, "roots", global_position + Vector3(0, 0.4, 0), -4.0, 0.1)
+		if status.held:
+			_knock = Vector3.ZERO
+	return rooted
+
+
+## Stacks of cracks in its armour (Stal): it takes more damage.
+func add_crack(stacks: int) -> void:
+	if is_dead():
+		return
+	status.add_crack(stacks)
+	_show_status()
+
+
+## Held in place (frozen solid or rooted): pushes and knockback don't move it.
+func is_held() -> bool:
+	return (status.is_frozen() and status.solid) or (status.is_rooted() and status.held)
+
+
 ## Pushed by a force (m/s, fading; steady ones move less).
 func push(velocity: Vector3) -> void:
-	if not is_dead() and not (status.is_frozen() and status.solid):
+	if not is_dead() and not is_held():
 		_knock += velocity / (3.0 if type.steady else 1.0)
 
 
@@ -252,8 +279,8 @@ func _physics_process(delta: float) -> void:
 	_cooldown -= dt
 	_flash = maxf(0.0, _flash - delta)
 	_knock = _knock.move_toward(Vector3.ZERO, 14.0 * delta)
-	if slow == 0.0:
-		_knock = Vector3.ZERO  # held in the ice
+	if slow == 0.0 or status.walk_scale() == 0.0:
+		_knock = Vector3.ZERO  # held in the ice or by the roots
 	if state != State.DEAD and status.active():
 		var hurt := status.tick(delta)
 		var solid := status.is_frozen() and status.solid
@@ -263,14 +290,15 @@ func _physics_process(delta: float) -> void:
 		take_damage_over_time(hurt.x, BURN_COLOR)
 		take_damage_over_time(hurt.y, BLEED_COLOR)
 	var want := Vector3.ZERO  # horizontal velocity
-	var speed := type.speed * slow
+	var walk := status.walk_scale()
+	var speed := type.speed * slow * walk
 	var player_ok := target != null and not target.frozen and not target.combat.is_dead()
 	var to_player := (target.global_position - global_position) if target else Vector3.ZERO
 	to_player.y = 0.0
 	var player_dist := to_player.length()
 	var home_dist := Vector2(global_position.x - home.x, global_position.z - home.z).length()
 	if type.flees and state != State.DEAD:
-		want = _animal(dt, player_ok, to_player, player_dist) * slow
+		want = _animal(dt, player_ok, to_player, player_dist) * slow * walk
 		_move(want + _knock, delta)
 		_animate(dt, want.length())
 		_update_bar()
@@ -380,7 +408,7 @@ func _start_strike() -> void:
 		var amount := config.enemy_hit(type, level, target.combat.level) if target else 0.0
 		Sfx.play(self, "throw", global_position + Vector3(0, 1.0, 0), -4.0)
 		Projectile.spawn(get_parent(), global_position + Vector3(0, type.size * 0.9, 0), _strike_dir, throw_length(),
-			type.projectile_speed, type.hit_radius, amount, level, target)
+			type.projectile_speed, type.hit_radius, amount, level, target, self)
 		_finish_strike()
 
 
@@ -421,6 +449,8 @@ func _animal(delta: float, player_ok: bool, to_player: Vector3, player_dist: flo
 func _strike(_delta: float) -> Vector3:
 	match type.attack:
 		EnemyType.Attack.LEAP:
+			if status.walk_scale() == 0.0:
+				_strike_to = _strike_from  # the roots hold it down: it lands where it stood
 			var k := clampf(_t / LEAP_TIME, 0.0, 1.0)
 			var p := _strike_from.lerp(_strike_to, k)
 			p.y += sin(k * PI) * 2.2
@@ -436,7 +466,7 @@ func _strike(_delta: float) -> Vector3:
 			if run >= type.charge_length or _t > type.charge_length / type.charge_speed + 0.3:
 				_finish_strike()
 				return Vector3.ZERO
-			return _strike_dir * type.charge_speed
+			return _strike_dir * type.charge_speed * status.walk_scale()
 	return Vector3.ZERO
 
 
@@ -457,7 +487,7 @@ func _hit_player_within(center: Vector3, reach: float) -> void:
 func _hit_player() -> void:
 	if target.frozen:
 		return
-	var result := target.combat.receive_hit(config.enemy_hit(type, level, target.combat.level), global_position, level)
+	var result := target.combat.receive_hit(config.enemy_hit(type, level, target.combat.level), global_position, level, self)
 	if result == "parried":
 		stagger()
 
