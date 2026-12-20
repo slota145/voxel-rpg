@@ -135,7 +135,45 @@ i rozwój postaci.
     przedmiotach z 3 slotami: epickich, legendarnych albo z dodatkowym slotem). Zestaw jest „na broń” albo
     „na zbroję”, żeby dało się go skompletować na jednym przedmiocie; biżuteria przyjmuje oba.
     Zestawów przybywa stopniowo (najpierw 3–4), każdy wyraźnie inny; lochy tematyczne częściej dają
-    enchanty swojego zestawu. [DO USTALENIA: mieszane zestawy tylko na biżuterię; dokładne efekty]
+    enchanty swojego zestawu. [DO USTALENIA: mieszane zestawy tylko na biżuterię]
+  - **Zasada projektowania** (ustalone): każdy enchant i zestaw ustalamy z autorem w ankietach wielokrotnego
+    wyboru. Każdy żywioł ma swój **stan na wrogu**; enchanty zestawu go nakładają, a **bonus zestawu
+    przemienia ten stan** w coś widowiskowego. Bossowie i silni wrogowie są odporni na „twarde” stany
+    (np. zamrożenie zamienia się w mocne spowolnienie). Limit efektów na ekranie (telefony).
+  - **Pierwsze cztery zestawy** (ustalone, pomysły autora + dopiski z ankiety; wszystkie na broń – przy
+    trafieniu; nazwy robocze, do potwierdzenia):
+    - **Burza** – stan: *naelektryzowanie* (stacki od każdego efektu burzy).
+      - *Burzowy Szept*: łańcuch błyskawic przeskakujący z wroga na wroga (3–5 skoków; zastępuje wiązkę).
+      - *Pierścień Burzy*: nova błyskawic, która powoli rozchodzi się wokół trafionego wroga i wraca do
+        niego, lekko ściągając wrogów do środka.
+      - *Gniew Niebios*: piorun z nieba na wroga w pobliżu – najpierw na naelektryzowanych, zadaje im więcej.
+      - Zestaw *Oko Burzy*: po zebraniu iluś stacków naelektryzowania nad postacią pojawia się chmura
+        burzowa, która co chwilę razi wrogów piorunami; ładunki zebrane w tym czasie przedłużają ją
+        i przyspieszają pioruny.
+    - **Krew** – stan: *krwawienie* (stacki, obrażenia w czasie).
+      - *Rozdarcie*: trafienie może nałożyć stack krwawienia.
+      - *Pijawka*: szansa na wyssanie życia z wroga, mocniejsza na krwawiących.
+      - *Krwawa Erupcja*: krwawiący wróg może eksplodować krwią, przenosząc krwawienie na wrogów wokół.
+      - Zestaw *Krwawy Wir*: krew z zabitych zbiera się w krople wirujące wokół postaci – w różnych
+        odległościach, na różnych wysokościach i pod różnymi kątami (wir, nie okręgi). Im więcej zabitych,
+        tym więcej kropel; krople ranią i nakładają krwawienie na wrogów, przez których przelatują.
+        Pełny wir (np. 12 kropel) wybucha falą krwi wokół, a krople leczą postać.
+    - **Lód** – stan: *chłód* (stacki od każdego efektu lodu; każdy widocznie spowalnia ruch i ataki).
+      Po iluś stackach wróg **zamarza w lodowym krysztale** i otrzymuje w nim więcej obrażeń (bossowie
+      i silni wrogowie: tylko mocne spowolnienie).
+      - *Lodowe Kolce*: nova mrozu – wybuch lodowych kolców wokół postaci, wystających z ziemi pod kątem
+        na zewnątrz.
+      - *Kryształowa Fala*: fala kryształów od trafionego wroga do tyłu, w kształcie stożka.
+      - *Zamieć*: burza śnieżna na obszarze wokół trafionego wroga, rani w czasie i co chwilę nakłada chłód.
+      - Zestaw *Pękający Lód*: gdy zamrożenie się kończy albo wróg w krysztale ginie, kryształ wybucha,
+        raniąc i mocno mrożąc wrogów wokół (zamrażanie łańcuchowe).
+    - **Ogień** – stan: *podpalenie* (stacki, obrażenia w czasie).
+      - *Żar*: trafienie może podpalić cel.
+      - *Feniks*: z postaci w stronę wroga wylatuje ognisty feniks, podpalając wszystkich na pasie ok.
+        4 bloków; ziemia na pasie płonie kilka sekund i podpala każdego, kto w nią wejdzie.
+      - *Ogniste Tornado*: tornado ognia błądzi chaotycznie po polu walki, skręcając w stronę wrogów.
+      - Zestaw *Pożoga*: podpalenie zadaje wszystkie swoje obrażenia w 1 sekundę, z widocznym wybuchem
+        płomienia.
 - **Łup na ziemi** (ustalone): świecący worek w kolorze rzadkości, podniesienie przez podejście.
 - **Wygląd** (ustalone): wszystko, co postać nosi, widać na niej (bryłki), kolor według materiału i poziomu.
 - **Legendy z unikalnymi efektami** (pierwsze trzy, pomysł autora; nazwy to propozycje):
