@@ -147,7 +147,7 @@ i rozwój postaci.
       - *Pierścień Burzy*: nova błyskawic, która powoli rozchodzi się wokół trafionego wroga i wraca do
         niego, lekko ściągając wrogów do środka.
       - *Gniew Niebios*: piorun z nieba na wroga w pobliżu – najpierw na naelektryzowanych, zadaje im więcej.
-      - Zestaw *Oko Burzy*: po zebraniu iluś stacków naelektryzowania nad postacią pojawia się chmura
+      - Zestaw *Oko Burzy*: po zebraniu iluś (na start 12) stacków naelektryzowania nad postacią pojawia się chmura
         burzowa, która co chwilę razi wrogów piorunami; ładunki zebrane w tym czasie przedłużają ją
         i przyspieszają pioruny.
     - **Krew** – stan: *krwawienie* (stacki, obrażenia w czasie).
@@ -157,7 +157,8 @@ i rozwój postaci.
       - Zestaw *Krwawy Wir*: krew z zabitych zbiera się w krople wirujące wokół postaci – w różnych
         odległościach, na różnych wysokościach i pod różnymi kątami (wir, nie okręgi). Im więcej zabitych,
         tym więcej kropel; krople ranią i nakładają krwawienie na wrogów, przez których przelatują.
-        Pełny wir (np. 12 kropel) wybucha falą krwi wokół, a krople leczą postać.
+        Pełny wir (12 kropel) wybucha falą krwi wokół, a krople leczą postać (2% zdrowia za kroplę);
+        bez nowych zabitych krople po chwili opadają.
     - **Lód** – stan: *chłód* (stacki od każdego efektu lodu; każdy widocznie spowalnia ruch i ataki).
       Po iluś stackach wróg **zamarza w lodowym krysztale** i otrzymuje w nim więcej obrażeń (bossowie
       i silni wrogowie: tylko mocne spowolnienie).
@@ -167,6 +168,8 @@ i rozwój postaci.
       - *Zamieć*: burza śnieżna na obszarze wokół trafionego wroga, rani w czasie i co chwilę nakłada chłód.
       - Zestaw *Pękający Lód*: gdy zamrożenie się kończy albo wróg w krysztale ginie, kryształ wybucha,
         raniąc i mocno mrożąc wrogów wokół (zamrażanie łańcuchowe).
+      - Liczby lodu (pierwsze ustawienia, do dostrojenia): zamrożenie przy 5 stackach, trwa 2,5 s, wróg
+        w krysztale dostaje +30% obrażeń, potem 2 s nie da się go zamrozić; każdy stack chłodu spowalnia o 10%.
     - **Ogień** – stan: *podpalenie* (stacki, obrażenia w czasie).
       - *Żar*: trafienie może podpalić cel.
       - *Feniks*: z postaci w stronę wroga wylatuje ognisty feniks, podpalając wszystkich na pasie ok.

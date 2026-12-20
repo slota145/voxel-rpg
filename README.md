@@ -61,17 +61,18 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
 - `scripts/gathering/` – zbieranie: `GatherType` (rodzaj złoża), `GatherSpots` (gdzie są złoża, z ziarna),
   `GatherNode` (wygląd złoża), `GatherSpawner` (złoża przy graczu, zbieranie)
 - `scripts/loot/` – łup: `LootConfig` (wszystko o łupie), `ItemRarity`, `ItemBase` (rodzaje przedmiotów), `Enchant`
-  (efekty do slotów), `Legend`, `Item`, `LootRoller` (losowanie łupu), `Inventory` (plecak, założone rzeczy, surowce,
+  (efekty do slotów), `EnchantSet` (zestawy enchantów i ich bonusy), `Legend`, `Item`, `LootRoller` (losowanie łupu), `Inventory` (plecak, założone rzeczy, surowce,
   kolekcja enchantów, księga legend, koszty u zaklinacza),
   `PlayerStats` (liczby postaci z poziomu i przedmiotów), `LootBag` (worek na ziemi), `ItemModels` (modele broni),
   `EnchantEffect` (wygląd starszych efektów enchantów)
 - `scripts/enchants/` – efekty enchantów z zestawów: `EnchantFx` (wspólna baza: trafienia, świecące materiały, cząsteczki),
   po jednym skrypcie na enchant (`chain_lightning`, `storm_ring`, `sky_bolt`, `ignite`, `phoenix`, `fire_tornado`,
   `rend`, `leech`, `blood_eruption`, `ice_spikes`, `crystal_wave`, `blizzard`),
-  `BurningGround` (płonąca ziemia po Feniksie), `StatusView` (wygląd stanów na wrogu)
+  `BurningGround` (płonąca ziemia po Feniksie), `StatusView` (wygląd stanów na wrogu), `SetBonuses` (bonusy
+  zestawów i co je budzi) z efektami `storm_eye`, `blood_vortex`, `ice_burst`
 - `data/terrain/default.tres` – parametry terenu (morze, góry, tarasy, kolory)
 - `data/gathering/*.tres` – rodzaje złóż (biomy wskazują, co w nich rośnie)
-- `data/loot/` – łup: `default.tres` (szanse, plecak, kolory materiałów), `rarities/`, `items/`, `enchants/`, `legends/`
+- `data/loot/` – łup: `default.tres` (szanse, plecak, kolory materiałów), `rarities/`, `items/`, `enchants/`, `sets/` (zestawy enchantów), `legends/`
 - `data/combat/default.tres` – liczby walki, `data/enemies/*.tres` – wrogowie (biomy wskazują, kto w nich żyje)
 - `data/regions/default.tres` – regiony (rozmiar, przedziały poziomów, klimat, sylaby nazw, wioski i kapliczki),
   `data/biomes/*.tres` – biomy (kształt terenu, kolory trawy, gęstość i wygląd drzew, kwiaty, motyle i świetliki)

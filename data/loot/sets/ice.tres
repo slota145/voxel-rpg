@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnchantSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/enchant_set.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "ice"
+name_key = "SET_ICE"
+bonus_key = "SET_ICE_BONUS"
+description_key = "SET_ICE_BONUS_EFFECT"
+color = Color(0.6, 0.88, 1.0, 1)
+trigger = 0
+count = 4
+duration = 0.0
+power = 0.8
+size = 3.2
+heal = 0.0

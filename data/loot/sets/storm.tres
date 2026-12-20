@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnchantSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/enchant_set.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "storm"
+name_key = "SET_STORM"
+bonus_key = "SET_STORM_BONUS"
+description_key = "SET_STORM_BONUS_EFFECT"
+color = Color(0.55, 0.8, 1.0, 1)
+trigger = 12
+count = 0
+duration = 6.0
+power = 0.7
+size = 10.0
+heal = 0.0

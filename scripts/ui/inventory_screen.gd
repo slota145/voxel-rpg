@@ -519,6 +519,11 @@ func _stats_text() -> String:
 			var e: Enchant = entry.enchant
 			lines.append("[color=#%s]%s %s[/color] – %d%%" % [e.color.lightened(0.2).to_html(false), tr(e.name_key),
 				Enchant.roman(int(entry.level)), roundi(float(entry.chance) * 100.0)])
+	if not s.sets.is_empty():
+		lines.append("\n[b]%s[/b]" % tr("SETS_ACTIVE"))
+		for entry in s.sets:
+			var es: EnchantSet = entry.set
+			lines.append("[color=#%s]◆ %s[/color]" % [es.color.lightened(0.2).to_html(false), tr(es.bonus_key)])
 	return "\n".join(lines)
 
 
@@ -545,11 +550,28 @@ func _item_text(item: Item) -> String:
 		var e := item.legend.enchant
 		t += "\n[color=#%s]★ %s V[/color]\n[color=#%s]%s[/color]\n" % [LEGEND_TEXT.to_html(false), tr(e.name_key),
 			MUTED.to_html(false), tr(e.description_key) % roundi(e.chance_at(Enchant.MAX_LEVEL) * 100.0)]
+	for es in _full_sets(item):
+		t += "\n[color=#%s]%s[/color]\n[color=#%s]%s[/color]\n" % [es.color.lightened(0.2).to_html(false),
+			tr("ITEM_SET_BONUS") % tr(es.bonus_key), MUTED.to_html(false), tr(es.description_key)]
 	if item.slot_count() > 0:
 		t += "\n" + tr("ITEM_SLOTS" if at_enchanter else "ITEM_SLOTS_VIEW") % item.slot_count() + "\n"
 	if selected_bag >= 0:
 		t += _comparison(item)
 	return t
+
+
+## The sets whose bonus an item wakes (three different enchants of the set in its slots).
+func _full_sets(item: Item) -> Array[EnchantSet]:
+	var result: Array[EnchantSet] = []
+	for es in inventory.config.sets:
+		var ids := {}
+		for id in item.enchants:
+			var e := inventory.config.enchant(id) if id != "" else null
+			if e and e.set_id == es.id:
+				ids[id] = true
+		if ids.size() >= PlayerStats.SET_SIZE:
+			result.append(es)
+	return result
 
 
 ## How the character's numbers would change after wearing the chosen bag item.
@@ -705,8 +727,31 @@ func _fill_enchants() -> void:
 		tr("ENCHANTS_UPGRADE_HERE" if at_enchanter else "ENCHANTS_UPGRADE_AT_ENCHANTER")]
 	if not _enchant_message.is_empty():
 		head += "\n[color=#%s]%s[/color]" % [BAD.to_html(false), _enchant_message]
+	head += "\n[color=#%s]%s[/color]" % [MUTED.to_html(false), tr("SETS_HOW")]
 	_line(_enchants_list, head)
+	# set by set (a header with the bonus), then the enchants without a set
+	var order: Array[Enchant] = []
+	var headers := {}  # first enchant of a set -> its set
+	for es in inventory.config.sets:
+		var first := true
+		for e in inventory.config.enchants:
+			if e.set_id == es.id:
+				if first:
+					headers[e] = es
+					first = false
+				order.append(e)
 	for e in inventory.config.enchants:
+		if not e in order:
+			order.append(e)
+	for e in order:
+		if headers.has(e):
+			var es: EnchantSet = headers[e]
+			var found := 0
+			for other in inventory.config.enchants:
+				if other.set_id == es.id and inventory.enchant_level(other.id) > 0:
+					found += 1
+			_line(_enchants_list, "\n[color=#%s][b]%s[/b][/color]\n[color=#%s]%s[/color]" % [es.color.lightened(0.25).to_html(false),
+				tr("SET_HEADER") % [tr(es.name_key), tr(es.bonus_key), found], MUTED.to_html(false), tr(es.description_key)])
 		var lvl := inventory.enchant_level(e.id)
 		if lvl == 0:
 			_line(_enchants_list, "[color=#%s]? ? ?[/color]" % MUTED.to_html(false))
@@ -714,8 +759,6 @@ func _fill_enchants() -> void:
 		var copies := inventory.enchant_copies(e.id)
 		var next := tr("ENCHANTS_COPIES") % [copies.x, copies.y] if lvl < Enchant.MAX_LEVEL else tr("ENCHANTS_MAX")
 		var fits := tr("ENCHANT_FITS_WEAPON" if e.fits == Enchant.Fits.WEAPON else "ENCHANT_FITS_ARMOR")
-		if not e.set_id.is_empty():
-			fits += " · " + tr("SET_" + e.set_id.to_upper())
 		var t := "[color=#%s][b]%s %s[/b][/color]  [color=#%s]%s · %s[/color]\n%s" % [e.color.lightened(0.2).to_html(false),
 			tr(e.name_key), Enchant.roman(lvl), MUTED.to_html(false), fits, next,
 			tr(e.description_key) % roundi(e.chance_at(lvl) * 100.0)]

@@ -54,7 +54,7 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
   i Widmowy Wir czekają na swoje zestawy (ziemia, iluzja)
 - [ ] Enchanty na zbroję (pomysły: Ognisty Ślad, Ciernie, Bariera, Riposta, Drugi Oddech) i Miażdżyciel –
   do ułożenia w zestawy w ankietach
-- [ ] Część 4: bonusy zestawów (3 enchanty z jednego zestawu na jednym przedmiocie dają dodatkowy efekt),
+- [x] Część 4: bonusy zestawów (3 enchanty z jednego zestawu na jednym przedmiocie dają dodatkowy efekt),
   zestawy w kolekcji
 - [ ] Później: kolejne zestawy po trochu (np. ziemia, woda, natura, powietrze, światłość, ciemność, czas,
   trucizna, iluzja, stal, anielskie, smocze); lochy tematyczne częściej dają enchanty swojego zestawu

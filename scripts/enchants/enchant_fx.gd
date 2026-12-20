@@ -29,6 +29,8 @@ var level_part := 1.0
 var target: Enemy
 var origin := Vector3.ZERO
 var forward := Vector3.FORWARD
+## Set bonus effects (SetBonuses): the set whose bonus this is (null for an enchant's effect).
+var bonus: EnchantSet
 var _t := 0.0
 
 
@@ -48,6 +50,40 @@ static func start(script: GDScript, parent: Node, fighter: PlayerCombat, value: 
 	fx.global_position = from
 	fx.begin()
 	return fx
+
+
+## Creates a set bonus's effect: its power is the set's (a part of a weapon hit) times `strength` (the set's
+## enchant levels); `state`/`state_power` – the state its hits leave (like an enchant's status).
+static func start_bonus(script: GDScript, parent: Node, fighter: PlayerCombat, value: EnchantSet, strength: float,
+		from: Vector3, state := "", state_power := 0.0) -> EnchantFx:
+	var e := Enchant.new()
+	e.id = value.id + "_bonus"
+	e.color = value.color
+	e.size = value.size
+	e.count = value.count
+	e.duration = value.duration
+	e.status = state
+	e.status_power = state_power
+	var fx: EnchantFx = script.new()
+	fx.bonus = value
+	fx.combat = fighter
+	fx.enchant = e
+	fx.power = value.power * strength
+	fx.level_part = strength
+	fx.origin = from
+	fx.forward = Vector3.FORWARD
+	fx.process_mode = Node.PROCESS_MODE_PAUSABLE
+	parent.add_child(fx)
+	fx.global_position = from
+	fx.begin()
+	return fx
+
+
+## The player (the fighter's parent), or null.
+func player() -> Player:
+	if is_instance_valid(combat):
+		return combat.get_parent() as Player
+	return null
 
 
 ## Builds the effect (in the tree, at the player's spot).
