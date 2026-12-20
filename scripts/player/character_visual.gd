@@ -339,14 +339,19 @@ func animate(delta: float, speed: float, on_floor: bool, vertical_speed: float, 
 			targets[_foot_l] = Vector3(0, 0.04, 0.05)
 			targets[_foot_r] = Vector3(0, 0.04, -0.08)
 			lean = -0.35
+	var stanced := action == "" and not swimming and tool.is_empty() and weapon_style != "fist"
+	if stanced:
+		var st := _stance(sin(_phase) * 0.06 * k, (targets[_body] as Vector3).y)
+		targets[_hand_r] = st.r
+		hand_r = st.hand_r
+		if st.has("l"):
+			targets[_hand_l] = st.l
+			hand_l = st.hand_l
 	if shield and action == "block":
 		targets[_hand_l] = Vector3(0.3, 0.14, -0.34)
 		targets[_hand_r] = Vector3(-0.05, 0.0, 0.05)
 		hand_r = Basis(Vector3.RIGHT, SWORD_REST)
-	if two_handed and action != "dodge" and action != "dead" and not action.begins_with("gather"):
-		if action == "":
-			targets[_hand_r] = (targets.get(_hand_r, Vector3.ZERO) as Vector3) + Vector3(-0.3, 0.06, -0.32)
-			hand_r = Basis(Vector3.RIGHT, -0.75)
+	if two_handed and not stanced and action != "dodge" and action != "dead" and not action.begins_with("gather"):
 		# both hands on the grip
 		var grip: Vector3 = _base[_hand_r] + (targets.get(_hand_r, Vector3.ZERO) as Vector3)
 		targets[_hand_l] = grip + hand_r * Vector3(0, -0.24, 0) - (_base[_hand_l] as Vector3)
@@ -383,6 +388,72 @@ func animate(delta: float, speed: float, on_floor: bool, vertical_speed: float, 
 	position.z = 0.0
 	position += Basis(Vector3.UP, rotation.y) * (pivot - turned) * scale.x
 	_update_trails()
+
+
+## How the weapons are held at rest (standing and walking), per kind (like a fighter ready for a fight):
+## a one-handed sword or axe raised upright before the chest, a hammer on the shoulder, a shield before the
+## body, two weapons low with the blades out to the sides, a great sword upright in both hands, a great axe
+## across the body with its head over the shoulder, a great hammer low with its head near the ground.
+## sway: walking back and forth; lift: the body's bob. Returns {r, hand_r} and for a busy other hand {l, hand_l}
+## (offsets from the hands' rests and turns).
+func _stance(sway: float, lift: float) -> Dictionary:
+	var up := Vector3(0, lift, 0)
+	var result := {}
+	var r := Vector3.ZERO
+	var dir := Vector3.UP
+	var edge := Vector3.FORWARD
+	var grip := 0.0  # two hands: where the other hand holds, along the handle from this one
+	match [weapon_style, two_handed]:
+		["blade", false], ["axe", false]:
+			r = Vector3(0.0, 0.14, -0.26)
+			dir = Vector3(0.3, 1.0, -0.2)
+		["hammer", false]:
+			r = Vector3(-0.08, 0.1, -0.2)
+			dir = Vector3(0.35, 0.75, 0.55)
+			edge = Vector3(0.0, 1.0, -0.6)
+		["blade", true]:
+			r = Vector3(-0.3, 0.06, -0.34)
+			dir = Vector3(0.1, 1.0, -0.5)
+			grip = -0.24
+		["axe", true]:
+			r = Vector3(-0.12, -0.06, -0.28)
+			dir = Vector3(-0.7, 0.7, -0.2)
+			edge = Vector3(-1.0, 0.2, -0.6)
+			grip = 0.4
+		["hammer", true]:
+			r = Vector3(-0.1, -0.04, -0.36)
+			dir = Vector3(0.75, -0.25, -0.6)
+			edge = Vector3(0.0, -1.0, 0.0)
+			grip = -0.24
+	if dual:
+		r = Vector3(0.02, -0.02, -0.14)
+		dir = Vector3(0.6, -0.22, -0.75)
+		edge = Vector3(0.3, -1.0, 0.0)
+	r += up + Vector3(0, 0, -sway)
+	result.r = r
+	result.hand_r = _aim(dir, edge)
+	if grip != 0.0:
+		var hand: Vector3 = _base[_hand_r] + r + (result.hand_r as Basis).y * grip
+		result.l = hand - (_base[_hand_l] as Vector3)
+		result.hand_l = Basis.IDENTITY
+	elif dual:
+		result.l = Vector3(-r.x, r.y, r.z + 2.0 * sway)
+		var m := Basis.from_scale(Vector3(-1, 1, 1))
+		result.hand_l = m * _aim(dir, edge) * m
+	elif shield:
+		# the shield before the left half of the body, turned a little outwards
+		result.l = Vector3(0.24, 0.1, -0.32) + up + Vector3(0, 0, sway * 0.5)
+		result.hand_l = Basis(Vector3.UP, 0.3)
+	return result
+
+
+## A hand turn that points the held weapon along dir, with its edge (or head's face, the weapon's -z) towards
+## edge as far as it can.
+static func _aim(dir: Vector3, edge: Vector3) -> Basis:
+	var y := dir.normalized()
+	var z := -(edge - y * y.dot(edge))
+	z = z.normalized() if z.length() > 0.001 else Vector3.BACK
+	return Basis(y.cross(z), y, z)
 
 
 ## Tilts a held weapon up just enough that its tip stays above the ground under the feet (y = 0 here):

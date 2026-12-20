@@ -2,6 +2,18 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Postawy z bronią
+
+- Postać trzyma broń jak wojownik gotowy do walki, osobno dla każdego rodzaju broni:
+  - miecz lub topór uniesiony pionowo przed piersią,
+  - młot oparty o ramię,
+  - tarcza zasłania lewą stronę ciała,
+  - dwie bronie nisko, ostrzami na boki,
+  - miecz dwuręczny prosto przed sobą w obu dłoniach,
+  - topór dwuręczny w poprzek ciała, z ostrzem nad ramieniem,
+  - młot dwuręczny nisko, z obuchem przy ziemi.
+- Postawa zostaje także w marszu, broń tylko lekko się kołysze.
+
 ## Kamera zza ramienia i bez powtórek
 
 - **Kamera zza ramienia**: nowa opcja w **Opcjach** („Kamera”). Kamera przesuwa się nad prawe ramię,

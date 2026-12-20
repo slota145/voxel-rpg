@@ -25,7 +25,7 @@ zaimportuje nowe pliki przy otwarciu projektu.
 |---|---|
 | Testy (bez okna) | `tests/run_tests.sh` (Linux) albo `powershell -File tests/run_tests.ps1 -Godot <Godot_..._console.exe>` |
 | Zrzuty ekranów menu | `tools/screenshot.sh [folder] [pl\|en] [fight\|loot\|gather\|dev]` (Linux, także w chmurze; `fight` – tylko walka, `loot` – tylko łup, `gather` – zbieranie, `dev` – menu deweloperskie) |
-| Pozy ataków (siatka: zamach, zawieszenie, w połowie, uderzenie, po uderzeniu – dla każdej broni i wariantu; `back` – widok zza pleców) | `godot --path . -s res://tools/pose_shots.gd -- build/poses [broń\|all] [back]` (pod `xvfb-run`, jak zrzuty) |
+| Pozy ataków (siatka: zamach, zawieszenie, w połowie, uderzenie, po uderzeniu – dla każdej broni i wariantu; `back` – widok zza pleców; `stance` – postawy z bronią w spoczynku i w marszu) | `godot --path . -s res://tools/pose_shots.gd -- build/poses [broń\|all] [back\|stance]` (pod `xvfb-run`, jak zrzuty) |
 | Dźwięki | `python3 tools/make_sounds.py` → `assets/sounds/` |
 | Ikony przycisków dotykowych | `python3 tools/make_touch_icons.py` (Pillow) |
 | Wszystkie buildy | `tools/build.sh` → `build/` (APK, Windows, Linux, paczki `.pck`, `version.json`) |

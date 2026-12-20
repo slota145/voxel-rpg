@@ -137,6 +137,24 @@ func run() -> void:
 					lowest = minf(lowest, (hand_r.position + hand_r.basis.y * float(visual.get("_reach_r"))).y)
 	check(lowest > 0.0, "weapon tips stay above the ground (lowest %.2f)" % lowest)
 	check(kinds.size() >= 30, "moves come in many different swings (%d)" % kinds.size())
+	# every weapon kind has its own stance at rest, standing and walking, with the weapon above the ground
+	var stances := {}
+	lowest = 10.0
+	for setup: Array in [["blade", false, false], ["blade", true, false], ["axe", false, false], ["axe", true, false],
+			["hammer", false, false], ["hammer", true, false], ["blade", false, true]]:
+		visual.weapon_style = setup[0]
+		visual.two_handed = setup[1]
+		visual.dual = setup[2]
+		visual.set("_reach_r", 1.9 if setup[1] else 1.25)
+		for speed: float in [0.0, 4.0]:
+			for i in 60:
+				visual.set_action("", 0.0)
+				visual.animate(1.0 / 60.0, speed, true, 0.0, false)
+				lowest = minf(lowest, (hand_r.position + hand_r.basis.y * float(visual.get("_reach_r"))).y)
+		stances[str(hand_r.basis.y.snapped(Vector3.ONE * 0.1))] = true
+	visual.dual = false
+	check(lowest > 0.0, "weapons at rest stay above the ground (lowest %.2f)" % lowest)
+	check(stances.size() >= 6, "each weapon kind is held its own way (%d)" % stances.size())
 	visual.variant_override = -1
 	# two blows in a row never go the same way (light combos; heavy slams and spins may repeat)
 	var repeats := 0

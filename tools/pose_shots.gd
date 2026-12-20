@@ -3,7 +3,8 @@ extends SceneTree
 ## characters (one picture per variant of the moves), one row per move (light1, light2, light3, heavy), columns at key moments of the move: drawn back,
 ## hanging at the top, the swing halfway, the impact (when the hit lands), and carrying through after it.
 ## Needs a window: xvfb-run godot --path . --resolution 1280x720 -s res://tools/pose_shots.gd -- <output folder>
-## [setup or "all"] [back]   (back: seen from behind, like in the game)
+## [setup or "all"] [back | stance]   (back: seen from behind, like in the game; stance: one picture per setup of
+## the weapon held at rest, from the front, the side and behind, standing and walking)
 
 const MOVES := ["light1", "light2", "light3", "heavy"]
 ## Each move can swing in a few ways (CharacterVisual picks one at random): one picture per variant.
@@ -27,6 +28,7 @@ func _run() -> void:
 	var only := args[1] if args.size() > 1 and args[1] != "all" else ""
 	# "back": seen from behind, as the player sees the character
 	var back := args.size() > 2 and args[2] == "back"
+	var stance := args.size() > 2 and args[2] == "stance"
 	DirAccess.make_dir_recursive_absolute(out)
 	var loot: LootConfig = load("res://data/loot/default.tres")
 	var combat: CombatConfig = load("res://data/combat/default.tres")
@@ -62,6 +64,11 @@ func _run() -> void:
 			inv.equipped[ItemBase.Slot.WEAPON] = roller.make_custom(loot.base(kinds[0]), loot.rarity("rare"), level, rng)
 		if kinds[1] != "":
 			inv.equipped[ItemBase.Slot.OFFHAND] = roller.make_custom(loot.base(kinds[1]), loot.rarity("rare"), level, rng)
+		if stance:
+			await _stance_shot(stage, cam, inv, out.path_join("stance_%s.png" % setup))
+			stage.queue_free()
+			await process_frame
+			continue
 		var players: Array[Player] = []
 		for row in MOVES.size():
 			for col in MOMENTS.size():
@@ -93,3 +100,33 @@ func _run() -> void:
 		stage.queue_free()
 		await process_frame
 	quit()
+
+
+## Angles (turn of the character) and speeds of the stance pictures: front, side, back, then walking.
+const STANCE_VIEWS := [[-2.6, 0.0], [-PI * 0.5, 0.0], [0.35, 0.0], [-2.6, 3.0], [0.35, 3.0]]
+
+
+func _stance_shot(stage: Node3D, cam: Camera3D, inv: Inventory, path: String) -> void:
+	var players: Array[Player] = []
+	for col in STANCE_VIEWS.size():
+		var p: Player = load("res://scenes/player.tscn").instantiate()
+		stage.add_child(p)
+		p.position = Vector3(col * 1.7, 0, 0)
+		p.camera_rig.get_node("%Camera").current = false
+		p.visual.set_equipment(inv)
+		p.visual.rotation.y = STANCE_VIEWS[col][0]
+		players.append(p)
+	cam.size = 5.0
+	cam.position = Vector3(3.4, 3.0, 12.0)
+	cam.look_at(Vector3(3.4, 0.8, 0.0))
+	await process_frame
+	cam.current = true
+	for k in 50:
+		for i in players.size():
+			players[i].visual.set_action("", 0.0)
+			players[i].visual.animate(1.0 / 60.0, STANCE_VIEWS[i][1], true, 0.0, false)
+	for i in 4:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(path)
+	print("saved ", path)
