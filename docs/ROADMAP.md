@@ -46,7 +46,7 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
 - [x] Część 1: statystyki bazowe przedmiotów (od rodzaju i poziomu) zamiast losowych cech; sloty na enchanty
   według rzadkości; legendarne efekty jako enchanty (na stałe, poziom V); sumowanie szans; enchanty
   w plecaku; rzadkie znajdowanie enchantów
-- [ ] Część 2: poziomy I–V (kolejne kopie albo surowce), zaklinacz w wiosce (nakładanie za surowce i esencję),
+- [x] Część 2: poziomy I–V (kolejne kopie albo esencja), zaklinacz w wiosce (nakładanie za surowce i esencję),
   księga legend
 - [ ] Część 3: nowe enchanty (Żar, Szron, Pijawka, Miażdżyciel; na zbroję: Ognisty Ślad, Ciernie, Bariera,
   Riposta, Drugi Oddech), częściej z silniejszych wrogów, później z lochów

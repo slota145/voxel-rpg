@@ -3,7 +3,7 @@ extends SceneTree
 ## Needs a window: tools/screenshot.sh (Linux, also in the cloud) or
 ## godot --path . --resolution 1280x720 -s res://tools/screenshot.gd -- <output folder> [language] [fight]
 ## With "fight" only the fighting shots are taken, with "loot" only the loot shots, with "gather" only gathering,
-## hares and goblins, with "dev" only the developer menu (quicker).
+## hares and goblins, with "dev" only the developer menu, with "enchanter" only the enchanter in the village (quicker).
 
 const SAVES := "user://screenshot_saves"
 
@@ -31,7 +31,7 @@ func _run() -> void:
 	game.character_id = aria.id
 	game.world_id = vale.id
 	game.set_dev_mode(false)
-	if args.size() > 2 and args[2] in ["fight", "loot", "gather", "dev"]:
+	if args.size() > 2 and args[2] in ["fight", "loot", "gather", "dev", "enchanter"]:
 		game.set_dev_mode(args[2] == "dev")
 		change_scene_to_file(game.WORLD)
 		await _wait_loaded()
@@ -41,6 +41,8 @@ func _run() -> void:
 			await _gather_shots(out, 42)
 		elif args[2] == "dev":
 			await _dev_shots(out, 48)
+		elif args[2] == "enchanter":
+			await _enchanter_shot(out, 23)
 		else:
 			await _loot_shots(out, 34)
 		quit()
@@ -178,6 +180,7 @@ func _run() -> void:
 		player.camera_rig.pitch = -0.8
 		player.get_node("%Arm").spring_length = 45.0
 		await _save(out + "/%d_village_above.png" % (n + 1))
+		await _enchanter_shot(out, n + 1)
 		n += 2
 	# a shrine just discovered
 	var shrine: RegionPlaces.Shrine = null
@@ -225,6 +228,28 @@ func _run() -> void:
 
 
 ## Fights near the start: attack warnings of every enemy kind, a swing, the touch buttons, falling, a new level.
+## The enchanter on the start capital's square, with the Talk button.
+func _enchanter_shot(out: String, n: int) -> void:
+	var world: Node = current_scene
+	var gen: TerrainGenerator = world.generator
+	var player: Player = world.get_node("%Player")
+	var sites := gen.places.sites(gen, gen.regions.start_region())
+	if sites.enchanter == Vector2i.MAX:
+		return
+	for s in sites.shrines:
+		world.progress.discover_shrine(s.id)
+	var away := Vector2(sites.capital - sites.enchanter).normalized()
+	var stand := Vector2(sites.enchanter) + away * 4.5
+	await _place(player, gen, Vector2i(stand.round()))
+	world.update_shrines()
+	player.visual.rotation.y = atan2(away.x, away.y)
+	player.camera_rig.yaw = atan2(away.x, away.y) - 0.6
+	player.camera_rig.pitch = -0.25
+	player.get_node("%Arm").spring_length = 3.6
+	await create_timer(1.0).timeout
+	await _save(out + "/%d_village_enchanter.png" % n)
+
+
 func _fight_shots(out: String, n: int) -> void:
 	var world: Node = current_scene
 	var player: Player = world.get_node("%Player")
@@ -538,7 +563,6 @@ func _loot_shots(out: String, n: int) -> void:
 		inv.place_enchant(inv.bag[legendary], 0, "stormwhisper")
 		inv.place_enchant(inv.bag[legendary], 1, "stormwhisper")
 	screen.select_bag(legendary)
-	screen.pick_slot(2)
 	await _save(out + "/%d_bag.png" % (n + 5))
 	var rare := -1
 	for i in inv.bag.size():
@@ -551,6 +575,18 @@ func _loot_shots(out: String, n: int) -> void:
 	await _save(out + "/%d_bag_materials.png" % (n + 7))
 	screen.show_enchants_page()
 	await _save(out + "/%d_bag_enchants.png" % (n + 7))
+	screen.show_legends_page()
+	await _save(out + "/%d_bag_legends.png" % (n + 7))
+	# at the enchanter: prices of putting enchants in, and raising levels
+	screen.close()
+	await process_frame
+	world.open_enchanter()
+	if legendary >= 0:
+		screen.select_bag(legendary)
+		screen.pick_slot(2)
+	await _save(out + "/%d_enchanter_bag.png" % (n + 7))
+	screen.show_enchants_page()
+	await _save(out + "/%d_enchanter_upgrade.png" % (n + 7))
 	screen.close()
 
 

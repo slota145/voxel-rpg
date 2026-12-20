@@ -181,6 +181,7 @@ func _build_items(page: VBoxContainer) -> void:
 	_button(actions, "DEV_ITEM_EMPTY", empty_bag)
 	_button(actions, "DEV_ENCHANT_FIND", find_enchant)
 	_button(actions, "DEV_ENCHANTS_ALL", all_enchants)
+	_button(actions, "DEV_ENCHANTER_OPEN", open_enchanter)
 	_hint(page, "DEV_ITEM_HINT")
 
 
@@ -240,6 +241,7 @@ func _build_world(page: VBoxContainer) -> void:
 	for id in tools.biome_ids():
 		_button(places, BIOME_KEYS.get(id, id), teleport_to_biome.bind(id))
 	_button(places, "DEV_WORLD_START", teleport_to_start)
+	_button(places, "DEV_WORLD_ENCHANTER", teleport_to_enchanter)
 
 
 # --- opening ---
@@ -429,6 +431,15 @@ func teleport_to_biome(id: String) -> void:
 
 func teleport_to_start() -> void:
 	tools.teleport_to_start()
+
+
+func teleport_to_enchanter() -> void:
+	if not tools.teleport_to_enchanter():
+		_say(tr("DEV_WORLD_NO_ENCHANTER"), BAD)
+
+
+func open_enchanter() -> void:
+	tools.open_enchanter()
 
 
 # --- building blocks ---

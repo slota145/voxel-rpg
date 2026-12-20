@@ -2,6 +2,17 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Enchanty (część 2)
+
+- **Zaklinacz:** na rynku każdej stolicy regionu stoi zaklinacz (w spiczastym kapeluszu, za stołem
+  z lewitującym kryształem). Podejdź i naciśnij **„Porozmawiaj”** (E) – otworzy się plecak u zaklinacza.
+- Enchanty **wkłada i wyjmuje tylko zaklinacz**. Włożenie kosztuje główny surowiec przedmiotu (z jego progu)
+  i esencję – cena rośnie z poziomem enchantu. Wyjęcie jest darmowe, enchant wraca do kolekcji.
+- **Ulepszanie:** w zakładce „Enchanty” u zaklinacza przycisk **„Ulepsz”** podnosi poziom za esencję
+  (wyższe poziomy wymagają rzadszej esencji). Kopie znalezione u wrogów nadal też podnoszą poziom.
+- **Księga legend:** nowa zakładka „Legendy” pokazuje znalezione legendy z ich efektami (reszta to zagadki).
+- Tryb deweloperski: przyciski „Zaklinacz tutaj” (Przedmioty) i „Zaklinacz (najbliższa wioska)” (Świat).
+
 ## Enchanty (część 1)
 
 - **Nowy system przedmiotów:** zamiast losowych cech (+kryt, +odnawianie…) przedmioty mają **statystykę

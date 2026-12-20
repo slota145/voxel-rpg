@@ -119,9 +119,12 @@ i rozwój postaci.
     Krótka przerwa między odpaleniami tego samego efektu.
   - **Poziomy I–V** (cyfry rzymskie) zwiększają siłę i szansę. Poziom należy do enchantu w **kolekcji**
     (ulepszenie działa na wszystkich przedmiotach z tym enchantem). Ulepszanie: kolejne znalezione kopie
-    albo surowce u zaklinacza.
+    albo esencja u zaklinacza (z poziomu L: 2·L esencji rzadkości następnego poziomu – niezwykłej, rzadkiej,
+    epickiej; liczby do dostrojenia).
   - **Kolekcja enchantów**: znaleziony enchant zostaje na stałe; nałożenie go u zaklinacza kosztuje surowce
-    i esencję, wyjęty wraca do kolekcji. Enchanty broni (przy trafieniu) pasują do broni, enchanty zbroi
+    i esencję (główny surowiec przedmiotu z jego progu: 2 + poziom enchantu, i 1 esencja według poziomu),
+    wyjęty wraca do kolekcji (darmowo). Wkładać i wyjmować można tylko u zaklinacza – stoi na rynku każdej
+    stolicy regionu. Enchanty broni (przy trafieniu) pasują do broni, enchanty zbroi
     (przy przewrocie, bloku, otrzymaniu ciosu) do zbroi; biżuteria przyjmuje oba.
   - Skąd: rzadko z wrogów, częściej z silniejszych; potem głównie z lochów.
   - **Księga legend**: kolekcja zdobytych legendarnych przedmiotów.

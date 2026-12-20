@@ -267,6 +267,50 @@ func _test_enchants() -> void:
 		"the collection and the enchants in items survive saving")
 	var old := Item.from_dict(loot, {"base": "sword", "rarity": "rare", "level": 3, "affixes": [["crit", 4]], "legend": ""})
 	check(old.slot_count() == 2 and old.enchants == ["", ""], "an item saved before enchants gets its rarity's slots")
+	_test_enchanter()
+
+
+## At the enchanter: putting enchants in costs materials and essence, levels can be bought, the legend book.
+func _test_enchanter() -> void:
+	var inv := Inventory.for_character(loot, combat, {})
+	inv.add_enchant("stormwhisper")
+	var sword := _item("sword", 15, "rare")
+	var cost := inv.place_cost(sword, "stormwhisper")
+	check(cost.get("ore_2", 0) == loot.place_material + 1 and cost.get("essence_uncommon", 0) == 1,
+		"putting an enchant in costs the item's material of its tier and an essence (%s)" % str(cost))
+	check(inv.enchant_item(sword, 0, "stormwhisper") == "ENCHANT_CANNOT_PAY" and sword.enchants[0] == "",
+		"without the materials nothing happens")
+	inv.materials = {"ore_2": 10, "essence_uncommon": 1}
+	check(inv.enchant_item(sword, 0, "stormwhisper") == "" and sword.enchants[0] == "stormwhisper", "paid: it goes in")
+	check(inv.materials.get("ore_2", 0) == 10 - cost["ore_2"] and not inv.materials.has("essence_uncommon"),
+		"and the price is taken")
+	check(inv.enchant_item(sword, 1, "earthshaker") == "ENCHANT_NOT_FOUND", "not found enchants still can't go in")
+	var up := inv.upgrade_cost("stormwhisper")
+	check(up.get("essence_uncommon", 0) == loot.upgrade_essences, "raising I to II costs essences (%s)" % str(up))
+	check(inv.upgrade_enchant("stormwhisper") == "ENCHANT_CANNOT_PAY" and inv.enchant_level("stormwhisper") == 1,
+		"without them nothing happens")
+	inv.add_enchant("phantom_whirl")
+	inv.materials["essence_uncommon"] = 5
+	check(inv.upgrade_enchant("stormwhisper") == "" and inv.enchant_level("stormwhisper") == 2
+		and inv.materials["essence_uncommon"] == 5 - loot.upgrade_essences, "paid: one level up")
+	check(inv.place_cost(sword, "stormwhisper")["ore_2"] > cost["ore_2"], "higher levels cost more to put in")
+	check(inv.upgrade_cost("stormwhisper").has("essence_rare"), "and higher levels take rarer essence")
+	inv.enchants["stormwhisper"] = {"level": Enchant.MAX_LEVEL, "copies": 0}
+	check(inv.upgrade_cost("stormwhisper").is_empty() and inv.upgrade_enchant("stormwhisper") == "ENCHANT_MAX",
+		"level V can't be raised")
+	# the legend book
+	var hammer := Item.new(loot.legend("earthshaker").base, loot.rarity("legendary"), 1)
+	hammer.legend = loot.legend("earthshaker")
+	check(inv.legends_found.is_empty(), "the legend book starts empty")
+	inv.add(hammer)
+	check(inv.legends_found == ["earthshaker"], "a legendary item writes its legend into the book")
+	inv.bag[inv.bag.find(hammer)] = null
+	var back := Inventory.from_dict(loot, JSON.parse_string(JSON.stringify(inv.to_dict())))
+	check(back.legends_found == ["earthshaker"], "the book survives saving, even when the item is gone")
+	var older := inv.to_dict()
+	older.erase("legends")
+	(older.bag as Array)[0] = hammer.to_dict()
+	check(Inventory.from_dict(loot, older).legends_found == ["earthshaker"], "legends owned before the book are written in")
 
 
 func _test_save() -> void:
@@ -428,8 +472,12 @@ func _test_world() -> void:
 	check(screen._materials_list.get_child_count() == inv.materials.size(), "the materials page lists them")
 	screen.show_enchants_page()
 	await wait_frames(1)
-	check(screen._enchants_list.text.contains(tr("ENCHANT_PHANTOM_WHIRL") + " I"), "the enchants page lists the collection")
-	# putting an enchant into a slot from the bag screen
+	check(screen.enchants_text().contains(tr("ENCHANT_PHANTOM_WHIRL") + " I"), "the enchants page lists the collection")
+	check(screen._enchants_list.find_children("*", "Button", true, false).is_empty(), "upgrading only at the enchanter")
+	screen.show_legends_page()
+	await wait_frames(1)
+	check(screen._legends_list.get_parsed_text().contains(tr("LEGENDS_TITLE")), "the legend book has its own tab")
+	# away from the enchanter the slots can't be changed
 	screen.show_page(false)
 	var axe := _item("axe", 1, "rare")
 	inv.add(axe)
@@ -437,10 +485,7 @@ func _test_world() -> void:
 	check(screen._slots_row.get_child_count() == 2, "the chosen item shows its two slots")
 	(screen._slots_row.get_child(1) as Button).pressed.emit()
 	await wait_frames(1)
-	check(screen.picking == 1 and screen._choices_row.get_child_count() >= 1, "a slot lists the enchants that fit")
-	(screen._choices_row.get_child(0) as Button).pressed.emit()
-	await wait_frames(1)
-	check(axe.enchants[1] == "phantom_whirl" and screen.picking == -1, "choosing one puts it in")
+	check(screen.picking == -1 and screen._message.text == tr("ENCHANT_AT_ENCHANTER"), "away from the enchanter: a hint")
 	Input.parse_input_event(press)
 	await wait_frames(3)
 	check(not screen.is_open() and not paused, "I closes it again")
@@ -452,6 +497,58 @@ func _test_world() -> void:
 	Input.parse_input_event(esc)
 	await wait_frames(3)
 	check(not screen.is_open() and not world.paused, "Esc closes the bag, not the game")
+
+	# the enchanter on the capital's square: walking up shows Talk, which opens the bag in the enchanter's mode
+	var sites: RegionPlaces.Sites = world.generator.places.sites(world.generator, world.generator.regions.region_at(
+		world.player_column().x, world.player_column().y))
+	check(sites.enchanter != Vector2i.MAX or not sites.has_capital(), "a capital has an enchanter")
+	var tools: Object = world.get_node("%DevMenu").get("tools")
+	check(tools.teleport_to_enchanter(), "there is a village with an enchanter nearby")
+	for i in 1500:
+		await process_frame
+		if not world.loading:
+			break
+	world.update_shrines()
+	var enchanter: EnchanterView = world.near_enchanter()
+	var views := world.find_children("Enchanter_*", "EnchanterView", true, false)
+	check(views.size() >= 1, "the enchanter stands in the world")
+	if enchanter == null and not views.is_empty():
+		player.global_position = (views[0] as EnchanterView).talk_spot() + Vector3(0, 0.3, 0)
+		enchanter = world.near_enchanter()
+	check(enchanter != null, "the player lands next to the enchanter")
+	await wait_frames(2)
+	var prompt: GatherPrompt = world.get_node("%GatherPrompt")
+	check(prompt.visible and prompt.talking, "next to them: a Talk button")
+	prompt.button.pressed.emit()
+	await wait_frames(2)
+	check(screen.is_open() and screen.at_enchanter and not world.paused and paused,
+		"Talk opens the bag at the enchanter")
+	screen.select_bag(inv.bag.find(axe))
+	(screen._slots_row.get_child(1) as Button).pressed.emit()
+	await wait_frames(1)
+	check(screen.picking == 1 and screen._choices_row.get_child_count() >= 1, "a slot lists the enchants that fit, with prices")
+	inv.materials.clear()
+	(screen._choices_row.get_child(0) as Button).pressed.emit()
+	await wait_frames(1)
+	check(axe.enchants[1] == "" and screen._message.text == tr("ENCHANT_CANNOT_PAY"), "too poor: nothing goes in")
+	inv.materials = {"ore_1": 20, "essence_uncommon": 20, "essence_rare": 20, "essence_epic": 20}
+	(screen._choices_row.get_child(0) as Button).pressed.emit()
+	await wait_frames(1)
+	check(axe.enchants[1] != "" and screen.picking == -1 and inv.materials["ore_1"] < 20, "paid: it goes in")
+	var put := axe.enchants[1]
+	screen.show_enchants_page()
+	await wait_frames(1)
+	var upgrades := screen._enchants_list.find_children("*", "Button", true, false)
+	check(not upgrades.is_empty(), "the enchants tab has Upgrade buttons at the enchanter")
+	var lvl := inv.enchant_level(put)
+	screen.upgrade(put)
+	check(inv.enchant_level(put) == lvl + 1, "Upgrade raises the level")
+	screen.close()
+	await wait_frames(2)
+	world.open_inventory()
+	check(not screen.at_enchanter, "the bag opened normally is not the enchanter's")
+	screen.close()
+	await wait_frames(2)
 
 	# saved with the character
 	world.save_progress()

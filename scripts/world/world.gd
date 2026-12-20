@@ -13,6 +13,8 @@ extends Node3D
 ## character's bag (Inventory, saved with the character). I / Tab / the Bag button open the InventoryScreen.
 ## Gathering (GDD 9): rocks with ore, young trees and plants stand around (GatherSpawner); holding the Gather
 ## button (E) next to one gives materials. Animals (hares) run around and leave materials when caught.
+## Enchanter (GDD 8): stands on every capital's square (EnchanterView); the Talk button (E) next to it opens the
+## bag in the enchanter's mode (putting enchants into items for materials, raising their levels).
 ## Developer mode (Options): the pause menu gets a Developer button opening the DevMenu (DevTools).
 
 ## Sky colour at the horizon: distant terrain fades into it.
@@ -34,6 +36,8 @@ const LOOT_FORGET := 160.0
 const MATERIAL_TEXT := Color(0.75, 0.95, 0.6)
 ## Gathering spots this close (m) can be gathered.
 const GATHER_REACH := 1.9
+## Standing this close (m) to the enchanter lets the player talk to them.
+const ENCHANTER_REACH := 3.6
 
 var generator: TerrainGenerator
 var loading := true
@@ -68,6 +72,7 @@ var _death_shown := false
 var _reveal_timer := 0.0
 var _save_timer := 0.0
 var _shrine_views: Dictionary = {}  # shrine id -> ShrineView
+var _enchanter_views: Dictionary = {}  # region -> EnchanterView
 var _shrine_tick := 0
 var _loading_text := "LOADING_WORLD"
 var _shrines_root := Node3D.new()
@@ -161,6 +166,7 @@ func _ready() -> void:
 	add_child(critters)
 	critters.setup(generator, _player)
 	_gather_prompt.use_touch(Game.touch_controls())
+	_gather_prompt.talked.connect(open_enchanter)
 	_minimap.generator = generator
 	_minimap.exploration = exploration
 	_minimap.target = _player
@@ -291,6 +297,42 @@ func update_shrines() -> void:
 			_shrine_views[id].queue_free()
 			_shrine_views.erase(id)
 	_minimap.shrines = minimap_shrines
+	_update_enchanters(column, sight)
+
+
+## Shows the enchanters of the villages within sight.
+func _update_enchanters(column: Vector2i, sight: float) -> void:
+	var keep := {}
+	for s in generator.places.sites_around(generator, column):
+		if s.enchanter == Vector2i.MAX or Vector2(s.enchanter - column).length() > sight:
+			continue
+		keep[s.region] = true
+		if not _enchanter_views.has(s.region):
+			var view := EnchanterView.new()
+			_shrines_root.add_child(view)
+			view.setup(s.enchanter, s.capital_height, s.capital, generator.config.block_size)
+			_enchanter_views[s.region] = view
+	for region: Vector2i in _enchanter_views.keys():
+		if not keep.has(region):
+			_enchanter_views[region].queue_free()
+			_enchanter_views.erase(region)
+
+
+## The enchanter the player stands by, or null.
+func near_enchanter() -> EnchanterView:
+	for view: EnchanterView in _enchanter_views.values():
+		if is_instance_valid(view) and view.global_position.distance_to(_player.global_position) <= ENCHANTER_REACH:
+			return view
+	return null
+
+
+## Opens the bag in the enchanter's mode (the Talk button next to them; anywhere in developer mode).
+func open_enchanter() -> void:
+	if loading or paused or dead or _map.is_open() or _inventory_screen.is_open():
+		return
+	_stop_gathering()
+	_inventory_screen.open(true)
+	_update_hud()
 
 
 func discover_shrine(shrine: RegionPlaces.Shrine) -> void:
@@ -562,6 +604,15 @@ func teleport(spot: Vector2i) -> void:
 	_place_player(spot, "TRAVELING")
 
 
+## Developer mode: closes the menus and opens the enchanter's bag where the player stands.
+func dev_open_enchanter() -> void:
+	if _dev_menu.is_open():
+		_dev_menu.hide()
+	paused = false
+	_update_hud()
+	open_enchanter()
+
+
 # --- gathering ---
 
 ## Gathers while the button (or E) is held next to a spot, standing still and not fighting.
@@ -569,6 +620,12 @@ func update_gathering(delta: float) -> void:
 	var near: GatherNode = null
 	if not dead and not loading:
 		near = gathering.nearest(_player.global_position, GATHER_REACH)
+	if near == null and not dead and not loading and near_enchanter():
+		_stop_gathering()
+		_gather_prompt.show_talk("ENCHANTER")
+		if Input.is_action_just_pressed("interact"):
+			open_enchanter()
+		return
 	_gather_prompt.show_for(near)
 	var holding := _gather_prompt.holding or Input.is_action_pressed("interact")
 	var still := Vector2(_player.velocity.x, _player.velocity.z).length() < 0.6
