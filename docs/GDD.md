@@ -128,6 +128,14 @@ i rozwój postaci.
     (przy przewrocie, bloku, otrzymaniu ciosu) do zbroi; biżuteria przyjmuje oba.
   - Skąd: rzadko z wrogów, częściej z silniejszych; potem głównie z lochów.
   - **Księga legend**: kolekcja zdobytych legendarnych przedmiotów.
+  - **Zestawy enchantów** (ustalone, pomysł autora): enchanty należą do zestawów tematycznych po 3
+    (np. ogień, lód, krew, burza, ziemia, woda, natura, powietrze, światłość, ciemność, czas, trucizna,
+    iluzja, stal, anielskie, smocze), żeby gracz mógł grać „swoją fantazję”. **Trzy enchanty z jednego
+    zestawu na jednym przedmiocie** dają dodatkowy efekt zestawu (więc pełny zestaw mieści się na
+    przedmiotach z 3 slotami: epickich, legendarnych albo z dodatkowym slotem). Zestaw jest „na broń” albo
+    „na zbroję”, żeby dało się go skompletować na jednym przedmiocie; biżuteria przyjmuje oba.
+    Zestawów przybywa stopniowo (najpierw 3–4), każdy wyraźnie inny; lochy tematyczne częściej dają
+    enchanty swojego zestawu. [DO USTALENIA: mieszane zestawy tylko na biżuterię; dokładne efekty]
 - **Łup na ziemi** (ustalone): świecący worek w kolorze rzadkości, podniesienie przez podejście.
 - **Wygląd** (ustalone): wszystko, co postać nosi, widać na niej (bryłki), kolor według materiału i poziomu.
 - **Legendy z unikalnymi efektami** (pierwsze trzy, pomysł autora; nazwy to propozycje):
