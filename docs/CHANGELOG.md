@@ -2,6 +2,11 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Lochy na mapie świata
+
+- Odkryte wejścia do lochów widać teraz na **mapie świata**: czerwona brama z nazwą lochu i jego poziomem.
+  Wyczyszczony loch ma szarą bramę z dopiskiem „oczyszczony”, dopóki się nie odnowi.
+
 ## Zestawy enchantów z kopalni
 
 - Połowa enchantów z Kopalni Koboldów (ze skrzyń, mimików, Wodza i koboldów w środku) pochodzi
