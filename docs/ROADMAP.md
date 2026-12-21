@@ -56,6 +56,7 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
   (wyzwalacze: przewrót, blok i parowanie, otrzymany cios, niskie zdrowie)
 - [x] Enchanty na zbroję, krok 2: zestawy Ziemia i Światłość
 - [x] Bonusy zestawów zbroi: Pożerające Korzenie, Stalowa Łuska, Skalny Pancerz, Anielskie Skrzydła
+- [x] Ikonki enchantów (rysowane w kodzie) i dopracowany ekran zaklinacza i kolekcji; ładne ikonki później
   (pomysły na później: Ścieżka Pnączy, Ognisty Ślad, Skalne Kolce, Miażdżyciel)
 - [x] Część 4: bonusy zestawów (3 enchanty z jednego zestawu na jednym przedmiocie dają dodatkowy efekt),
   zestawy w kolekcji

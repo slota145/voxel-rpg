@@ -79,7 +79,7 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
 - `data/combat/default.tres` – liczby walki, `data/enemies/*.tres` – wrogowie (biomy wskazują, kto w nich żyje)
 - `data/regions/default.tres` – regiony (rozmiar, przedziały poziomów, klimat, sylaby nazw, wioski i kapliczki),
   `data/biomes/*.tres` – biomy (kształt terenu, kolory trawy, gęstość i wygląd drzew, kwiaty, motyle i świetliki)
-- `scripts/ui/`, `scenes/`, `ui/theme.tres` – ekrany i wygląd (w tym `MenuBackground` (tło menu), `Minimap`, `WorldMap`, `InventoryScreen`, `ItemIcons`, `GatherPrompt` i `DevMenu`)
+- `scripts/ui/`, `scenes/`, `ui/theme.tres` – ekrany i wygląd (w tym `MenuBackground` (tło menu), `Minimap`, `WorldMap`, `InventoryScreen`, `ItemIcons`, `EnchantIcons` (ikonki enchantów i bonusów rysowane w kodzie), `EnchantTile` (kwadrat z ikonką: slot, wybór, kolekcja), `EnchantCard` (opis enchantu po najechaniu lub dotknięciu), `GatherPrompt` i `DevMenu`)
 - `translations/strings.csv` – teksty dla gracza (klucze, kolumny `pl` i `en`)
 - `tests/` – testy bez okna, `tools/` – budowanie, zrzuty, CI
 - Zapisy gracza: `user://saves/characters/<id>.json` (postać: imię, poziom, doświadczenie, plecak), `user://saves/worlds/<id>.json` (świat)

@@ -569,7 +569,12 @@ func _loot_shots(out: String, n: int) -> void:
 	if legendary >= 0:
 		inv.place_enchant(inv.bag[legendary], 0, "stormwhisper")
 		inv.place_enchant(inv.bag[legendary], 1, "stormwhisper")
+	var weapon := inv.worn(ItemBase.Slot.WEAPON)
+	if weapon and weapon.slot_count() > 0:
+		inv.place_enchant(weapon, 0, "ember")
 	screen.select_bag(legendary)
+	if legendary >= 0:
+		screen.pick_slot(0)  # (away from the enchanter: what is in it, and where to change it)
 	await _save(out + "/%d_bag.png" % (n + 5))
 	var rare := -1
 	for i in inv.bag.size():
@@ -581,6 +586,7 @@ func _loot_shots(out: String, n: int) -> void:
 	screen.show_page(true)
 	await _save(out + "/%d_bag_materials.png" % (n + 7))
 	screen.show_enchants_page()
+	screen.inspect_enchant("stormwhisper")
 	await _save(out + "/%d_bag_enchants.png" % (n + 7))
 	screen.show_legends_page()
 	await _save(out + "/%d_bag_legends.png" % (n + 7))
@@ -591,9 +597,22 @@ func _loot_shots(out: String, n: int) -> void:
 	if legendary >= 0:
 		screen.select_bag(legendary)
 		screen.pick_slot(2)
+		var first := screen._choices_row.get_child(0) as EnchantTile if screen._choices_row.get_child_count() > 0 else null
+		if first and first.enchant:
+			screen.choose_enchant(first.enchant.id)
 	await _save(out + "/%d_enchanter_bag.png" % (n + 7))
 	screen.show_enchants_page()
+	screen.inspect_enchant("storm_ring")
 	await _save(out + "/%d_enchanter_upgrade.png" % (n + 7))
+	# every enchant found (all the pictures at once), a set bonus on the card
+	for i in loot.enchants.size():
+		inv.enchants[loot.enchants[i].id] = {"level": 1 + i % 5, "copies": i % 3}
+	screen.show_page(false)
+	screen.show_enchants_page()
+	screen.collection_card().pin(screen._fill_bonus_card.bind(screen.collection_card(), loot.enchant_set("light")))
+	await _save(out + "/%d_enchants_all.png" % (n + 7))
+	screen._enchants_list.get_parent().set("scroll_vertical", 2000)
+	await _save(out + "/%d_enchants_all_2.png" % (n + 7))
 	screen.close()
 
 
