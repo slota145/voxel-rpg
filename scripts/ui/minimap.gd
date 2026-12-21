@@ -22,6 +22,8 @@ var exploration: ExplorationMap
 var target: Player
 ## Discovered shrines nearby (drawn as glowing diamonds).
 var shrines: Array[RegionPlaces.Shrine] = []
+## Dungeon entrances nearby (columns; drawn as dark red squares with crossed picks).
+var dungeons: Array[Vector2i] = []
 
 var _textures: Dictionary = {}  # tile -> ImageTexture
 var _tasks: Dictionary = {}  # tile -> WorkerThreadPool task id
@@ -184,6 +186,14 @@ func _draw_fog() -> void:
 
 
 func _draw_overlay() -> void:
+	for column in dungeons:
+		var p := _to_screen(Vector2(column) + Vector2(0.5, 0.5))
+		if not Rect2(Vector2.ZERO, size).grow(-6).has_point(p):
+			continue
+		_overlay.draw_rect(Rect2(p - Vector2(8, 8), Vector2(16, 16)), Color(0.55, 0.16, 0.12))
+		_overlay.draw_rect(Rect2(p - Vector2(8, 8), Vector2(16, 16)), FRAME, false, 2.0)
+		_overlay.draw_line(p + Vector2(-5, -5), p + Vector2(5, 5), Color(0.95, 0.85, 0.6), 2.0)
+		_overlay.draw_line(p + Vector2(5, -5), p + Vector2(-5, 5), Color(0.95, 0.85, 0.6), 2.0)
 	for shrine in shrines:
 		var p := _to_screen(Vector2(shrine.column) + Vector2(0.5, 0.5))
 		if not Rect2(Vector2.ZERO, size).grow(-4).has_point(p):

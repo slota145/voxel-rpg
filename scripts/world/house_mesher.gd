@@ -4,7 +4,8 @@ extends RefCounted
 ## Houses: a stone foundation, walls with a dark timber frame, a stepped roof with a ridge beam along the
 ## longer side, a framed door with a step, windows with frames, shutters and flower boxes, a chimney.
 ## Townhouses have a stone ground floor and an overhanging upper storey; halls are long with a wide door.
-## Props: a well, a market stall, street lamps, barrels, crates, garden fences. Everything is solid (collides).
+## Props: a well, a market stall, street lamps, barrels, crates, garden fences; by a mine its timber-framed tunnel,
+## rails, a cart, a crane and a pile of ore. Everything is solid (collides).
 ## Colours with alpha GLOW_ALPHA shine (lamps), see the terrain shader.
 
 const DOOR := Color(0.42, 0.27, 0.16)
@@ -19,6 +20,10 @@ const FLOWERS: Array[Color] = [Color(0.95, 0.3, 0.35), Color(1.0, 0.85, 0.3), Co
 ## Alpha that marks glowing colours for the terrain shader.
 const GLOW_ALPHA := 0.02
 const LAMP_LIGHT := Color(1.0, 0.85, 0.45, GLOW_ALPHA)
+const IRON := Color(0.42, 0.43, 0.47)
+const DARK := Color(0.03, 0.025, 0.02)
+const ORE := Color(0.5, 0.48, 0.47)
+const ORE_GLOW := Color(1.0, 0.55, 0.15, GLOW_ALPHA)
 ## How far details stick out of a wall (blocks).
 const RELIEF := 0.15
 
@@ -224,6 +229,8 @@ static func add_props(props: Array[RegionPlaces.Prop], origin: Vector2i, bs: flo
 					box.call(Vector3(x - 2.6 + i * 0.87, y + 5, z - 2.2), Vector3(x - 2.6 + (i + 1) * 0.87, y + 5.5, z + 2.2), stripe, true)
 				for i in 3:
 					box.call(Vector3(x - 1.5 + i, y + 2.3, z - 0.4), Vector3(x - 0.9 + i, y + 2.8, z + 0.2), FLOWERS[i])
+			"mine_entrance", "rails", "cart", "crane", "ore_pile":
+				_mine_prop(box, prop, x, z, float(prop.height))
 			"fence":
 				var rx0 := float(prop.rect.position.x - origin.x)
 				var rz0 := float(prop.rect.position.y - origin.y)
@@ -242,3 +249,76 @@ static func add_props(props: Array[RegionPlaces.Prop], origin: Vector2i, bs: flo
 					box.call(Vector3(rx0, y + rail, rz1 - 0.08), Vector3(rx1, y + rail + 0.2, rz1 + 0.08), WOOD.lightened(0.1))
 					box.call(Vector3(rx0 - 0.08, y + rail, rz0), Vector3(rx0 + 0.08, y + rail + 0.2, rz1), WOOD.lightened(0.1))
 					box.call(Vector3(rx1 - 0.08, y + rail, rz0), Vector3(rx1 + 0.08, y + rail + 0.2, rz1), WOOD.lightened(0.1))
+
+
+## A box given across (x), up (y) and forward (z: into the hill) from a column's centre, turned by dir.
+static func _turned(box: Callable, x: float, z: float, dir: Vector2i, a: Vector3, b: Vector3, color: Color,
+		bottom := false) -> void:
+	var d := Vector2(dir)
+	var side := Vector2(-d.y, d.x)
+	var p := Vector2(x, z) + side * a.x + d * a.z
+	var q := Vector2(x, z) + side * b.x + d * b.z
+	box.call(Vector3(minf(p.x, q.x), a.y, minf(p.y, q.y)), Vector3(maxf(p.x, q.x), b.y, maxf(p.y, q.y)), color, bottom)
+
+
+## The things of a mine's yard. The entrance stands on the first column of the hill: its rock face is half a
+## block in front of it (forward -0.5).
+static func _mine_prop(box: Callable, prop: RegionPlaces.Prop, x: float, z: float, g: float) -> void:
+	var t := func(a: Vector3, b: Vector3, color: Color, bottom := false) -> void:
+		_turned(box, x, z, prop.dir, a + Vector3(0, g, 0), b + Vector3(0, g, 0), color, bottom)
+	match prop.kind:
+		"mine_entrance":
+			# the dark mouth of the tunnel with a dim rim, as if it went deep in
+			t.call(Vector3(-2.6, 0, -0.56), Vector3(2.6, 6.5, -0.5), DARK)
+			t.call(Vector3(-2.6, 0, -0.6), Vector3(-2.0, 6.5, -0.56), Color(0.13, 0.1, 0.08))
+			t.call(Vector3(2.0, 0, -0.6), Vector3(2.6, 6.5, -0.56), Color(0.13, 0.1, 0.08))
+			t.call(Vector3(-2.6, 5.9, -0.6), Vector3(2.6, 6.5, -0.56), Color(0.13, 0.1, 0.08))
+			# timber frame: posts, a lintel, corner braces, a plank roof and a sign with crossed picks
+			for k: float in [-1.0, 1.0]:
+				t.call(Vector3(k * 3.0 - 0.4, 0, -1.4), Vector3(k * 3.0 + 0.4, 7, -0.5), TIMBER)
+				t.call(Vector3(k * 2.2 - 0.4, 5.5, -1.3), Vector3(k * 2.2 + 0.4, 6.5, -0.5), TIMBER.darkened(0.15))
+				# lanterns on arms
+				t.call(Vector3(k * 3.0 - 0.15, 5.6, -2.2), Vector3(k * 3.0 + 0.15, 5.8, -1.4), IRON)
+				t.call(Vector3(k * 3.0 - 0.35, 4.6, -2.45), Vector3(k * 3.0 + 0.35, 5.5, -1.95), LAMP_LIGHT, true)
+				t.call(Vector3(k * 3.0 - 0.45, 5.5, -2.55), Vector3(k * 3.0 + 0.45, 5.7, -1.85), TIMBER)
+			t.call(Vector3(-3.9, 6.5, -1.5), Vector3(3.9, 7.5, -0.5), TIMBER.darkened(0.1))
+			t.call(Vector3(-4.4, 7.5, -2.6), Vector3(4.4, 8.0, -0.4), WOOD, true)
+			t.call(Vector3(-1.8, 8.0, -1.0), Vector3(1.8, 9.6, -0.8), WOOD.lightened(0.12))
+			t.call(Vector3(-1.1, 8.3, -1.1), Vector3(1.1, 8.6, -1.0), IRON)
+			t.call(Vector3(-0.15, 8.2, -1.1), Vector3(0.15, 9.4, -1.0), IRON)
+		"rails":
+			var length := float(prop.rect.size.x)
+			t.call(Vector3(-0.95, 0, -length), Vector3(-0.65, 0.3, 0.45), IRON)
+			t.call(Vector3(0.65, 0, -length), Vector3(0.95, 0.3, 0.45), IRON)
+			var k := 0.2
+			while k > -length:
+				t.call(Vector3(-1.4, 0, k - 0.3), Vector3(1.4, 0.15, k + 0.3), TIMBER)
+				k -= 1.6
+		"cart":
+			for w: Vector2 in [Vector2(-1.2, -1.0), Vector2(1.2, -1.0), Vector2(-1.2, 1.0), Vector2(1.2, 1.0)]:
+				t.call(Vector3(w.x - 0.15, 0.1, w.y - 0.45), Vector3(w.x + 0.15, 1.0, w.y + 0.45), Color(0.18, 0.16, 0.15))
+			t.call(Vector3(-1.1, 0.7, -1.5), Vector3(1.1, 2.3, 1.5), WOOD.darkened(0.1))
+			t.call(Vector3(-1.15, 0.9, -1.55), Vector3(1.15, 1.15, 1.55), IRON)
+			t.call(Vector3(-1.15, 1.9, -1.55), Vector3(1.15, 2.15, 1.55), IRON)
+			t.call(Vector3(-0.9, 2.3, -1.3), Vector3(0.9, 2.8, 1.3), ORE)
+			t.call(Vector3(-0.5, 2.7, -0.6), Vector3(0.1, 3.1, 0.0), ORE_GLOW)
+			t.call(Vector3(0.2, 2.7, 0.4), Vector3(0.6, 3.0, 0.8), ORE_GLOW)
+		"crane":
+			t.call(Vector3(-1.3, 0, -1.3), Vector3(1.3, 0.6, 1.3), STONE)
+			t.call(Vector3(-0.4, 0.6, -0.4), Vector3(0.4, 10.5, 0.4), TIMBER)
+			t.call(Vector3(-0.6, 9.8, -0.35), Vector3(6.0, 10.4, 0.35), TIMBER.darkened(0.1))
+			for i in 4:
+				# a stepped brace under the arm
+				t.call(Vector3(0.4 + i * 0.6, 7.6 + i * 0.55, -0.2), Vector3(1.0 + i * 0.6, 8.2 + i * 0.55, 0.2), WOOD)
+			t.call(Vector3(-0.7, 3.0, -0.7), Vector3(0.7, 4.2, 0.7), WOOD.lightened(0.1))  # the winch
+			t.call(Vector3(5.2, 5.2, -0.06), Vector3(5.32, 9.8, 0.06), Color(0.75, 0.68, 0.5))  # rope
+			t.call(Vector3(4.6, 4.0, -0.6), Vector3(5.9, 5.2, 0.6), WOOD.darkened(0.15))  # bucket
+			t.call(Vector3(4.55, 4.8, -0.65), Vector3(5.95, 5.0, 0.65), IRON)
+			t.call(Vector3(4.8, 5.2, -0.4), Vector3(5.7, 5.5, 0.4), ORE)
+		"ore_pile":
+			t.call(Vector3(-2.0, 0, -1.6), Vector3(2.0, 1.0, 1.6), ORE)
+			t.call(Vector3(-1.4, 1.0, -1.0), Vector3(1.3, 1.9, 1.1), ORE.darkened(0.08))
+			t.call(Vector3(-0.6, 1.9, -0.5), Vector3(0.6, 2.6, 0.5), ORE)
+			t.call(Vector3(1.2, 0.6, -0.4), Vector3(1.8, 1.2, 0.2), ORE_GLOW)
+			t.call(Vector3(-0.9, 1.5, 0.6), Vector3(-0.4, 2.0, 1.1), ORE_GLOW)
+			t.call(Vector3(0.1, 2.3, -0.2), Vector3(0.5, 2.8, 0.2), ORE_GLOW)

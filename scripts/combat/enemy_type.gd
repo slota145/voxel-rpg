@@ -43,6 +43,8 @@ enum Attack { LEAP, CHARGE, SLAM, THROW }
 @export var keep_away := 0.0
 ## THROW: speed of the spear (m/s).
 @export var projectile_speed := 18.0
+## THROW: what flies: "spear", "stone" (a slingshot's pebble) or "dynamite".
+@export var projectile := "spear"
 ## Animals: never attack, run away from the player.
 @export var flees := false
 
@@ -55,7 +57,7 @@ enum Attack { LEAP, CHARGE, SLAM, THROW }
 @export_range(0.0, 1.0) var drops_chance := 1.0
 
 @export_group("Look")
-## Model: gloop, tusker, golem, goblin, hare ("" = by attack, as the first enemies).
+## Model: gloop, tusker, golem, goblin, hare, kobold, kobold_chief, mimic ("" = by attack, as the first enemies).
 @export var model := ""
 ## Size of the body (m); the model is built from boxes in code (EnemyView).
 @export var size := 1.0

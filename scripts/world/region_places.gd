@@ -8,6 +8,18 @@ extends RefCounted
 ## under them. Worked out once per region and kept (with a lock: worker threads build terrain at the same time).
 ## Positions in columns, heights in blocks.
 
+## A mine's yard: flat ground this far (columns) around its centre; the rock face this far from the centre
+## towards the hill; the hill: its height (blocks), the half-width and depth of its flat top, how far it slopes down.
+const MINE_YARD := 15
+const MINE_FACE := 11
+const HILL_HEIGHT := 14
+const HILL_HALF := 11
+const HILL_DEPTH := 14
+const HILL_FALL := 20
+## Dungeon entrances keep this far (columns) from villages and shrines.
+const DUNGEON_SPACING := 90
+
+
 ## A house of a village: walls on a stone foundation with a stepped roof along its longer side.
 ## Kinds: COTTAGE (one storey, timber frame), TOWNHOUSE (stone ground floor, an overhanging upper storey),
 ## HALL (long and low, a wide door).
@@ -34,7 +46,8 @@ class House:
 		return c + Vector2i(door.x * (half.x + 1), door.y * (half.y + 1))
 
 
-## Something small standing in a village: "well", "lamp", "barrel", "crate", "stall", "fence" (around rect).
+## Something small standing in a village: "well", "lamp", "barrel", "crate", "stall", "fence" (around rect);
+## by a mine: "mine_entrance", "rails", "cart", "crane", "ore_pile" (turned by dir: the way into the hill).
 class Prop:
 	extends RefCounted
 	var kind: String
@@ -42,6 +55,35 @@ class Prop:
 	var height: int
 	var rect: Rect2i
 	var color: Color
+	var dir := Vector2i(0, -1)
+
+
+## The entrance of a dungeon (GDD 5.3) with what stands in front of it. A mine: a flat yard with sheds,
+## a crane, rails and carts, and behind it a grassy hill with a rock face; the timber-framed tunnel goes into it.
+## The inside is a separate map (DungeonLayout).
+class DungeonSite:
+	extends RefCounted
+	## Unique in the world: "<region x>_<region z>_d".
+	var id: String
+	var type: DungeonType
+	var region: Vector2i
+	## Centre of the flat yard, its height (blocks) and the way from it into the hill (a unit step).
+	var yard: Vector2i
+	var height: int
+	var dir := Vector2i(0, -1)
+	## Level of the enemies inside (the region's level there).
+	var level := 1
+
+	## The first column of the hill in the middle of the rock face (where the tunnel goes in).
+	func face() -> Vector2i:
+		return yard + dir * MINE_FACE
+
+	## The yard column in front of the tunnel (where the player stands to go in, and comes out).
+	func door() -> Vector2i:
+		return face() - dir
+
+	func display_name() -> String:
+		return TranslationServer.translate(type.name_key)
 
 
 ## A fast travel shrine.
@@ -78,6 +120,7 @@ class Sites:
 	var props: Array[Prop] = []
 	## Where the enchanter stands on the square (Vector2i.MAX: no village).
 	var enchanter := Vector2i.MAX
+	var dungeons: Array[DungeonSite] = []
 
 	func has_capital() -> bool:
 		return capital != Vector2i.MAX
@@ -165,11 +208,35 @@ func flatten(gen: TerrainGenerator, region: Vector2i, x: int, z: int, raw: float
 		var d := p.distance_to(Vector2(shrine.column))
 		if d < config.shrine_pad + blend * 0.5:
 			return lerpf(shrine.height, raw, smoothstep(config.shrine_pad, config.shrine_pad + blend * 0.5, d))
+	for site in s.dungeons:
+		raw = mine_height(site, p, raw, blend)
 	return raw
 
 
+## Height of a column by a mine (given its height without the mine): the flat yard, easing back into the land,
+## and the hill behind it, with a straight rock face towards the yard and terraced slopes elsewhere.
+static func mine_height(site: DungeonSite, p: Vector2, raw: float, blend: float) -> float:
+	var rel := p - Vector2(site.yard)
+	var dist := rel.length()
+	if dist > MINE_YARD + MINE_FACE + HILL_DEPTH + HILL_FALL + blend:
+		return raw
+	var out := raw
+	if dist < MINE_YARD + blend * 0.5:
+		out = lerpf(site.height, raw, smoothstep(MINE_YARD, MINE_YARD + blend * 0.5, dist))
+	var d := Vector2(site.dir)
+	var forward := rel.dot(d)
+	if forward >= MINE_FACE:
+		var across := maxf(0.0, absf(rel.dot(Vector2(-d.y, d.x))) - HILL_HALF)
+		var behind := maxf(0.0, forward - (MINE_FACE + HILL_DEPTH))
+		var k := 1.0 - smoothstep(0.0, HILL_FALL, Vector2(across, behind).length())
+		if k > 0.0:
+			out = maxf(out, site.height + floorf(HILL_HEIGHT * k / 2.0) * 2.0)
+	return out
+
+
 ## What covers the ground of a column: "square", "garden", "street", "road", "path" (the last three also with
-## "_mid": their middle), "pad" or "" (plain land). Used for top colours.
+## "_mid": their middle), "pad", "yard" (a mine's), "rock" (the edge of its rock face) or "" (plain land).
+## Used for top colours.
 func ground_at(gen: TerrainGenerator, region: Vector2i, x: int, z: int) -> String:
 	var s := sites(gen, region)
 	var p := Vector2(x, z)
@@ -184,10 +251,18 @@ func ground_at(gen: TerrainGenerator, region: Vector2i, x: int, z: int) -> Strin
 	for shrine in s.shrines:
 		if not shrine.capital and p.distance_to(Vector2(shrine.column)) < config.shrine_pad:
 			return "pad"
+	for site in s.dungeons:
+		var rel := p - Vector2(site.yard)
+		var d := Vector2(site.dir)
+		var forward := rel.dot(d)
+		if forward < MINE_FACE and rel.length() < MINE_YARD - 1:
+			return "yard"
+		if forward >= MINE_FACE and forward < MINE_FACE + 2 and absf(rel.dot(Vector2(-d.y, d.x))) < HILL_HALF:
+			return "rock"
 	return net(gen, region).way_at(x, z)
 
 
-## True when a tree must not grow at a column (in a village or on a shrine's pad).
+## True when a tree must not grow at a column (in a village, on a shrine's pad, in a mine's yard or at its face).
 func keeps_clear(gen: TerrainGenerator, region: Vector2i, column: Vector2i) -> bool:
 	var s := sites(gen, region)
 	var p := Vector2(column)
@@ -195,6 +270,14 @@ func keeps_clear(gen: TerrainGenerator, region: Vector2i, column: Vector2i) -> b
 		return true
 	for shrine in s.shrines:
 		if p.distance_to(Vector2(shrine.column)) < config.shrine_pad + 6:
+			return true
+	for site in s.dungeons:
+		var rel := p - Vector2(site.yard)
+		var d := Vector2(site.dir)
+		var forward := rel.dot(d)
+		if rel.length() < MINE_YARD + 6:
+			return true
+		if forward > MINE_FACE - 4 and forward < MINE_FACE + 5 and absf(rel.dot(Vector2(-d.y, d.x))) < HILL_HALF + 8:
 			return true
 	return net(gen, region).distance(column) < 3.0
 
@@ -249,6 +332,12 @@ func _make_net(gen: TerrainGenerator, region: Vector2i) -> RoadNet:
 			var from := Vector2(shrine.column) + Vector2(0.5, 0.5)
 			var to := _street_end_towards(s, from)
 			var h := gen.regions.hash_of(region.x, region.y, 80 + shrine.id.hash() % 50)
+			n.add(_way(RoadNet.winding(from, to, h, 70.0, 35.0), PATH_HALF + 0.3, "path"))
+		# and from the dungeon's yard
+		for site in s.dungeons:
+			var from := Vector2(site.yard) - Vector2(site.dir) * (MINE_YARD - 3) + Vector2(0.5, 0.5)
+			var to := _street_end_towards(s, from)
+			var h := gen.regions.hash_of(region.x, region.y, 75)
 			n.add(_way(RoadNet.winding(from, to, h, 70.0, 35.0), PATH_HALF + 0.3, "path"))
 	return n
 
@@ -335,6 +424,9 @@ func _find(gen: TerrainGenerator, region: Vector2i) -> Sites:
 		shrine.height = roundi(gen.raw_height_at(spot.x, spot.y))
 		shrine.name = regions.make_name(regions.hash_of(region.x, region.y, 50 + k))
 		s.shrines.append(shrine)
+	var biome := regions.biome_of(region)
+	if not biome.dungeons.is_empty():
+		_add_dungeon(gen, s, biome)
 	return s
 
 
@@ -372,6 +464,100 @@ func _find_shrine_spot(gen: TerrainGenerator, s: Sites, aim: Vector2i) -> Vector
 			if _flat_land(gen, s.region, c, reach, 3) != -1000:
 				return c
 	return Vector2i.MAX
+
+
+## A dungeon of the biome: on flat land somewhere between the centre and the edge, away from the village and the
+## shrines, with its hill on the side where the land rises.
+func _add_dungeon(gen: TerrainGenerator, s: Sites, biome: Biome) -> void:
+	var regions := gen.regions
+	var r := s.region
+	var angle := TAU * float(regions.hash_of(r.x, r.y, 141) % 1000) / 1000.0
+	var away := float(regions.config.region_size) * (0.14 + float(regions.hash_of(r.x, r.y, 142) % 16) / 100.0)
+	var aim := Vector2i(regions.center_of(r)) + Vector2i(Vector2.from_angle(angle) * away)
+	var reach := MINE_YARD + 8
+	for ring in range(0, 400, 24):
+		var steps := maxi(1, ring / 12)
+		for k in steps:
+			var c := aim + Vector2i(Vector2.from_angle(TAU * k / steps) * ring)
+			if s.has_capital() and Vector2(c - s.capital).length() < config.village_radius + config.flatten_blend + DUNGEON_SPACING:
+				continue
+			var crowded := false
+			for shrine in s.shrines:
+				crowded = crowded or Vector2(c - shrine.column).length() < DUNGEON_SPACING
+			if crowded:
+				continue
+			var h := _flat_land(gen, r, c, reach, 3)
+			if h == -1000:
+				continue
+			var site := DungeonSite.new()
+			site.id = "%d_%d_d" % [r.x, r.y]
+			site.type = biome.dungeons[regions.hash_of(r.x, r.y, 140) % biome.dungeons.size()]
+			site.region = r
+			site.yard = c
+			site.height = h
+			var best := -INF
+			for d: Vector2i in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
+				var ahead := c + d * (MINE_FACE + HILL_DEPTH)
+				var rise := gen.raw_height_at(ahead.x, ahead.y)
+				if rise > best:
+					best = rise
+					site.dir = d
+			var region_info := regions.region(r)
+			site.level = clampi(regions.level_at(c.x, c.y), region_info.level_min, region_info.level_max)
+			s.dungeons.append(site)
+			_build_mine(s, site)
+			return
+
+
+## Sheds, a crane, rails with a cart, ore, crates, barrels and lamps in a mine's yard.
+func _build_mine(s: Sites, site: DungeonSite) -> void:
+	var side := Vector2i(-site.dir.y, site.dir.x)
+	var at := func(forward: int, across: int) -> Vector2i:
+		return site.yard + site.dir * forward + side * across
+	for k: int in [-1, 1]:
+		var house := House.new()
+		var size := Vector2i(7, 7)
+		house.rect = Rect2i(at.call(3, k * 10) - size / 2, size)
+		house.floor_height = site.height
+		house.door = -side * k
+		house.kind = COTTAGE
+		house.wall_height = 5
+		house.wall = Color(0.62, 0.48, 0.32) if k < 0 else Color(0.56, 0.44, 0.3)
+		house.roof = Color(0.38, 0.4, 0.44) if k < 0 else Color(0.42, 0.3, 0.22)
+		house.shutters = Color(0.35, 0.25, 0.16)
+		s.houses.append(house)
+	var things := [["mine_entrance", MINE_FACE, 0], ["rails", MINE_FACE - 1, 0], ["cart", 2, 0], ["crane", -1, -5],
+		["ore_pile", 7, 5], ["crate", 8, 7], ["crate", -4, 8], ["crate", -5, 7], ["barrel", 9, -8], ["barrel", -6, -5],
+		["barrel", 8, -9], ["lamp", -9, 3], ["lamp", -9, -3]]
+	for t: Array in things:
+		var prop := Prop.new()
+		prop.kind = t[0]
+		prop.column = at.call(t[1], t[2])
+		prop.height = site.height
+		prop.dir = site.dir
+		prop.rect = Rect2i(0, 0, MINE_FACE + 4, 0)  # rails: how long
+		s.props.append(prop)
+
+
+## The dungeon entrances within a distance (columns) of a column.
+func dungeons_near(gen: TerrainGenerator, column: Vector2i, distance: float) -> Array[DungeonSite]:
+	var result: Array[DungeonSite] = []
+	for s in sites_around(gen, column):
+		for site in s.dungeons:
+			if Vector2(site.yard - column).length() <= distance:
+				result.append(site)
+	return result
+
+
+## A dungeon entrance by its id, or null.
+func dungeon_by_id(gen: TerrainGenerator, id: String) -> DungeonSite:
+	var parts := id.split("_")
+	if parts.size() != 3:
+		return null
+	for site in sites(gen, Vector2i(parts[0].to_int(), parts[1].to_int())).dungeons:
+		if site.id == id:
+			return site
+	return null
 
 
 func _build_village(gen: TerrainGenerator, s: Sites) -> void:

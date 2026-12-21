@@ -241,6 +241,26 @@ def main():
     save("wings", mix(whoosh(0.9, 300, 2600, 0.5, peak=0.35), whoosh(0.9, 300, 2600, 0.4, peak=0.7),
         chime([523, 784, 1047, 1568, 2093], 0.09, 0.9, 0.2)))
     save("feather", mix(chime([2093, 2637], 0.03, 0.3, 0.2), whoosh(0.2, 2500, 7000, 0.25, peak=0.3)))
+    # dungeons: a chest opening, a mimic's snap, a lit fuse, dynamite, falling rocks, the chief's roar, going in
+    n = int(RATE * 0.5)
+    hinge = tone(np.linspace(320, 520, n), 0.5, "tri") * env(n, 0.02, curve=1.5) * 0.2
+    save("chest_open", mix(lowpass(hinge, 1500), thud(0.12, 160, 0.5), chime([784, 1047, 1319, 1568], 0.06, 0.7, 0.2)))
+    n = int(RATE * 0.5)
+    growl = lowpass(tone(np.linspace(110, 70, n), 0.5, "saw"), 600) * env(n, 0.01, curve=1.8) * 0.6
+    save("mimic", mix(growl, thud(0.12, 220, 0.8), metal(0.2, 700, 0.3)))
+    n = int(RATE * 0.9)
+    hiss = highpass(noise(0.9), 3500) * env(n, 0.02, curve=0.6) * (0.6 + 0.4 * np.sin(np.linspace(0, 70, n))) * 0.5
+    save("fuse", hiss)
+    n = int(RATE * 1.2)
+    boom = lowpass(noise(1.2), np.linspace(2500, 200, n)) * env(n, 0.002, curve=2.2) * 3.0
+    save("explosion", mix(thud(0.7, 45, 1.0), boom))
+    n = int(RATE * 0.6)
+    save("rock_fall", mix(thud(0.35, 70, 1.0), lowpass(noise(0.6), 1800) * env(n, 0.002, curve=2.5) * 1.4, thud(0.1, 300, 0.4)))
+    n = int(RATE * 1.0)
+    roar = lowpass(tone(np.linspace(150, 95, n) + 8 * np.sin(np.linspace(0, 60, n)), 1.0, "saw"), 900) * env(n, 0.08, curve=1.4)
+    save("roar", mix(roar * 0.7, lowpass(noise(1.0), 700) * env(n, 0.05, curve=1.4) * 0.8))
+    n = int(RATE * 1.0)
+    save("dungeon_enter", mix(lowpass(noise(1.0), 400) * env(n, 0.2, curve=1.5) * 1.6, thud(0.5, 60, 0.6), chime([220, 330], 0.25, 0.9, 0.12)))
 
 
 if __name__ == "__main__":

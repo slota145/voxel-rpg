@@ -75,7 +75,11 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
 ## Dalej (kolejność do ustalenia)
 
 - Drzewko rozwoju z archetypami
-- Lochy (szablony naziemne i podziemne), bossowie, rajdy
+- Lochy (szablony naziemne i podziemne), bossowie, rajdy; na start trzy lochy polan (GDD 5.3):
+  - [x] Kopalnia koboldów (wejście w świecie, podziemia z sal, koboldy z kilofem i procą, Wódz z Dynamitem),
+    skrzynie, skrzynia bossa, mimiki, odnawianie lochu
+  - [ ] Farma zajęta przez robale (na powierzchni: czerw, żuk pancerny, Wielki Czerw spod Stodoły)
+  - [ ] Cmentarz z nekropolią (szkielety z tarczą i łucznicy, ghule, Kostny Kolos)
 - Surowce wyższych poziomów (żelazo, dąb, zioła leśne…), crafting, handel
 - Udawani gracze, drużyna, wyszukiwarka drużyn
 - Wierzchowce naziemne, potem latające

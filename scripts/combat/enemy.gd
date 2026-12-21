@@ -34,6 +34,8 @@ var type: EnemyType
 var level := 1
 var config: CombatConfig
 var generator: TerrainGenerator
+## Inside a dungeon: its floor instead of the terrain (and no sea).
+var dungeon: DungeonLayout
 var target: Player
 var vitals: Vitals
 ## Camp it belongs to (EnemyCamps cell) and where it lives.
@@ -577,7 +579,7 @@ func _exit_tree() -> void:
 
 ## Walks with a velocity: steps up terraces like the player, never into the sea, always on the ground.
 func _move(horizontal: Vector3, delta: float) -> void:
-	if horizontal.length() > 0.1 and generator:
+	if horizontal.length() > 0.1 and (generator or dungeon):
 		var ahead := global_position + horizontal.normalized() * (radius() + 0.2)
 		var ground := _ground(ahead)
 		if ground < _water_level() - 0.3:
@@ -590,7 +592,7 @@ func _move(horizontal: Vector3, delta: float) -> void:
 	velocity.z = horizontal.z
 	velocity.y -= GRAVITY * delta
 	move_and_slide()
-	if generator:
+	if generator or dungeon:
 		var g := _ground(global_position)
 		if global_position.y < g:
 			global_position.y = g
@@ -598,10 +600,12 @@ func _move(horizontal: Vector3, delta: float) -> void:
 
 
 func _on_ground() -> bool:
-	return generator != null and global_position.y <= _ground(global_position) + 0.08
+	return (generator != null or dungeon != null) and global_position.y <= _ground(global_position) + 0.08
 
 
 func _ground(at: Vector3) -> float:
+	if dungeon:
+		return dungeon.ground_y(at)
 	if generator == null:
 		return at.y
 	var bs := generator.config.block_size
@@ -609,6 +613,8 @@ func _ground(at: Vector3) -> float:
 
 
 func _water_level() -> float:
+	if dungeon or generator == null:
+		return -INF
 	return generator.config.sea_level * generator.config.block_size
 
 
@@ -673,6 +679,10 @@ func _build_model() -> void:
 			_build_goblin(body, alt, detail)
 		"hare":
 			_build_hare(body, alt, detail)
+		"kobold", "kobold_chief":
+			_build_kobold(body, alt, detail)
+		"mimic":
+			_build_mimic(body, alt, detail)
 		"golem":
 			var b := _part("body", Vector3(s * 0.95, s * 0.85, s * 0.7), Vector3(0, s * 0.85, 0), body)
 			_part("moss", Vector3(s * 0.7, s * 0.14, s * 0.5), Vector3(0, s * 0.48, 0), _material(Color(0.36, 0.58, 0.3)), b)
@@ -719,6 +729,107 @@ func _build_goblin(skin: Material, cloth: Material, eyes: Material) -> void:
 		_part("knife", Vector3(s * 0.06, s * 0.08, s * 0.4), Vector3(0, 0, -s * 0.24), metal, hand_r)
 	if type.attack != EnemyType.Attack.THROW:
 		_part("shield", Vector3(s * 0.06, s * 0.32, s * 0.3), Vector3(-s * 0.08, 0, 0), _material(Color(0.45, 0.3, 0.18)), hand_l)
+
+
+## A glowing material (candle flames, a cigar's tip, a mimic's eyes).
+func _glow(color: Color, energy := 2.0) -> StandardMaterial3D:
+	var m := _material(color)
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = energy
+	m.set_meta("glow", color)
+	return m
+
+
+## A kobold: a small orange-brown lizard-dog with big ears, a snout and a tail, floating hands and feet (like the
+## player). Miners wear a helmet with a candle and swing a pickaxe; slingers shoot pebbles from a slingshot.
+## The chief (kobold_chief) is bigger, with a red bandana, an eyepatch, a cigar, a leather vest, belts of dynamite
+## and spiked wristbands, a lit stick in the hand.
+func _build_kobold(skin: Material, leather: Material, eyes: Material) -> void:
+	var s := type.size
+	var chief := model_name() == "kobold_chief"
+	var belly := _material((type.color as Color).lightened(0.3))
+	var dark := _material(Color(0.12, 0.09, 0.07))
+	var metal := _material(Color(0.5, 0.52, 0.56))
+	var wood := _material(Color(0.5, 0.34, 0.2))
+	var b := _part("body", Vector3(s * 0.5, s * 0.5, s * 0.38), Vector3(0, s * 0.5, 0), skin)
+	_part("belly", Vector3(s * 0.32, s * 0.36, 0.02), Vector3(0, -s * 0.02, -s * 0.195), belly, b)
+	_part("strap", Vector3(s * 0.52, s * 0.08, s * 0.4), Vector3(0, -s * 0.16, 0), leather, b)
+	var head := _part("head", Vector3(s * 0.5, s * 0.42, s * 0.48), Vector3(0, s * 0.98, 0), skin)
+	var snout := _part("snout", Vector3(s * 0.28, s * 0.18, s * 0.26), Vector3(0, -s * 0.09, -s * 0.34), belly, head)
+	_part("nose", Vector3(s * 0.1, s * 0.07, 0.03), Vector3(0, s * 0.06, -s * 0.13), dark, snout)
+	for k: float in [-1.0, 1.0]:
+		var ear := _part("ear_" + ("l" if k < 0 else "r"), Vector3(s * 0.08, s * 0.42, s * 0.28), Vector3(k * s * 0.3, s * 0.24, s * 0.06), skin, head)
+		ear.rotation.z = -k * 0.75
+		_part("ear_in_" + ("l" if k < 0 else "r"), Vector3(0.02, s * 0.3, s * 0.16), Vector3(-k * s * 0.04, -s * 0.02, 0), _material(Color(0.95, 0.62, 0.55)), ear)
+		_part("eye_" + ("l" if k < 0 else "r"), Vector3(s * 0.1, s * 0.1, 0.02), Vector3(k * s * 0.13, s * 0.03, -s * 0.245), eyes, head)
+		_part("pupil_" + ("l" if k < 0 else "r"), Vector3(s * 0.04, s * 0.07, 0.02), Vector3(k * s * 0.13, s * 0.03, -s * 0.255), dark, head)
+	var tail := _part("tail", Vector3(s * 0.14, s * 0.14, s * 0.42), Vector3(0, s * 0.3, s * 0.36), skin)
+	tail.rotation.x = 0.45
+	_part("tail_tip", Vector3(s * 0.1, s * 0.1, s * 0.22), Vector3(0, -s * 0.02, s * 0.28), skin, tail)
+	var hand_l := _part("hand_l", Vector3(s * 0.15, s * 0.15, s * 0.15), Vector3(-s * 0.4, s * 0.48, -s * 0.05), skin)
+	var hand_r := _part("hand_r", Vector3(s * 0.15, s * 0.15, s * 0.15), Vector3(s * 0.4, s * 0.48, -s * 0.05), skin)
+	_part("foot_l", Vector3(s * 0.18, s * 0.12, s * 0.26), Vector3(-s * 0.15, s * 0.06, -s * 0.02), skin)
+	_part("foot_r", Vector3(s * 0.18, s * 0.12, s * 0.26), Vector3(s * 0.15, s * 0.06, -s * 0.02), skin)
+	if chief:
+		var red := _material(type.detail_color)
+		_part("bandana", Vector3(s * 0.54, s * 0.14, s * 0.52), Vector3(0, s * 0.17, 0), red, head)
+		_part("knot", Vector3(s * 0.12, s * 0.22, s * 0.06), Vector3(s * 0.08, s * 0.1, s * 0.28), red, head)
+		_part("patch_band", Vector3(s * 0.52, s * 0.04, s * 0.5), Vector3(0, s * 0.06, 0), dark, head)
+		_part("patch", Vector3(s * 0.14, s * 0.13, 0.03), Vector3(-s * 0.13, s * 0.03, -s * 0.262), dark, head)
+		var cigar := _part("cigar", Vector3(s * 0.2, s * 0.05, s * 0.05), Vector3(s * 0.18, -s * 0.06, -s * 0.1), _material(Color(0.4, 0.24, 0.12)), snout)
+		_part("ember", Vector3(s * 0.04, s * 0.055, s * 0.055), Vector3(s * 0.11, 0, 0), _glow(Color(1.0, 0.45, 0.1), 3.0), cigar)
+		_part("vest", Vector3(s * 0.54, s * 0.4, s * 0.42), Vector3(0, s * 0.05, 0.0), leather, b)
+		# belts of dynamite across the chest
+		var stick := _material(Color(0.8, 0.16, 0.12))
+		for i in 5:
+			var t := float(i) / 4.0
+			_part("dyn%d" % i, Vector3(s * 0.07, s * 0.14, s * 0.06), Vector3(lerpf(-s * 0.2, s * 0.2, t), lerpf(s * 0.16, -s * 0.14, t), -s * 0.22), stick, b)
+		for k: float in [-1.0, 1.0]:
+			var band := _part("cuff_" + ("l" if k < 0 else "r"), Vector3(s * 0.19, s * 0.08, s * 0.19), Vector3.ZERO, dark, hand_l if k < 0 else hand_r)
+			for j in 3:
+				_part("spike_%s%d" % ["l" if k < 0 else "r", j], Vector3(s * 0.04, s * 0.04, s * 0.06), Vector3(k * s * 0.1, 0, (j - 1) * s * 0.06), metal, band)
+		var held := _part("held", Vector3(s * 0.08, s * 0.24, s * 0.08), Vector3(0, s * 0.14, 0), stick, hand_r)
+		_part("fuse", Vector3(s * 0.04, s * 0.06, s * 0.04), Vector3(0, s * 0.14, 0), _glow(Color(1.0, 0.8, 0.3), 3.0), held)
+	else:
+		_part("helmet", Vector3(s * 0.56, s * 0.14, s * 0.54), Vector3(0, s * 0.24, 0), metal, head)
+		_part("brim", Vector3(s * 0.62, s * 0.04, s * 0.6), Vector3(0, s * 0.17, -s * 0.02), metal, head)
+		_part("candle", Vector3(s * 0.08, s * 0.16, s * 0.08), Vector3(0, s * 0.39, -s * 0.06), _material(Color(0.96, 0.93, 0.82)), head)
+		_part("flame", Vector3(s * 0.06, s * 0.09, s * 0.06), Vector3(0, s * 0.52, -s * 0.06), _glow(Color(1.0, 0.7, 0.25), 3.0), head)
+		if type.attack == EnemyType.Attack.THROW:
+			var grip := _part("sling", Vector3(s * 0.06, s * 0.28, s * 0.06), Vector3(0, s * 0.12, 0), wood, hand_r)
+			for k: float in [-1.0, 1.0]:
+				var prong := _part("prong_" + ("l" if k < 0 else "r"), Vector3(s * 0.05, s * 0.2, s * 0.05), Vector3(k * s * 0.07, s * 0.2, 0), wood, grip)
+				prong.rotation.z = -k * 0.4
+			_part("pouch", Vector3(s * 0.16, s * 0.14, s * 0.1), Vector3(s * 0.2, -s * 0.18, -s * 0.12), leather, b)
+		else:
+			var handle := _part("pick", Vector3(s * 0.06, s * 0.7, s * 0.06), Vector3(0, s * 0.28, 0), wood, hand_r)
+			var pick := _part("pick_head", Vector3(s * 0.08, s * 0.08, s * 0.5), Vector3(0, s * 0.33, -s * 0.05), metal, handle)
+			pick.rotation.x = 0.15
+
+
+## A mimic: a treasure chest whose lid is a jaw with teeth, eyes glowing in the dark inside and a tongue.
+func _build_mimic(wood: Material, band: Material, teeth: Material) -> void:
+	var s := type.size
+	var gold := _material(Color(0.62, 0.48, 0.2))
+	var base := _part("body", Vector3(s * 1.0, s * 0.5, s * 0.7), Vector3(0, s * 0.27, 0), wood)
+	_part("inside", Vector3(s * 0.9, 0.02, s * 0.6), Vector3(0, s * 0.25, 0), _material(Color(0.25, 0.04, 0.06)), base)
+	for k: float in [-1.0, 1.0]:
+		_part("band_" + ("l" if k < 0 else "r"), Vector3(s * 0.1, s * 0.52, s * 0.72), Vector3(k * s * 0.32, 0, 0), band, base)
+	for i in 6:
+		_part("tooth%d" % i, Vector3(s * 0.08, s * 0.12, s * 0.06), Vector3(-s * 0.4 + i * s * 0.16, s * 0.3, -s * 0.3), teeth, base)
+	_part("tongue", Vector3(s * 0.3, s * 0.06, s * 0.5), Vector3(0, s * 0.27, -s * 0.15), _material(Color(0.75, 0.2, 0.3)), base)
+	# the lid turns around a hinge at the back
+	var hinge := _part("hinge", Vector3(s * 0.02, s * 0.02, s * 0.02), Vector3(0, s * 0.52, s * 0.35), band)
+	var lid := _part("lid", Vector3(s * 1.04, s * 0.24, s * 0.74), Vector3(0, s * 0.12, -s * 0.37), wood, hinge)
+	for k: float in [-1.0, 1.0]:
+		_part("lid_band_" + ("l" if k < 0 else "r"), Vector3(s * 0.1, s * 0.26, s * 0.76), Vector3(k * s * 0.32, 0, 0), band, lid)
+	for i in 5:
+		_part("fang%d" % i, Vector3(s * 0.08, s * 0.13, s * 0.06), Vector3(-s * 0.32 + i * s * 0.16, -s * 0.16, -s * 0.33), teeth, lid)
+	_part("lock", Vector3(s * 0.16, s * 0.18, s * 0.06), Vector3(0, -s * 0.04, -s * 0.39), gold, lid)
+	var eye := _glow(Color(1.0, 0.85, 0.2), 2.5)
+	_part("eye_l", Vector3(s * 0.12, s * 0.07, 0.02), Vector3(-s * 0.2, -s * 0.15, -s * 0.2), eye, lid)
+	_part("eye_r", Vector3(s * 0.12, s * 0.07, 0.02), Vector3(s * 0.2, -s * 0.15, -s * 0.2), eye, lid)
 
 
 ## A hare: a small body, a head with long ears and a white tail.
@@ -788,6 +899,12 @@ func _model_height() -> float:
 			return type.size * 1.3
 		"hare":
 			return type.size * 1.1
+		"kobold":
+			return type.size * 1.55
+		"kobold_chief":
+			return type.size * 1.35
+		"mimic":
+			return type.size * 0.9
 	return type.size * 0.95
 
 
@@ -873,6 +990,27 @@ func _animate(delta: float, speed: float) -> void:
 				_parts["head"].rotation.x = lerp_angle(_parts["head"].rotation.x, 0.0, w)
 		"goblin":
 			_animate_goblin(w, speed)
+		"kobold", "kobold_chief":
+			_animate_goblin(w, speed)
+			_parts["tail"].rotation.y = sin(_time * (9.0 if speed > 0.3 else 3.0)) * 0.45
+			var perk := 0.25 if state == State.WINDUP else 0.0
+			_parts["ear_l"].rotation.z = lerp_angle(_parts["ear_l"].rotation.z, 0.75 - perk + sin(_time * 2.0) * 0.05, w)
+			_parts["ear_r"].rotation.z = lerp_angle(_parts["ear_r"].rotation.z, -0.75 + perk - sin(_time * 2.0) * 0.05, w)
+		"mimic":
+			var open := 0.15
+			if state == State.WINDUP:
+				open = 0.9 * minf(1.0, _t / type.windup)
+			elif state == State.STRIKE:
+				open = 0.0
+			elif state == State.CHASE or state == State.RECOVER:
+				open = 0.25 + absf(sin(_time * 9.0)) * 0.35  # chomping
+			_parts["hinge"].rotation.x = lerp_angle(_parts["hinge"].rotation.x, open, w * 1.5)
+			if state == State.STRIKE:
+				squash = 1.15
+			elif speed > 0.2:
+				var hop := absf(sin(_time * 8.0))
+				lift = hop * 0.3 * s
+				squash = 0.92 + hop * 0.12
 		"hare":
 			if speed > 0.3:
 				var hop := absf(sin(_time * (11.0 if state == State.FLEE else 7.0)))

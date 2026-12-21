@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DungeonType" format=3]
+
+[ext_resource type="Script" path="res://scripts/dungeons/dungeon_type.gd" id="1_dt"]
+[ext_resource type="Script" path="res://scripts/combat/enemy_type.gd" id="2_et"]
+[ext_resource type="Resource" path="res://data/enemies/kobold_miner.tres" id="3_mi"]
+[ext_resource type="Resource" path="res://data/enemies/kobold_slinger.tres" id="4_sl"]
+[ext_resource type="Resource" path="res://data/enemies/kobold_chief.tres" id="5_ch"]
+[ext_resource type="Resource" path="res://data/enemies/mimic.tres" id="6_mm"]
+
+[resource]
+script = ExtResource("1_dt")
+id = "kobold_mine"
+name_key = "DUNGEON_KOBOLD_MINE"
+enemies = Array[ExtResource("2_et")]([ExtResource("3_mi"), ExtResource("3_mi"), ExtResource("4_sl")])
+guards = Array[ExtResource("2_et")]([ExtResource("3_mi"), ExtResource("4_sl")])
+boss = ExtResource("5_ch")
+mimic = ExtResource("6_mm")

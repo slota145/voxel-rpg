@@ -122,6 +122,12 @@ func top_color(x: int, z: int, height: int, max_drop: int, mix: WorldRegions.Mix
 				return _jitter(rc.path_color, x, z)
 			"garden":
 				return _jitter(rc.crop_color if x % 2 == 0 else rc.garden_color, x, z)
+			"yard":
+				# trodden earth with gravel
+				var gravel := smoothstep(-0.1, 0.4, _patches.get_noise_2d(x * 3, z * 3))
+				return _jitter(rc.path_color.darkened(0.12).lerp(config.rock_color, gravel * 0.6), x, z)
+			"rock":
+				return _jitter(config.rock_color, x, z)
 		var patch := smoothstep(-0.2, 0.3, _patches.get_noise_2d(x, z))
 		color = mix.grass_color.lerp(mix.grass_alt_color, patch)
 	return _jitter(color, x, z)

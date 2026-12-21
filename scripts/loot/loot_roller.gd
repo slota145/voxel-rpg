@@ -67,6 +67,36 @@ func make_custom(base: ItemBase, rarity: ItemRarity, level: int, rng: RandomNumb
 	return item
 
 
+## What a chest gives (GDD 5.3): items of a level, the first one at least of a rarity (an index in the config's
+## rarities, 0 = any), and maybe an enchant (any one, with a chance): {"items": Array[Item], "enchant": Enchant or null}.
+func chest(level: int, count: int, min_rarity: int, enchant_chance: float, rng: RandomNumberGenerator) -> Dictionary:
+	var items: Array[Item] = []
+	for k in count:
+		var rarity := _pick_rarity(rng)
+		if k == 0 and min_rarity > 0:
+			var at_least := clampi(min_rarity, 0, config.rarities.size() - 1)
+			if config.rarities.find(rarity) < at_least:
+				rarity = _pick_rarity_from(at_least, rng)
+		items.append(make(level, rng, rarity))
+	var found: Enchant = null
+	if not config.enchants.is_empty() and rng.randf() < enchant_chance:
+		found = config.enchants[rng.randi() % config.enchants.size()]
+	return {"items": items, "enchant": found}
+
+
+## A rarity from an index up, by their weights.
+func _pick_rarity_from(lowest: int, rng: RandomNumberGenerator) -> ItemRarity:
+	var total := 0.0
+	for i in range(lowest, config.rarities.size()):
+		total += config.rarities[i].weight
+	var x := rng.randf() * total
+	for i in range(lowest, config.rarities.size()):
+		x -= config.rarities[i].weight
+		if x < 0.0:
+			return config.rarities[i]
+	return config.rarities[lowest]
+
+
 ## An enchant left by a defeated enemy (rarely; stronger kinds more often), or null.
 func drop_enchant(type: EnemyType, rng: RandomNumberGenerator) -> Enchant:
 	if not type.drops_items or config.enchants.is_empty() or rng.randf() >= config.enchant_drop_chance * type.xp_factor:

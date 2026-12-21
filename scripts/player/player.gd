@@ -33,6 +33,8 @@ const LAND_DUST_SPEED := 7.0
 
 ## Terrain to walk on (set by World).
 var generator: TerrainGenerator
+## Inside a dungeon: its floor instead of the terrain, no sea (set by World).
+var dungeon: DungeonLayout
 var spawn_point := Vector3.ZERO
 ## Touch controls write here; tests too.
 var input := PlayerInput.new()
@@ -117,7 +119,10 @@ func _physics_process(delta: float) -> void:
 	visual.position.y = _smooth_y
 
 	_feet_dust(delta, was_on_floor)
-	if global_position.y < LOWEST_Y:
+	if dungeon and global_position.y < dungeon.origin.y - 10.0:
+		global_position = dungeon.world_at(dungeon.start) + Vector3(0, 0.1, 0)
+		velocity = Vector3.ZERO
+	elif dungeon == null and global_position.y < LOWEST_Y:
 		respawn()
 	if direction.length() > 0.1 and combat.can_turn():
 		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-direction.x, -direction.z), 12.0 * delta)
@@ -195,7 +200,7 @@ func _exit_tree() -> void:
 
 ## Climbs a step of up to one block in the walking direction (only onto solid ground, not into water).
 func _step_up(direction: Vector3) -> void:
-	if generator == null or direction.length() < 0.1:
+	if (generator == null and dungeon == null) or direction.length() < 0.1:
 		return
 	var ahead := global_position + direction.normalized() * 0.45
 	var rise := ground_height(ahead) - global_position.y
@@ -206,13 +211,15 @@ func _step_up(direction: Vector3) -> void:
 
 ## Top of the terrain under a world position, in metres.
 func ground_height(world_pos: Vector3) -> float:
+	if dungeon:
+		return dungeon.ground_y(world_pos)
 	var bs := generator.config.block_size
 	return generator.height_at(floori(world_pos.x / bs), floori(world_pos.z / bs)) * bs
 
 
 ## Height of the sea surface in metres.
 func water_height() -> float:
-	if generator == null:
+	if generator == null or dungeon:
 		return -INF
 	return generator.config.sea_level * generator.config.block_size - 0.1
 
