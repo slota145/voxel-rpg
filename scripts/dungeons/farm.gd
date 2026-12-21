@@ -3,7 +3,7 @@ extends Dungeon
 ## A farm taken over by bugs (GDD 5.3), a dungeon on the surface: it lives while the player is near it (the World
 ## makes and frees it). Worms dig under the fields and armoured beetles roam them (FarmLayout); a field is cleared
 ## when its bugs fall (field_cleared). With all fields cleared the ground under the barn shakes and the Great Worm
-## bursts up in the lane (boss_appeared). Hurt to half it comes up through the barn, which falls to a ruin
+## bursts up in front of the barn (boss_appeared). Hurt to half it comes up through the barn, which falls to a ruin
 ## (FarmBarn), and lets out larvae. After it falls its chest appears in front of the ruin. Chests and mimics work
 ## as in the mine (Dungeon); the ruin stays until the farm comes back (WorldProgress.dungeon_state).
 
@@ -115,7 +115,7 @@ func _process(delta: float) -> void:
 		_wake_boss()
 
 
-## The Great Worm bursts up in the lane in front of the barn.
+## The Great Worm bursts up in the yard in front of the barn.
 func _wake_boss() -> void:
 	if boss or cleared:
 		return

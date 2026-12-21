@@ -1,8 +1,8 @@
 class_name FarmLayout
 extends RefCounted
 ## Who and what is on a farm (GDD 5.3), worked out from the seed (pure logic, no view): the bugs in each field
-## (worms under the ground, armoured beetles), the chests (one may be a mimic) in the fields' corners and in front of
-## the shed, where the boss comes up and where its chest appears. Positions in columns.
+## (worms under the ground, armoured beetles), the chests (one may be a mimic) in the fields' far corners and in front
+## of the shed, where the boss comes up and where its chest appears. Positions in columns.
 
 
 class Spawn:
@@ -16,7 +16,7 @@ class Spawn:
 var site: RegionPlaces.DungeonSite
 var spawns: Array[Spawn] = []
 var chests: Array[DungeonLayout.Chest] = []
-## Where the Great Worm bursts up first (the lane in front of the barn) and where its chest appears.
+## Where the Great Worm bursts up first (the yard in front of the barn) and where its chest appears.
 var boss_column: Vector2i
 var boss_chest: DungeonLayout.Chest
 
@@ -39,20 +39,28 @@ func _init(farm: RegionPlaces.DungeonSite, seed_value: int) -> void:
 			spawn.field = i
 			spawns.append(spawn)
 		if rng.randi_range(type.room_chests.x, type.room_chests.y) > 0:
-			# in the field's far corner from the lane, facing the lane
+			# at the field's far side from its gate, facing the gate
 			var local := RegionPlaces.FARM_FIELDS[i]
-			var across := local.end.y - 2 if local.position.y > 0 else local.position.y + 1
+			var gate := RegionPlaces.farm_gate(local)
+			var corner := 1 + rng.randi() % 3
+			var cell := Vector2i.ZERO
+			if gate.x != 0:
+				cell.x = local.position.x + 1 if gate.x > 0 else local.end.x - 2
+				cell.y = local.position.y + corner if rng.randf() < 0.5 else local.end.y - 1 - corner
+			else:
+				cell.y = local.position.y + 1 if gate.y > 0 else local.end.y - 2
+				cell.x = local.position.x + corner if rng.randf() < 0.5 else local.end.x - 1 - corner
 			var chest := DungeonLayout.Chest.new()
 			chest.id = "field%d" % i
-			chest.cell = site.at(local.position.x + 1 + rng.randi() % 3, across)
-			chest.facing = -side if local.position.y > 0 else side
+			chest.cell = site.at(cell.x, cell.y)
+			chest.facing = site.turn(gate)
 			chest.room = i
 			chests.append(chest)
 	if chests.is_empty() or rng.randf() < 0.5:
 		var shed := DungeonLayout.Chest.new()
 		shed.id = "shed"
-		shed.cell = site.at(RegionPlaces.FARM_SHED.position.x - 2, RegionPlaces.FARM_SHED.position.y + 3)
-		shed.facing = -site.dir
+		shed.cell = site.at(RegionPlaces.FARM_SHED.position.x + 3, RegionPlaces.FARM_SHED.position.y - 2)
+		shed.facing = -side
 		shed.room = -1
 		chests.append(shed)
 	if rng.randf() < type.mimic_chance and chests.size() > 1:

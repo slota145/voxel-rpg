@@ -203,10 +203,10 @@ func _test_places(gen: TerrainGenerator, regions: WorldRegions) -> void:
 				for k in 12:
 					var p := c + Vector2i(Vector2.from_angle(k * 0.52) * (cfg.village_radius - 2) * float(k % 3 + 1) / 3.0)
 					flat = flat and gen.height_at(p.x, p.y) == s.capital_height
-				# mine sheds stand by their dungeon, not in the village
+				# mine and farm sheds stand by their dungeon, not in the village
 				var village := s.houses.filter(func(hs: RegionPlaces.House) -> bool:
 					for site: RegionPlaces.DungeonSite in s.dungeons:
-						if Vector2(hs.rect.get_center() - site.yard).length() < RegionPlaces.MINE_YARD + 6:
+						if Vector2(hs.rect.get_center() - site.yard).length() < site.radius() + 6:
 							return false
 					return true)
 				houses_ok = houses_ok and village.size() >= cfg.house_count.x

@@ -17,17 +17,29 @@ const HILL_HALF := 11
 const HILL_DEPTH := 14
 const HILL_FALL := 20
 ## A farm: flat ground this far (columns) around its centre.
-const FARM_RADIUS := 30
-## Parts of a farm in its own frame (forward: towards the barn, across: to the side), columns, inclusive:
-## Rect2i(forward from, across from, forward size, across size).
-const FARM_FIELDS: Array[Rect2i] = [Rect2i(-2, 5, 10, 12), Rect2i(-2, -16, 10, 12), Rect2i(-17, 5, 10, 12),
-	Rect2i(-17, -16, 10, 12)]
-const FARM_BARN := Rect2i(11, -8, 12, 17)
-const FARM_SHED := Rect2i(12, 11, 7, 7)
-## Half width (columns) of the farm's lane between the fields.
-const FARM_LANE := 2.5
+const FARM_RADIUS := 48
+## Parts of a farm in its own frame (forward: towards the barn's back, across: to the side), columns:
+## Rect2i(forward from, across from, forward size, across size). A grid of 3 x 3 cells with paths between them:
+## the barn's yard in the middle, eight fields around it.
+const FARM_FIELDS: Array[Rect2i] = [Rect2i(-33, -32, 16, 16), Rect2i(-33, -10, 16, 21), Rect2i(-33, 17, 16, 16),
+	Rect2i(-11, -32, 22, 16), Rect2i(-11, 17, 22, 16),
+	Rect2i(17, -32, 16, 16), Rect2i(17, -10, 16, 21), Rect2i(17, 17, 16, 16)]
+## The whole grid (paths between the fields) and its middle cell (the barn's yard).
+const FARM_GRID := Rect2i(-33, -32, 66, 65)
+const FARM_YARD := Rect2i(-11, -10, 22, 21)
+const FARM_BARN := Rect2i(-5, -8, 12, 17)
+## The shed stands beside the grid, its door towards the farm.
+const FARM_SHED := Rect2i(-3, 36, 7, 7)
 ## Dungeon entrances keep this far (columns) from villages and shrines.
 const DUNGEON_SPACING := 90
+
+
+## Where a farm field's gate opens (in the farm's own frame): towards the path to the barn's yard.
+static func farm_gate(local: Rect2i) -> Vector2i:
+	var c := Vector2(local.position) + Vector2(local.size) * 0.5
+	if absf(c.y) > FARM_YARD.end.y:
+		return Vector2i(0, -signi(roundi(c.y)))
+	return Vector2i(-signi(roundi(c.x)), 0)
 
 
 ## A house of a village: walls on a stone foundation with a stepped roof along its longer side.
@@ -70,7 +82,7 @@ class Prop:
 
 ## A dungeon in the world (GDD 5.3). A mine: a flat yard with sheds, a crane, rails and carts, and behind it
 ## a grassy hill with a rock face; the timber-framed tunnel goes into it. The inside is a separate map
-## (DungeonLayout). A farm (surface): fenced fields around a lane, a barn at its end (FarmBarn, a node: it can be
+## (DungeonLayout). A farm (surface): a barn in the middle of eight fenced fields (FarmBarn, a node: it can be
 ## wrecked) and a shed; the fight happens right there (Farm).
 class DungeonSite:
 	extends RefCounted
@@ -98,6 +110,10 @@ class DungeonSite:
 	## A column given forward (along dir) and across (to the side) from the yard's centre.
 	func at(forward: int, across: int) -> Vector2i:
 		return yard + dir * forward + Vector2i(-dir.y, dir.x) * across
+
+	## A direction given in the site's own frame (x: forward, y: across) in the world.
+	func turn(local: Vector2i) -> Vector2i:
+		return dir * local.x + Vector2i(-dir.y, dir.x) * local.y
 
 	## Columns of a rectangle given in the site's own frame (see FARM_FIELDS).
 	func rect(local: Rect2i) -> Rect2i:
@@ -302,7 +318,10 @@ func ground_at(gen: TerrainGenerator, region: Vector2i, x: int, z: int) -> Strin
 					return "garden"
 			if site.barn.grow(2).has_point(Vector2i(x, z)):
 				return "yard"
-			if absf(rel.dot(Vector2(-d.y, d.x))) < FARM_LANE and forward < FARM_BARN.position.x:
+			var local := Vector2i(roundi(forward), roundi(rel.dot(Vector2(-d.y, d.x))))
+			if FARM_YARD.has_point(local):
+				return "yard"
+			if FARM_GRID.has_point(local):
 				return "path"
 			continue
 		if forward < MINE_FACE and rel.length() < MINE_YARD - 1:
@@ -388,6 +407,8 @@ func _make_net(gen: TerrainGenerator, region: Vector2i) -> RoadNet:
 		# and from the dungeon's yard
 		for site in s.dungeons:
 			var from := Vector2(site.yard) - Vector2(site.dir) * (site.radius() - 3) + Vector2(0.5, 0.5)
+			if site.is_surface():
+				from = Vector2(site.at(FARM_GRID.position.x - 3, -14)) + Vector2(0.5, 0.5)  # a farm: at a side path
 			var to := _street_end_towards(s, from)
 			var h := gen.regions.hash_of(region.x, region.y, 75)
 			n.add(_way(RoadNet.winding(from, to, h, 70.0, 35.0), PATH_HALF + 0.3, "path"))
@@ -538,7 +559,7 @@ func _place_dungeon(gen: TerrainGenerator, s: Sites, type: DungeonType) -> bool:
 	var away := float(regions.config.region_size) * (0.14 + float(regions.hash_of(r.x, r.y, 142) % 16) / 100.0)
 	var aim := Vector2i(regions.center_of(r)) + Vector2i(Vector2.from_angle(angle) * away)
 	var reach := (FARM_RADIUS + 4) if type.surface else (MINE_YARD + 8)
-	var tolerance := 4 if type.surface else 3
+	var tolerance := 5 if type.surface else 3
 	for ring in range(0, 400, 24):
 		var steps := maxi(1, ring / 12)
 		for k in steps:
@@ -607,7 +628,7 @@ func _build_mine(s: Sites, site: DungeonSite) -> void:
 		s.props.append(prop)
 
 
-## A farm: four fenced fields with crops on both sides of the lane, a shed beside the barn (the barn itself is
+## A farm: eight fenced fields with crops around the barn, paths between them, a shed beside them (the barn itself is
 ## a node, FarmBarn, as it can be wrecked), haystacks, a cart, scarecrows, crates and barrels.
 func _build_farm(s: Sites, site: DungeonSite) -> void:
 	var side := Vector2i(-site.dir.y, site.dir.x)
@@ -620,7 +641,7 @@ func _build_farm(s: Sites, site: DungeonSite) -> void:
 		fence.rect = field.grow(1)
 		fence.column = fence.rect.position
 		fence.height = site.height
-		fence.dir = -side if local.position.y > 0 else side  # the gate opens to the lane
+		fence.dir = site.turn(farm_gate(local))  # the gate opens to the path towards the barn
 		s.props.append(fence)
 		var crops := Prop.new()
 		crops.kind = "crops"
@@ -632,16 +653,17 @@ func _build_farm(s: Sites, site: DungeonSite) -> void:
 	var shed := House.new()
 	shed.rect = site.rect(FARM_SHED)
 	shed.floor_height = site.height
-	shed.door = -site.dir
+	shed.door = -side
 	shed.kind = COTTAGE
 	shed.wall_height = 5
 	shed.wall = Color(0.55, 0.4, 0.26)
 	shed.roof = Color(0.4, 0.3, 0.22)
 	shed.shutters = Color(0.35, 0.25, 0.16)
 	s.houses.append(shed)
-	var things := [["hay", 13, -12], ["hay", 16, -13], ["hay", 19, -12], ["hay", 15, -16], ["farm_cart", 6, -21],
-		["scarecrow", 5, 14], ["scarecrow", -12, -7], ["wheel", 10, 9], ["crate", 10, 19], ["crate", 11, 20],
-		["barrel", 20, 19], ["barrel", 9, -12], ["crate", -22, 3], ["barrel", -22, -3]]
+	var things := [["hay", -7, -38], ["hay", 0, -39], ["hay", 7, -38], ["farm_cart", 14, -39], ["hay", -9, 7],
+		["scarecrow", -26, -24], ["scarecrow", 25, 24], ["scarecrow", -1, 25], ["scarecrow", 24, -2],
+		["wheel", 8, 38], ["crate", -7, 37], ["crate", -7, 39], ["barrel", 6, 35], ["barrel", 8, 35],
+		["barrel", -8, -10], ["crate", 9, 9]]
 	for t: Array in things:
 		var prop := Prop.new()
 		prop.kind = t[0]

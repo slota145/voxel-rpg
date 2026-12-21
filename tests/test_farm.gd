@@ -56,7 +56,17 @@ func _find_farm(gen: TerrainGenerator) -> RegionPlaces.DungeonSite:
 func _test_site(gen: TerrainGenerator, site: RegionPlaces.DungeonSite) -> void:
 	check(site.type == farm_type and site.radius() == RegionPlaces.FARM_RADIUS, "a farm knows its kind and size")
 	check(gen.places.dungeon_by_id(gen, site.id) == site, "found again by its id")
-	check(site.fields.size() == 4 and site.barn.has_area(), "four fields and a barn")
+	check(site.fields.size() == 8 and site.barn.has_area(), "eight fields and a barn")
+	var sides := {}
+	var mid := Vector2(site.barn.get_center())
+	for f in site.fields:
+		var to := Vector2(f.get_center()) - mid
+		sides[Vector2i(signi(roundi(to.x / 10.0)), signi(roundi(to.y / 10.0)))] = true
+	check(sides.size() == 8, "the fields lie all around the barn")
+	var big := true
+	for f in site.fields:
+		big = big and f.get_area() >= 250
+	check(big, "big fields")
 	var flat := true
 	for a in 16:
 		var p := Vector2(site.yard) + Vector2.from_angle(TAU * a / 16.0) * (RegionPlaces.FARM_RADIUS - 2)
@@ -69,13 +79,16 @@ func _test_site(gen: TerrainGenerator, site: RegionPlaces.DungeonSite) -> void:
 	check(gen.places.ground_at(gen, region, c.x, c.y) == "garden", "fields are tilled earth")
 	var b := site.barn.get_center()
 	check(gen.places.ground_at(gen, region, b.x, b.y) == "yard", "the barn stands on trodden earth")
-	check(gen.places.ground_at(gen, region, site.yard.x, site.yard.y) == "path", "a lane runs between the fields")
+	var path := site.at(-14, 0)
+	var side_path := site.at(0, -13)
+	check(gen.places.ground_at(gen, region, path.x, path.y) == "path" and gen.places.ground_at(gen, region, side_path.x, side_path.y) == "path",
+		"paths run between the fields")
 	check(gen.places.keeps_clear(gen, region, c) and gen.places.keeps_clear(gen, region, site.door()), "no trees on the farm")
 	var kinds := {}
 	for prop in gen.places.sites(gen, site.region).props:
 		if Vector2(prop.column - site.yard).length() < RegionPlaces.FARM_RADIUS:
 			kinds[prop.kind] = int(kinds.get(prop.kind, 0)) + 1
-	check(kinds.get("field_fence", 0) == 4 and kinds.get("crops", 0) == 4, "the fields are fenced and full of crops")
+	check(kinds.get("field_fence", 0) == 8 and kinds.get("crops", 0) == 8, "the fields are fenced and full of crops")
 	check(kinds.has("hay") and kinds.has("scarecrow") and kinds.has("farm_cart"), "haystacks, scarecrows and a cart")
 	for f in site.fields:
 		check(not f.intersects(site.barn), "a field doesn't cover the barn")
@@ -105,11 +118,15 @@ func _test_layout(site: RegionPlaces.DungeonSite) -> void:
 		check(every, "seed %d: every field has %d-%d bugs" % [seed_value, farm_type.room_enemies.x, farm_type.room_enemies.y])
 		check(not l.chests.is_empty() and l.chests.filter(func(ch: DungeonLayout.Chest) -> bool: return ch.mimic).size() <= 1,
 			"seed %d: chests, at most one mimic" % seed_value)
+		var placed := true
+		for ch in l.chests:
+			placed = placed and (ch.room < 0 or site.fields[ch.room].has_point(ch.cell))
+		check(placed, "seed %d: field chests stand in their fields" % seed_value)
 		var ids := {}
 		for ch in l.chests:
 			ids[ch.id] = true
 		check(ids.size() == l.chests.size(), "seed %d: chests have their own ids" % seed_value)
-		check(l.boss_column == site.door() and not site.barn.has_point(l.boss_chest.cell), "seed %d: the boss comes up in the lane; its chest in front of the barn" % seed_value)
+		check(l.boss_column == site.door() and not site.barn.has_point(l.boss_chest.cell), "seed %d: the boss comes up in front of the barn; its chest in front of the barn" % seed_value)
 
 
 func _test_set_weighting() -> void:
@@ -211,7 +228,7 @@ func _test_world() -> void:
 		if not e.is_dead():
 			e.take_hit(99999.0, true, e.global_position + Vector3(0, 0, 1))
 	await wait_frames(2)
-	check(shown.size() == 4 and shown[3] == [4, 4] and farm.fields_done == 4, "each field is cleared in turn")
+	check(shown.size() == 8 and shown[7] == [8, 8] and farm.fields_done == 8, "each field is cleared in turn")
 	check(farm.boss == null and farm._quake_t > 0.0, "the boss waits while the ground shakes")
 	farm._quake_t = 0.05
 	var appeared: Array = []

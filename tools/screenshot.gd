@@ -1068,18 +1068,18 @@ func _farm_shots(out: String, n: int) -> void:
 		player.camera_rig.pitch = deg_to_rad(pitch)
 		player.visual.rotation.y = player.camera_rig.yaw
 		arm.spring_length = length
-	var stand := site.at(-RegionPlaces.FARM_RADIUS - 4, -6)
+	var stand := site.at(-RegionPlaces.FARM_RADIUS + 4, -RegionPlaces.FARM_RADIUS + 10)
 	await _place(player, gen, stand)
 	world.update_shrines()
 	await process_frame
 	var farm: Farm = world.farm
 	for e in farm.enemies():
 		e.process_mode = Node.PROCESS_MODE_DISABLED
-	look.call(stand, site.at(12, 0), -24.0, 16.0)
+	look.call(stand, site.at(0, 0), -30.0, 30.0)
 	await _save(out + "/%d_farm_overview.png" % n)
-	stand = site.at(-4, -2)
+	stand = site.at(-14, -13)
 	await _place(player, gen, stand)
-	look.call(stand, site.at(2, 12), -18.0, 7.0)
+	look.call(stand, site.at(-26, -25), -18.0, 8.0)
 	await _save(out + "/%d_farm_field.png" % (n + 1))
 	# a worm digging up under the player
 	var view := func(target: Vector3, from: Vector3, pitch: float, length: float) -> void:
@@ -1140,13 +1140,13 @@ func _farm_shots(out: String, n: int) -> void:
 		await _place(player, gen, stand)
 		look.call(stand, cc, -16.0, 5.0)
 		await _save(out + "/%d_farm_chest.png" % (n + 5))
-	# every field cleared: the ground shakes, the Great Worm comes up in the lane
+	# every field cleared: the ground shakes, the Great Worm comes up in front of the barn
 	for e in farm.enemies():
 		e.process_mode = Node.PROCESS_MODE_INHERIT
 		e.take_hit(1.0e6, true, e.global_position + Vector3(1, 0, 0))
-	stand = site.at(-8, 3)
+	stand = site.at(-15, -4)
 	await _place(player, gen, stand)
-	look.call(stand, site.at(9, 0), -14.0, 7.0)
+	look.call(stand, site.at(0, 0), -14.0, 8.0)
 	for i in 600:
 		await process_frame
 		if farm.boss and (farm.boss as Burrower).dig == Burrower.Dig.AIM and (farm.boss as Burrower)._dig_t > 0.8:
@@ -1166,9 +1166,9 @@ func _farm_shots(out: String, n: int) -> void:
 		player.frozen = false
 		boss.process_mode = Node.PROCESS_MODE_INHERIT
 		boss.take_hit(boss.vitals.max_health * 0.55, true, player.global_position)
-		stand = site.at(-2, -14)
+		stand = site.at(-15, -14)
 		await _place(player, gen, stand)
-		look.call(stand, site.at(16, 0), -14.0, 10.0)
+		look.call(stand, site.at(0, 0), -14.0, 12.0)
 		for i in 900:
 			await physics_frame
 			if farm.barn.wrecked:
@@ -1194,9 +1194,9 @@ func _farm_shots(out: String, n: int) -> void:
 			e.take_hit(1.0e6, true, e.global_position + Vector3(1, 0, 0))
 		for i in 150:
 			await physics_frame
-	stand = site.at(-1, -5)
+	stand = site.at(-15, -6)
 	await _place(player, gen, stand)
-	look.call(stand, site.at(16, 2), -12.0, 9.0)
+	look.call(stand, site.at(2, 0), -12.0, 10.0)
 	await _save(out + "/%d_farm_cleared.png" % (n + 10))
 
 

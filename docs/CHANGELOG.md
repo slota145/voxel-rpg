@@ -2,6 +2,11 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Większa farma
+
+- Farma Robali jest teraz dużo większa: **8 dużych pól dookoła stodoły** (stodoła stoi w środku), między
+  polami biegną ścieżki, a szopa, stogi siana i wóz stoją z boku. Na każdym polu żyją 3–4 robale.
+
 ## Farma Robali – drugi loch
 
 - Na polanach pojawiają się **farmy zajęte przez robale**: czerwona stodoła, cztery ogrodzone pola
