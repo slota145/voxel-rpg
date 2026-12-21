@@ -997,6 +997,18 @@ func _dungeon_shots(out: String, n: int) -> void:
 	arm.spring_length = 16.0
 	await _save(out + "/%d_mine_far.png" % (n + 2))
 	arm.spring_length = 4.5
+	# the entrance marked on the world map
+	var map: WorldMap = world.get_node("%WorldMap")
+	world.open_map()
+	for i in 600:
+		await process_frame
+		if map.is_built():
+			break
+	map.zoom(0.45)
+	map.turn(0.6)
+	await _save(out + "/%d_dungeon_map.png" % (n + 13))
+	map.close()
+	await process_frame
 	if world.has_method("enter_dungeon"):
 		await _dungeon_inside(out, n + 3, world, player, site)
 

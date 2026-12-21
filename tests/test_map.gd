@@ -220,6 +220,27 @@ func _test_world() -> void:
 			"fast travel arrives at the shrine (%.1f columns away)" % at.distance_to(Vector2(shrine.column)))
 		check(player.is_on_floor(), "standing on the ground after travel")
 
+	# dungeons: an entrance on discovered land gets a marker on the map
+	var me: Vector2i = world.player_column()
+	var mine: RegionPlaces.DungeonSite = null
+	var mine_region := gen.regions.region_at(me.x, me.y)
+	for dz in range(-3, 4):
+		for dx in range(-3, 4):
+			for site in gen.places.sites(gen, mine_region + Vector2i(dx, dz)).dungeons:
+				if mine == null or Vector2(site.yard - me).length() < Vector2(mine.yard - me).length():
+					mine = site
+	check(mine != null, "there is a dungeon entrance around")
+	if mine:
+		await _teleport(world, player, mine.yard + mine.dir * -8)
+		world.open_map()
+		for i in 300:
+			await process_frame
+			if map.is_built():
+				break
+		check(map.dungeon_markers().has(mine.id), "the map marks the discovered dungeon (%s in %s)" % [mine.id, map.dungeon_markers()])
+		map.close()
+		await wait_frames(2)
+
 	var count: int = world.exploration.discovered_count()
 	var shrines: int = world.progress.shrines.size()
 	world.quit_to_menu()

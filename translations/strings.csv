@@ -82,6 +82,7 @@ MAP_TRAVEL,Podróżuj,Travel
 MAP_CANCEL,Anuluj,Cancel
 MAP_NO_SHRINES,"Nie odkryto jeszcze żadnej kapliczki. Podejdź do kapliczki, żeby ją odkryć.","No shrines discovered yet. Walk up to a shrine to discover it."
 MAP_SHRINE_ROW,%s (%s km),%s (%s km)
+MAP_DUNGEON_CLEARED,oczyszczony,cleared
 ENEMY_GLOOP,Glutek,Gloop
 ENEMY_TUSKER,Kłowiec,Tusker
 ENEMY_GOLEM,Głazownik,Boulderkin

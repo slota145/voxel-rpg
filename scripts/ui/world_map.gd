@@ -20,6 +20,8 @@ const KEY_PAN_SPEED := 40.0
 const BACKGROUND := Color(0.07, 0.09, 0.16)
 const MARKER := Color(1.0, 0.82, 0.32)
 const SHRINE := Color(0.45, 0.95, 1.0)
+const DUNGEON := Color(0.95, 0.3, 0.22)
+const DUNGEON_CLEARED := Color(0.55, 0.55, 0.58)
 ## A tap that moved less than this (pixels) selects; more is a drag.
 const TAP_SLOP := 14.0
 ## Taps this close (pixels) to a shrine marker select it.
@@ -61,6 +63,7 @@ var _travel_button: Button
 var _list: PanelContainer
 var _list_rows: VBoxContainer
 var _shrine_material := StandardMaterial3D.new()
+var _dungeons: Array = []  # [DungeonSite, Node3D]
 
 
 func _ready() -> void:
@@ -216,6 +219,9 @@ func open() -> void:
 	for pair: Array in _markers:
 		pair[1].queue_free()
 	_markers.clear()
+	for pair: Array in _dungeons:
+		pair[1].queue_free()
+	_dungeons.clear()
 	_tap_start.clear()
 	select(null)
 	_list.hide()
@@ -280,6 +286,7 @@ func _show_model() -> void:
 	_marker.show()
 	_add_region_labels(_result.get("regions", {}))
 	_add_shrine_markers()
+	_add_dungeon_markers(_result.get("regions", {}))
 	var pos := _player_map_position()
 	_marker.position = pos + Vector3(0, 2.6, 0)
 	# the prism's tip points up (+Y); lay it flat so the tip points where the player faces
@@ -579,6 +586,66 @@ func _add_shrine_markers() -> void:
 		marker.rotation = Vector3(deg_to_rad(45), deg_to_rad(20), deg_to_rad(35))
 		_viewport.add_child(marker)
 		_markers.append([shrine, marker])
+
+
+## A gate of blocks with the name and level over each dungeon entrance on discovered land
+## (grey while it stays cleared).
+func _add_dungeon_markers(regions: Dictionary) -> void:
+	for id: Vector2i in regions:
+		for site in generator.places.sites(generator, id).dungeons:
+			if not exploration.is_discovered(ExplorationMap.cell_of(site.yard)):
+				continue
+			var spot := _map_position(site.door(), site.height)
+			if spot.x < 0 or spot.z < 0 or spot.x > MAP_CELLS or spot.z > MAP_CELLS:
+				continue
+			var cleared: bool = progress != null and progress.dungeon_state(site.id, site.type.reset_time)["cleared"]
+			var color := DUNGEON_CLEARED if cleared else DUNGEON
+			var material := StandardMaterial3D.new()
+			material.albedo_color = color
+			material.emission_enabled = true
+			material.emission = color
+			material.emission_energy_multiplier = 0.5
+			var gate := Node3D.new()
+			# floats over the hill it is dug into, like the shrine gems
+			gate.position = spot + Vector3(0, 2.0, 0)
+			gate.scale = Vector3.ONE * 1.5
+			gate.rotation.y = atan2(float(site.dir.x), float(site.dir.y))
+			for part: AABB in [AABB(Vector3(-0.9, 0, -0.3), Vector3(0.5, 1.8, 0.6)),
+					AABB(Vector3(0.4, 0, -0.3), Vector3(0.5, 1.8, 0.6)),
+					AABB(Vector3(-1.1, 1.8, -0.35), Vector3(2.2, 0.55, 0.7))]:
+				var block := MeshInstance3D.new()
+				var box := BoxMesh.new()
+				box.size = part.size
+				box.material = material
+				block.mesh = box
+				block.position = part.position + part.size / 2.0
+				gate.add_child(block)
+			var label := Label3D.new()
+			var level := tr("DUNGEON_LEVEL") % site.level
+			if cleared:
+				level += " · " + tr("MAP_DUNGEON_CLEARED")
+			label.text = "%s\n%s" % [site.display_name(), level]
+			label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			label.fixed_size = true
+			label.pixel_size = 0.0009
+			label.font_size = 26
+			label.outline_size = 8
+			label.modulate = color.lightened(0.55)
+			label.outline_modulate = Color(BACKGROUND, 0.9)
+			label.no_depth_test = true
+			label.position = Vector3(0, 3.2, 0)
+			gate.add_child(label)
+			_viewport.add_child(gate)
+			_dungeons.append([site, gate])
+
+
+## Dungeon entrances shown on the map (for tests): their ids.
+func dungeon_markers() -> Array[String]:
+	var ids: Array[String] = []
+	for pair: Array in _dungeons:
+		ids.append(pair[0].id)
+	return ids
 
 
 ## Map position of a column and a height in blocks.
