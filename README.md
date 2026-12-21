@@ -71,7 +71,8 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
   `bloom`, `riposte`, `steel_whirl`, `deflect`, `quake`, `stone_skin`, `stone_circle`, `light_barrier`,
   `blinding_flash`, `light_trail`),
   `BurningGround` (płonąca ziemia po Feniksie), `StatusView` (wygląd stanów na wrogu), `SetBonuses` (bonusy
-  zestawów i co je budzi) z efektami `storm_eye`, `blood_vortex`, `ice_burst`
+  zestawów i co je budzi) z efektami `storm_eye`, `blood_vortex`, `ice_burst`, `root_feast`, `steel_scales`,
+  `rock_mail`, `angel_wings`
 - `data/terrain/default.tres` – parametry terenu (morze, góry, tarasy, kolory)
 - `data/gathering/*.tres` – rodzaje złóż (biomy wskazują, co w nich rośnie)
 - `data/loot/` – łup: `default.tres` (szanse, plecak, kolory materiałów), `rarities/`, `items/`, `enchants/`, `sets/` (zestawy enchantów), `legends/`

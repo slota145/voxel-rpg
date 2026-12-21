@@ -80,7 +80,7 @@ func _physics_process(delta: float) -> void:
 
 	swimming = _water_depth() > FLOAT_DEPTH - 0.2
 	var speed := SWIM_SPEED if swimming else (RUN_SPEED if sprint and combat.move_factor() >= 1.0 else WALK_SPEED)
-	var target := direction * speed * combat.move_factor() + combat.extra_velocity()
+	var target := direction * speed * combat.move_factor() * combat.speed_factor() + combat.extra_velocity()
 	var accel := GROUND_ACCEL if is_on_floor() or swimming else AIR_ACCEL
 	if combat.is_rolling():
 		accel *= 4.0

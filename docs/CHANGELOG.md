@@ -2,6 +2,19 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Bonusy zestawów zbroi
+
+Trzy enchanty jednego zestawu na jednym kawałku zbroi budzą teraz jego bonus:
+
+- **Pożerające Korzenie** (Natura): korzenie przyrośniętego wroga wysysają z niego życie, a zielone iskry
+  lecą do ciebie i cię leczą. Pnącza przeskakują przy tym na najbliższego wroga i go oplątują.
+- **Stalowa Łuska** (Stal): każda rysa na wrogach w pobliżu daje ci stalową łuskę na ciele (najwyżej 5),
+  a każda łuska zmniejsza otrzymywane obrażenia. Przy pełnych łuskach ciosy wrogów odbijają się w nich z iskrami.
+- **Skalny Pancerz** (Ziemia): każde ogłuszenie wroga daje ci kamienną płytę z runą (najwyżej 3). Płyta
+  pochłania cały cios i pęka, a jej odłamki ranią i ogłuszają napastnika.
+- **Anielskie Skrzydła** (Światłość): po trzech oślepieniach wyrastają ci świetliste skrzydła na 6 sekund.
+  Leczą cię, biegasz i przewracasz się szybciej, a każde chybienie wroga wypuszcza w niego pióro światła.
+
 ## Enchanty na zbroję (krok 2: Ziemia i Światłość)
 
 - **Ziemia** ogłusza wrogów: każdy stack to kamyk krążący u stóp wroga, a przy pięciu wróg zostaje

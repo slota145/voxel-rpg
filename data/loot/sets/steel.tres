@@ -6,6 +6,15 @@
 script = ExtResource("1_s")
 id = "steel"
 name_key = "SET_STEEL"
-bonus_key = ""
-description_key = ""
+bonus_key = "SET_STEEL_BONUS"
+description_key = "SET_STEEL_BONUS_EFFECT"
 color = Color(0.72, 0.82, 0.95, 1)
+trigger = 0
+count = 5
+duration = 0.0
+power = 0.6
+size = 8.0
+heal = 0.0
+guard = 0.04
+stacks = 0
+speed = 0.0

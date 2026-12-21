@@ -2,7 +2,7 @@ extends "res://tests/test_base.gd"
 ## Armour enchants (GDD 8): Natura, Stal, Ziemia and Światłość – their states (entanglement and rooting,
 ## cracked armour, daze and stun, glare and blindness), the guards (stone skin, light barrier), the
 ## triggers (a roll, a block or parry, a blow taken, low health) and, in the world scene, each effect: whom it
-## hurts, what it leaves, and that it cleans up after itself.
+## hurts, what it leaves, and that it cleans up after itself; then the four armour set bonuses.
 
 const NATURE := ["thorns", "second_wind", "bloom"]
 const STEEL := ["riposte", "steel_whirl", "deflect"]
@@ -36,8 +36,8 @@ func _test_data() -> void:
 				and e.status == SETS[set_id][1] and e.set_id == set_id and tr(e.name_key) != e.name_key
 			triggers[e.trigger] = true
 		var es := loot.enchant_set(set_id)
-		ok = ok and es != null and not es.has_bonus() and tr(es.name_key) != es.name_key
-	check(ok, "armour set enchants fit armour, have their triggers, states and names; the sets exist (bonuses later)")
+		ok = ok and es != null and es.has_bonus() and tr(es.name_key) != es.name_key and tr(es.bonus_key) != es.bonus_key
+	check(ok, "armour set enchants fit armour, have their triggers, states and names; the sets have bonuses")
 	check(triggers.size() == 4, "they use all four armour triggers")
 
 
@@ -100,7 +100,7 @@ func _test_stats() -> void:
 	var stats := PlayerStats.compute(1, inv, combat_config)
 	check(stats.enchant_chance("thorns") > 0.0 and stats.enchant_chance("bloom") > 0.0, "armour enchants work on armour")
 	check(stats.enchant_chance("riposte") == 0.0, "but not on a weapon")
-	check(stats.sets.is_empty(), "a full set without a bonus yet wakes nothing")
+	check(stats.set_strength("nature") > 0.0 and stats.set_strength("steel") == 0.0, "a full armour set wakes its bonus")
 
 
 # --- in the world ---
@@ -347,11 +347,148 @@ func _test_world() -> void:
 	check(goblin.find_children("*", "StatusView", false, false).size() == 1, "and its vines are seen")
 	_clear()
 
+	await _test_bonuses()
+
 	player.combat.forced_enchant_chance = -1.0
 	player.combat.forced_crit_chance = -1.0
 	await physics(150)
 	check(_effects_left() == 0, "effects clean up after themselves (%d left)" % _effects_left())
 	remove_tree("user://test_saves")
+
+
+# --- set bonuses ---
+
+func _test_bonuses() -> void:
+	var combat := player.combat
+	var bonuses := combat.set_bonuses
+	_wear([])
+	combat.stats.sets.clear()
+	player.global_position = _home
+
+	# without a set nothing wakes
+	var a := _enemy(_spot(Vector3(0, 0, -3.0)))
+	a.add_glare(EnemyStatus.BLIND_AT)
+	a.add_daze(EnemyStatus.STUN_AT)
+	a.add_entangle(EnemyStatus.ROOT_AT)
+	await physics(2)
+	check(bonuses.wings_left == 0.0 and bonuses.plates == 0 and _effects_left() == 0, "without a set no bonus wakes")
+	_clear()
+
+	# Pożerające Korzenie: a rooted enemy is drained and heals the player; the vines leap to the nearest enemy
+	_wake("nature")
+	combat.vitals.health = combat.vitals.max_health - 40.0
+	var hurt_at := combat.vitals.health
+	var rooted := _enemy(_spot(Vector3(0, 0, -3.0)))
+	var next := _enemy(_spot(Vector3(2.5, 0, -3.0)))
+	var far := _enemy(_spot(Vector3(-9.0, 0, -3.0)))
+	rooted.add_entangle(EnemyStatus.ROOT_AT)
+	check(_effects_left("root_feast") == 1, "rooting wakes the devouring roots")
+	await physics(80)
+	check(rooted.vitals.health < rooted.vitals.max_health, "they drain the rooted enemy")
+	check(combat.vitals.health > hurt_at, "and heal the player (%d -> %d)" % [hurt_at, combat.vitals.health])
+	check(next.status.entangle > 0 or next.status.is_rooted(), "the vines leap to the nearest enemy")
+	check(far.status.entangle == 0, "but not to a far one")
+	await physics(90)
+	check(_effects_left("root_feast") == 0, "the roots let go with the enemy")
+	_clear()
+	_sleep()
+
+	# Stalowa Łuska: cracks on enemies nearby give scales; full scales send blows back
+	_wake("steel")
+	var cracked := _enemy(_spot(Vector3(0, 0, -2.0)))
+	var other := _enemy(_spot(Vector3(2.0, 0, -2.0)))
+	cracked.add_crack(3)
+	await physics(20)
+	check(bonuses.scales == 3 and not bonuses.scales_full(), "a scale for every crack nearby (%d)" % bonuses.scales)
+	other.add_crack(6)
+	await physics(20)
+	var es := loot.enchant_set("steel")
+	check(bonuses.scales == es.count and bonuses.scales_full(), "up to %d scales" % es.count)
+	check(is_equal_approx(bonuses.scale_cut(), es.count * es.guard), "each takes some damage off (%.2f)" % bonuses.scale_cut())
+	check(_effects_left("steel_scales") == 1, "the scales are seen")
+	combat.invulnerable = false
+	combat.vitals.heal_full()
+	var before := combat.vitals.health
+	combat.receive_hit(30.0, cracked.global_position, 1, cracked)
+	var taken := before - combat.vitals.health
+	combat.invulnerable = true
+	combat.vitals.heal_full()
+	var hp := cracked.vitals.health
+	await physics(20)
+	check(taken > 0.0 and cracked.vitals.health < hp, "a blow bounces back at the attacker in sparks")
+	_clear()
+	await physics(60)
+	check(bonuses.scales == 0 and _effects_left("steel_scales") == 0, "no cracks around: the scales fall off")
+	_sleep()
+
+	# Skalny Pancerz: a stone plate for every stun; a plate soaks up a whole blow, shards daze the attacker
+	_wake("earth")
+	var es_earth := loot.enchant_set("earth")
+	for i in es_earth.count + 1:
+		_enemy(_spot(Vector3(-2.0 + i, 0, -6.0))).add_daze(EnemyStatus.STUN_AT)
+	check(bonuses.plates == es_earth.count, "a plate for every stun, up to %d" % es_earth.count)
+	await physics(10)
+	check(_effects_left("rock_mail") == 1, "the plates are seen")
+
+	var striker := _enemy(_spot(Vector3(0, 0, -2.0)))
+	combat.invulnerable = false
+	combat.vitals.heal_full()
+	combat.receive_hit(20.0, striker.global_position, 1, striker)
+	check(combat.vitals.health == combat.vitals.max_health and bonuses.plates == es_earth.count - 1,
+		"a plate soaks up a whole blow")
+	await physics(25)
+	check(striker.vitals.health < striker.vitals.max_health and striker.status.daze == es_earth.stacks,
+		"its shards hurt and daze the attacker")
+	for i in es_earth.count - 1:
+		combat.receive_hit(20.0, striker.global_position, 1, striker)
+	combat.receive_hit(20.0, striker.global_position, 1, striker)
+	check(bonuses.plates == 0 and combat.vitals.health < combat.vitals.max_health, "with no plates left blows hurt again")
+	combat.invulnerable = true
+	combat.vitals.heal_full()
+	_clear()  # (its shards would stun the striker at last – and a stun gives a new plate)
+	await physics(60)
+	check(_effects_left("rock_mail") == 0, "and the mail is gone")
+	_sleep()
+
+	# Anielskie Skrzydła: enough blindings grow wings – healing, speed, feathers at enemies that miss
+	_wake("light")
+	var es_light := loot.enchant_set("light")
+	var blind: Enemy
+	for i in es_light.trigger - 1:
+		blind = _enemy(_spot(Vector3(-1.0 + i, 0, -3.0)))
+		blind.add_glare(EnemyStatus.BLIND_AT)
+	check(bonuses.wings_left == 0.0, "not before %d blindings" % es_light.trigger)
+	blind = _enemy(_spot(Vector3(1.5, 0, -3.0)))
+	blind.add_glare(EnemyStatus.BLIND_AT)
+	check(bonuses.wings_left > 0.0 and is_equal_approx(combat.speed_factor(), 1.0 + es_light.speed),
+		"then wings grow: the player runs faster (x%.1f)" % combat.speed_factor())
+	await physics(5)
+	check(_effects_left("angel_wings") == 1, "the wings are seen")
+	combat.vitals.health = combat.vitals.max_health - 40.0
+	hurt_at = combat.vitals.health
+	await physics(70)
+	check(combat.vitals.health > hurt_at, "they heal the player")
+	blind.target = player
+	hp = blind.vitals.health
+	blind._hit_player()
+	await physics(25)
+	check(blind.vitals.health < hp, "an enemy that misses gets a feather of light")
+	bonuses.wings_left = 0.02
+	await physics(50)
+	check(combat.speed_factor() == 1.0 and _effects_left("angel_wings") == 0, "the wings fade away")
+	_clear()
+	_sleep()
+
+
+## Wakes a set's bonus at full strength (as if three of its enchants were worn).
+func _wake(id: String) -> void:
+	player.combat.stats._add_set(loot.enchant_set(id), 1.0)
+
+
+## Puts all set bonuses back to sleep.
+func _sleep() -> void:
+	player.combat.stats.sets.clear()
+	player.combat.set_bonuses.reset()
 
 
 ## The player wears only these enchants (at level V).

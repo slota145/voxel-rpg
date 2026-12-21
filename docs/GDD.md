@@ -178,9 +178,9 @@ i rozwój postaci.
       - Zestaw *Pożoga*: podpalenie zadaje wszystkie swoje obrażenia w 1 sekundę, z widocznym wybuchem
         płomienia.
   - **Zestawy na zbroję** (ustalone, ankiety: motywy Natura, Stal, Ziemia i Światłość; najpierw Natura i Stal,
-    potem Ziemia i Światłość, bonusy zestawów w osobnym kroku). Enchanty zbroi odpalają się **przy przewrocie,
+    potem Ziemia i Światłość, potem bonusy zestawów). Enchanty zbroi odpalają się **przy przewrocie,
     przy bloku i parowaniu, przy otrzymaniu ciosu albo przy niskim zdrowiu**; po parowaniu efekty bloku są
-    mocniejsze (×1,5). Pomysły na później: Bariera, Ścieżka Pnączy, Ognisty Ślad.
+    mocniejsze (×1,5). Pomysły na później: Ścieżka Pnączy, Ognisty Ślad.
     - **Natura** – stan: *oplątanie* (stacki pnączy; każdy spowalnia chodzenie o 8%). Przy 5 stackach wróg
       jest przyrośnięty do ziemi na 2 s: może bić, ale nie chodzi, nie szarżuje i nie skacze; potem 2 s
       odporności. Silni wrogowie (golemy, bossowie) tylko mocno zwalniają. Stacki znikają 4 s po ostatnim.
@@ -216,6 +216,20 @@ i rozwój postaci.
         i oślepiając wrogów.
       - *Świetlisty Ślad* (przy przewrocie): w miejscu startu zostaje świetlista kopia postaci, która po chwili
         wybucha blaskiem, raniąc i oślepiając wrogów.
+    - **Bonusy zestawów zbroi** (ustalone, ankiety; liczby na poziomie V, niższe poziomy słabiej, do dostrojenia):
+      - Natura – *Pożerające Korzenie*: korzenie przyrośniętego wroga wysysają z niego życie (co 0,5 s 15% ciosu
+        broni, przez cały czas przyrośnięcia), a zielone iskry lecą do postaci i leczą ją (1,5% zdrowia za każde
+        wyssanie). W chwili przyrośnięcia pnącza przeskakują na najbliższego wroga (do 4 m) i oplątują go
+        (2 stacki).
+      - Stal – *Stalowa Łuska*: każda rysa na wrogach w pobliżu (do 8 m) daje postaci stalową łuskę, widoczną
+        na ciele (najwyżej 5; każda −4% otrzymywanych obrażeń). Przy pełnych łuskach cios wroga odbija się
+        z iskrami: napastnik dostaje 60% ciosu broni.
+      - Ziemia – *Skalny Pancerz*: każde ogłuszenie wroga daje postaci kamienną płytę na ciele (najwyżej 3).
+        Płyta pochłania cały jeden cios (także zablokowany) i pęka: odłamki ranią napastnika (50% ciosu broni)
+        i go ogłuszają (2 stacki). Płyty zostają aż do trafienia.
+      - Światłość – *Anielskie Skrzydła*: 3 oślepienia w ciągu 10 s dają postaci świetliste skrzydła na 6 s:
+        leczą (2% zdrowia na sekundę), postać biega i przewraca się o 30% szybciej, a każde chybienie wroga
+        wypuszcza w niego pióro-promień (50% ciosu broni, 1 stack blasku).
 - **Łup na ziemi** (ustalone): świecący worek w kolorze rzadkości, podniesienie przez podejście.
 - **Wygląd** (ustalone): wszystko, co postać nosi, widać na niej (bryłki), kolor według materiału i poziomu.
 - **Legendy z unikalnymi efektami** (pierwsze trzy, pomysł autora; nazwy to propozycje):

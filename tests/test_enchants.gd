@@ -377,7 +377,7 @@ func _test_set_stats() -> void:
 		if es.has_bonus():
 			with_bonus += 1
 			named = named and tr(es.bonus_key) != es.bonus_key and tr(es.description_key) != es.description_key
-	check(with_bonus == 4 and named, "four sets with a bonus, each with a name and a description")
+	check(with_bonus == loot.sets.size() and named, "every set has a bonus, each with a name and a description")
 
 
 func _wake(id: String) -> void:

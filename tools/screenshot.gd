@@ -863,7 +863,67 @@ func _armor_shots(out: String, n: int) -> void:
 	paused = true
 	await _save(out + "/%d_armor_states_2.png" % (n + k))
 	paused = false
+	k += 1
 	spawner.clear_all()
+	# armour set bonuses: (set, enemy spots, camera yaw, pitch, distance)
+	var bonuses := player.combat.set_bonuses
+	var bonus_shots := [
+		["nature", [Vector3(0, 0, -2.6), Vector3(2.4, 0, -3.2)], 0.7, -0.3, 6.0],
+		["steel", [Vector3(0, 0, -2.2), Vector3(1.8, 0, -2.8)], 0.9, -0.2, 4.2],
+		["earth", [Vector3(0, 0, -2.2), Vector3(1.8, 0, -3.0), Vector3(-1.8, 0, -3.0)], 0.9, -0.22, 4.5],
+		["light", [Vector3(0, 0, -2.6), Vector3(1.8, 0, -3.4), Vector3(-1.8, 0, -3.4)], 0.45, -0.22, 5.0],
+	]
+	for shot: Array in bonus_shots:
+		player.global_position = here
+		player.visual.rotation.y = 0.0
+		player.combat.stats.sets.clear()
+		bonuses.reset()
+		player.combat.stats._add_set(loot.enchant_set(shot[0]), 1.0)
+		foes.clear()
+		for i in (shot[1] as Array).size():
+			var foe := spawner.spawn_enemy(goblin if i % 2 == 0 else still, 3, here + (shot[1] as Array)[i])
+			foe.vitals.max_health = 100000.0
+			foe.vitals.heal_full()
+			foe.target = player
+			foes.append(foe)
+		player.camera_rig.yaw = shot[2]
+		player.camera_rig.pitch = shot[3]
+		arm.spring_length = shot[4]
+		await create_timer(0.6).timeout
+		match shot[0]:
+			"nature":
+				player.combat.vitals.health = player.combat.vitals.max_health * 0.6
+				foes[0].add_entangle(EnemyStatus.ROOT_AT)
+				await create_timer(0.62).timeout
+			"steel":
+				foes[0].add_crack(5)
+				foes[1].add_crack(3)
+				await create_timer(0.5).timeout
+				bonuses.struck(foes[0])
+				await create_timer(0.1).timeout
+			"earth":
+				for foe in foes:
+					foe.add_daze(EnemyStatus.STUN_AT)
+				await create_timer(0.5).timeout
+				bonuses.absorb(20.0, foes[0])
+				await create_timer(0.08).timeout
+			"light":
+				for foe in foes:
+					foe.add_glare(EnemyStatus.BLIND_AT)
+				await create_timer(0.6).timeout
+				foes[0]._hit_player()
+				await create_timer(0.12).timeout
+		paused = true
+		await _save(out + "/%d_armor_bonus_%s.png" % [n + k, shot[0]])
+		paused = false
+		k += 1
+		player.combat.stats.sets.clear()
+		bonuses.reset()
+		spawner.clear_all()
+		for fx in world.find_children("*", "EnchantFx", true, false):
+			fx.queue_free()
+		await create_timer(0.3).timeout
+	player.combat.vitals.heal_full()
 
 
 ## A column near `around` with no trees within about 22 columns and flat, dry land within 24.
