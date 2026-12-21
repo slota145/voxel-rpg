@@ -459,13 +459,20 @@ func _test_set_bonuses() -> void:
 	near.add_chill(1)
 	far_one.add_chill(1)
 	frozen.take_hit(1.0e6, false, player.global_position)
-	await physics(5)
+	for i in 30:
+		await physics(1)
+		if near.status.is_frozen():
+			break
 	check(near.status.is_frozen() and near.vitals.health < near.vitals.max_health, "the crystal bursts: a chilled enemy near it freezes")
 	check(not far_one.status.is_frozen(), "but not a far one")
+	await physics(3)  # (it has to stand in the ice for a physics frame to notice it breaking)
 	near.status.frozen = 0.01
 	var third := _enemy(_spot(Vector3(2.8, 0, -4)))
 	third.add_chill(1)
-	await physics(10)
+	for i in 60:  # (the burst bites in a drawn frame: under load several physics frames may pass first)
+		await physics(1)
+		if third.status.is_frozen():
+			break
 	check(third.status.is_frozen(), "when the ice melts it bursts too: the freezing spreads")
 	_sleep_all()
 	_clear()
