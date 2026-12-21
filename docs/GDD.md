@@ -72,6 +72,35 @@ i rozwój postaci.
 - **Lochy (dungeony):** nie tylko pod ziemią. Także obóz bandytów, mroczny gaj, ruiny wieży, krypta,
   gniazdo pająków, jaskinia lawowa. Każdy typ lochu to szablon wypełniany przez generator.
 - **Rajdy:** większe lochy dla pełnej drużyny, z bossem i lepszym łupem.
+- **Pierwsze lochy: trzy dla polan** (ustalone, pomysły autora + ankiety):
+  - **Jak działają:** lochy naziemne są **wbudowane w świat** (jak wioski). Podziemne to **osobne mapy**,
+    ale ich wejście jest częścią świata i wstępem do lochu: przed szybem kopalni stoją budynki kopalni
+    i kilku wrogów, a samo wejście ładnie wpasowuje się w teren.
+  - **Wnętrze:** generator składa loch z gotowych kawałków (sale, korytarze, sala bossa) według ziarna, więc
+    każdy loch danego typu jest trochę inny, ale w tym samym klimacie. **Krótkie:** 5–10 minut, 3–5 sal
+    z wrogami i skrzyniami, potem sala bossa.
+  - **Poziom i powtórki:** loch ma poziom miejsca, w którym stoi (jak wrogowie). Po wyczyszczeniu odnawia się
+    po czasie (na start ok. 30 minut gry), więc można do niego wracać.
+  - **Skrzynie:** zwykłe skrzynie w salach (1–2 na loch, łup jak z wrogów, czasem enchant), skrzynia bossa
+    (pojawia się po jego pokonaniu: pewny lepszy przedmiot i szansa na enchant) oraz **mimiki** – wyglądają
+    jak skrzynia, ale uważny gracz dostrzeże wskazówkę (np. lekko się rusza, wystaje ząbek); gryzą przy
+    otwarciu i dają lepszy łup. [DO USTALENIA: które zestawy enchantów częściej w którym lochu]
+  - **Kopalnia koboldów** (wejście w świecie: budynki kopalni, wózki, kilka koboldów; w środku podziemna mapa).
+    - *Kobold z kilofem:* szybki, słaby, chodzi grupkami; zamach kilofem przed siebie.
+    - *Kobold z procą:* stoi z tyłu na skrzyniach i rusztowaniach, strzela kamykami.
+    - Boss *Wódz z Dynamitem:* rzuca laski dynamitu (kilka kół na ziemi), woła koboldy na pomoc, a ze stropu
+      sypią się kamienie.
+  - **Farma zajęta przez robale** (cała na powierzchni, wbudowana w świat: pola, płoty, stodoła).
+    - *Czerw spod ziemi:* kopie pod ziemią (widać ruszającą się ziemię) i wyskakuje pod graczem.
+    - *Żuk pancerny:* szarżuje; z przodu twardy pancerz, z boku i z tyłu łatwy do zranienia.
+    - Boss *Wielki Czerw spod Stodoły:* zanurza się, wyskakuje pod graczem, zamiata ogonem; w 2. fazie
+      rozwala stodołę i wypuszcza larwy.
+  - **Cmentarz z nekropolią** (cmentarz na powierzchni w świecie, pod nim nekropolia jako osobna mapa).
+    - *Szkielet z tarczą:* blokuje ciosy z przodu – trzeba go obejść, przebić mocnym atakiem albo sparować.
+    - *Szkielet łucznik:* strzela z daleka, chowa się za nagrobkami.
+    - *Ghul spod ziemi:* wyskakuje z grobów, gdy gracz przechodzi; szybkie pazury.
+    - Boss *Kostny Kolos* (na dole, w nekropolii): olbrzym z kości, ciężkie ciosy; w 2. fazie rozpada się
+      na kilka szkieletów, a potem składa z powrotem.
 - **Wywoływanie lochów:** lochy można odpalać na wyższym poziomie trudności (np. bardzo silną postacią) – **[DO USTALENIA]** jak dokładnie (klucze, stopnie trudności, modyfikatory).
 
 ## 6. Postać i rozwój
