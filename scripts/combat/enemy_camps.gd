@@ -4,6 +4,7 @@ extends RefCounted
 ## The kind comes from the region's biome (Biome.enemies), the level from the land (WorldRegions.level_at).
 ## No camps in the sea, near shrines, villages or the start. Pure logic, cached per cell.
 ## With animals: groups of animals (Biome.animals) instead, anywhere on land (their own cells and chance).
+## Dungeon entrances have their own camp of guards in front of them (DungeonType.guards).
 
 const SALT := 401
 
@@ -24,6 +25,7 @@ var animals := false
 var _start := Vector2i.ZERO
 var _salt := SALT
 var _cache: Dictionary = {}  # cell -> Camp or null
+var _guards: Dictionary = {}  # cell -> Camp (guards of dungeon entrances)
 
 
 func _init(gen: TerrainGenerator, combat_config: CombatConfig, start: Vector2i, animal_groups := false) -> void:
@@ -45,11 +47,35 @@ func camps_near(column: Vector2i, distance: float) -> Array[Camp]:
 			var camp := camp_in(home + Vector2i(dx, dz))
 			if camp and Vector2(camp.column - column).length() <= distance:
 				result.append(camp)
+	if not animals:
+		for site in generator.places.dungeons_near(generator, column, distance + RegionPlaces.MINE_YARD):
+			var guard := guards_of(site)
+			if guard and Vector2(guard.column - column).length() <= distance:
+				result.append(guard)
 	return result
+
+
+## The camp of guards in front of a dungeon's entrance (null when its kind has none).
+func guards_of(site: RegionPlaces.DungeonSite) -> Camp:
+	if site.type.guards.is_empty():
+		return null
+	var cell := Vector2i((1 << 28) + site.region.x, site.region.y)
+	if _guards.has(cell):
+		return _guards[cell]
+	var camp := Camp.new()
+	camp.cell = cell
+	camp.column = site.yard + site.dir * 4
+	camp.type = site.type.guards[0]
+	camp.level = site.level
+	camp.count = site.type.guard_count
+	_guards[cell] = camp
+	return camp
 
 
 ## The camp of a cell, or null when the cell has none.
 func camp_in(cell: Vector2i) -> Camp:
+	if _guards.has(cell):
+		return _guards[cell]
 	if _cache.has(cell):
 		return _cache[cell]
 	var camp := _make(cell)
@@ -97,5 +123,8 @@ func _away_from_places(column: Vector2i) -> bool:
 			return false
 		for shrine in s.shrines:
 			if p.distance_to(Vector2(shrine.column)) < config.safe_from_shrines:
+				return false
+		for site in s.dungeons:
+			if p.distance_to(Vector2(site.yard)) < RegionPlaces.MINE_YARD + config.safe_from_shrines:
 				return false
 	return true

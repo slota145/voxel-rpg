@@ -160,10 +160,9 @@ func enemies_near(at: Vector3, distance: float) -> Array[Enemy]:
 ## Height of the ground (m) under a point (the player's height without a world).
 func ground_y(at: Vector3) -> float:
 	if is_instance_valid(combat) and combat.get_parent() is Player:
-		var gen: TerrainGenerator = (combat.get_parent() as Player).generator
-		if gen:
-			var bs := gen.config.block_size
-			return gen.height_at(floori(at.x / bs), floori(at.z / bs)) * bs
+		var player := combat.get_parent() as Player
+		if player.generator or player.dungeon:
+			return player.ground_height(at)
 	return origin.y
 
 

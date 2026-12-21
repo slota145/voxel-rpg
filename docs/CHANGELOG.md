@@ -2,6 +2,22 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Kopalnia Koboldów – pierwszy loch
+
+- Na polanach stoją teraz **kopalnie koboldów**: wejście w zboczu wzgórza, szopy, tory z wózkiem, dźwig,
+  hałdy rudy i lampy, a przed wejściem pilnuje kilku koboldów. Na minimapie kopalnię znaczy
+  czerwony kwadrat z krzyżykiem.
+- Przy wejściu przycisk **„Wejdź”** przenosi cię pod ziemię. Kopalnia składa się z 3–5 sal połączonych
+  tunelami (układ zależy od ziarna świata), z torami, stemplami, latarniami, żyłami rudy i kryształami.
+- Nowi wrogowie: **kobold z kilofem** i **kobold z procą**, który strzela kamieniami ze stosów skrzyń.
+- Na końcu czeka boss, **Wódz z Dynamitem**: rzuca dynamit w zaznaczone kręgi i uderza z bliska.
+  Przy 2/3 i 1/3 życia ryczy, woła koboldy na pomoc i strąca skały z sufitu.
+- W salach stoją **skrzynie** z łupem i rudą. Niektóre to **mimiki**: lekko oddychają i drgają im wieka.
+  Po bossie pojawia się **skrzynia bossa** z lepszym łupem i większą szansą na enchant, a obok lina na
+  powierzchnię.
+- Loch ma poziom regionu. Pokonany loch i otwarte skrzynie gra pamięta, a po około 30 minutach gry
+  kopalnia odnawia się z nowymi wrogami i skrzyniami.
+
 ## Ikonki enchantów i nowy wygląd zaklinacza
 
 - Każdy enchant i każdy bonus zestawu ma **własną ikonkę** w kolorze zestawu (na razie rysowaną w grze;

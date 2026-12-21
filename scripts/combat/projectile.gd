@@ -2,6 +2,7 @@ class_name Projectile
 extends Node3D
 ## A thrown spear (EnemyType.Attack.THROW): flies along the warned line and hurts the player once if it
 ## passes close enough. Blocking or a parry stops it like a blow; a roll or a step aside avoids it.
+## Kobold slingers shoot pebbles instead (EnemyType.projectile "stone"), which spin as they fly.
 
 var direction := Vector3.FORWARD
 var length := 10.0
@@ -13,6 +14,8 @@ var target: Player
 ## Who threw it (armour enchants answer them: Odbicie sends the spear back).
 var thrower: Enemy
 
+## What it looks like: "spear" or "stone".
+var look := "spear"
 var _from := Vector3.ZERO
 var _done := false
 
@@ -29,6 +32,8 @@ static func spawn(parent: Node, at: Vector3, dir: Vector3, flight: float, fly_sp
 	p.target = player
 	p.thrower = by
 	p.name = "Spear"
+	if by:
+		p.look = by.type.projectile
 	parent.add_child(p)
 	p.global_position = at
 	p._from = at
@@ -38,6 +43,11 @@ static func spawn(parent: Node, at: Vector3, dir: Vector3, flight: float, fly_sp
 
 
 func _build() -> void:
+	if look == "stone":
+		var stone := StandardMaterial3D.new()
+		stone.albedo_color = Color(0.55, 0.53, 0.5)
+		_box(Vector3(0.18, 0.16, 0.18), Vector3.ZERO, stone)
+		return
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.5, 0.35, 0.2)
 	var metal := StandardMaterial3D.new()
@@ -59,6 +69,8 @@ func _box(size: Vector3, at: Vector3, material: Material) -> void:
 
 func _physics_process(delta: float) -> void:
 	global_position += direction * speed * delta
+	if look == "stone" and get_child_count() > 0:
+		(get_child(0) as Node3D).rotate_x(delta * 14.0)
 	if not _done and is_instance_valid(target) and not target.frozen and not target.combat.is_dead():
 		var to := target.global_position - global_position
 		var flat := Vector2(to.x, to.z).length()

@@ -2,7 +2,8 @@ class_name GatherPrompt
 extends Control
 ## The gathering prompt at the bottom of the screen: the name of the spot the player stands at and a
 ## "Gather" button to hold (E on a keyboard); a bar fills while gathering. Hidden when nothing is near.
-## Next to someone to talk to (the enchanter) it shows their name and a "Talk" button instead (show_talk).
+## Next to someone to talk to (the enchanter) it shows their name and a "Talk" button instead (show_talk); the same
+## button can say something else: "Enter" by a dungeon's door, "Leave", "Climb" (a rope), "Open" (a chest).
 
 ## The Talk button was pressed.
 signal talked
@@ -21,6 +22,8 @@ var progress := 0.0:
 
 ## Showing the Talk button (not gathering).
 var talking := false
+## What the button says: TALK, ENTER, LEAVE, CLIMB or OPEN (keys <action>_BUTTON_PC / _TOUCH).
+var action := "TALK"
 var button: Button
 var _name: Label
 var _touch := false
@@ -68,8 +71,9 @@ func show_for(node: GatherNode) -> void:
 		show()
 
 
-## Shows the Talk button under a name (a translation key).
-func show_talk(name_key: String) -> void:
+## Shows the Talk button (or another action) under a name (a translation key).
+func show_talk(name_key: String, what := "TALK") -> void:
+	action = what
 	_set_talking(true)
 	holding = false
 	progress = 0.0
@@ -81,7 +85,7 @@ func show_talk(name_key: String) -> void:
 func _set_talking(value: bool) -> void:
 	talking = value
 	if talking:
-		button.text = "TALK_BUTTON_TOUCH" if _touch else "TALK_BUTTON_PC"
+		button.text = action + ("_BUTTON_TOUCH" if _touch else "_BUTTON_PC")
 	else:
 		button.text = "GATHER_BUTTON_TOUCH" if _touch else "GATHER_BUTTON_PC"
 

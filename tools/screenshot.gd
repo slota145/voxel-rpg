@@ -32,7 +32,7 @@ func _run() -> void:
 	game.character_id = aria.id
 	game.world_id = vale.id
 	game.set_dev_mode(false)
-	if args.size() > 2 and args[2] in ["fight", "loot", "gather", "dev", "enchanter", "enchants", "armor"]:
+	if args.size() > 2 and args[2] in ["fight", "loot", "gather", "dev", "enchanter", "enchants", "armor", "dungeon"]:
 		game.set_dev_mode(args[2] == "dev")
 		change_scene_to_file(game.WORLD)
 		await _wait_loaded()
@@ -48,6 +48,8 @@ func _run() -> void:
 			await _enchant_shots(out, 54)
 		elif args[2] == "armor":
 			await _armor_shots(out, 72)
+		elif args[2] == "dungeon":
+			await _dungeon_shots(out, 90)
 		else:
 			await _loot_shots(out, 34)
 		quit()
@@ -946,6 +948,59 @@ func _armor_shots(out: String, n: int) -> void:
 
 
 ## A column near `around` with no trees within about 22 columns and flat, dry land within 24.
+## The nearest dungeon entrance to a column.
+func _nearest_dungeon(gen: TerrainGenerator, around: Vector2i) -> RegionPlaces.DungeonSite:
+	var best: RegionPlaces.DungeonSite = null
+	var home := gen.regions.region_at(around.x, around.y)
+	for dz in range(-3, 4):
+		for dx in range(-3, 4):
+			for site in gen.places.sites(gen, home + Vector2i(dx, dz)).dungeons:
+				if best == null or Vector2(site.yard - around).length() < Vector2(best.yard - around).length():
+					best = site
+	return best
+
+
+## Dungeons: the kobold mine's entrance in the world, its rooms, the kobolds, the chief, chests and a mimic.
+func _dungeon_shots(out: String, n: int) -> void:
+	var world: Node = current_scene
+	var player: Player = world.get_node("%Player")
+	var gen: TerrainGenerator = world.generator
+	world.spawner.active = false
+	world.spawner.clear_all()
+	world.animals.active = false
+	world.animals.clear_all()
+	var site := _nearest_dungeon(gen, world.player_column())
+	var side := Vector2i(-site.dir.y, site.dir.x)
+	# the yard from the path, looking at the hill
+	var stand := site.yard - site.dir * (RegionPlaces.MINE_YARD + 4) + side * 6
+	await _place(player, gen, stand)
+	var to := Vector2(site.face() - stand)
+	player.camera_rig.yaw = atan2(-to.x, -to.y)
+	player.camera_rig.pitch = deg_to_rad(-8.0)
+	player.visual.rotation.y = player.camera_rig.yaw
+	world.spawner.active = true
+	world.spawner.update()
+	world.spawner.active = false
+	await _save(out + "/%d_mine_yard.png" % n)
+	stand = site.door() - site.dir * 7 + side * 3
+	await _place(player, gen, stand)
+	to = Vector2(site.face() - stand)
+	player.camera_rig.yaw = atan2(-to.x, -to.y)
+	player.camera_rig.pitch = deg_to_rad(-4.0)
+	await _save(out + "/%d_mine_entrance.png" % (n + 1))
+	stand = site.yard - site.dir * 12 - side * 12
+	await _place(player, gen, stand)
+	to = Vector2(site.face() - stand)
+	player.camera_rig.yaw = atan2(-to.x, -to.y)
+	player.camera_rig.pitch = deg_to_rad(-32.0)
+	var arm: SpringArm3D = player.get_node("%Arm")
+	arm.spring_length = 16.0
+	await _save(out + "/%d_mine_far.png" % (n + 2))
+	arm.spring_length = 4.5
+	if world.has_method("enter_dungeon"):
+		await _dungeon_inside(out, n + 3, world, player, site)
+
+
 func _open_spot(gen: TerrainGenerator, around: Vector2i) -> Vector2i:
 	for ring in range(0, 1200, 16):
 		for k in maxi(1, ring / 8):
@@ -1010,3 +1065,115 @@ func _save(path: String) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(path)
 	print("saved ", path)
+
+
+## Inside a dungeon: the entrance hall, a room with kobolds, a chest and a mimic, the chief's fight.
+func _dungeon_inside(out: String, n: int, world: Node, player: Player, site: RegionPlaces.DungeonSite) -> void:
+	world.enter_dungeon(site)
+	var d: Dungeon = world.dungeon
+	var l := d.layout
+	for e in d.enemies():
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+	await _save(out + "/%d_dungeon_hall.png" % n)
+	# a room with kobolds, seen from its entry
+	var room := l.rooms[1]
+	var inward := Vector2(room.rect.get_center() - room.entry).normalized()
+	player.global_position = l.world_at(room.entry + Vector2i(inward * 3.0))
+	player.camera_rig.yaw = atan2(-inward.x, -inward.y)
+	player.visual.rotation.y = player.camera_rig.yaw
+	player.camera_rig.pitch = deg_to_rad(-12.0)
+	for e in d.enemies():
+		if l.room_of(e.global_position) == 1:
+			e.process_mode = Node.PROCESS_MODE_INHERIT
+	for i in 50:
+		await physics_frame
+	for e in d.enemies():
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+	await _save(out + "/%d_dungeon_kobolds.png" % (n + 1))
+	# kobolds up close
+	var kobolds := d.enemies().filter(func(e: Enemy) -> bool: return l.room_of(e.global_position) == 1)
+	if not kobolds.is_empty():
+		var k: Enemy = kobolds[0]
+		var to := k.global_position - player.global_position
+		player.global_position = k.global_position - to.normalized() * 2.6
+		player.camera_rig.yaw = atan2(-to.x, -to.z)
+		player.camera_rig.pitch = deg_to_rad(-6.0)
+		await _save(out + "/%d_dungeon_kobold_close.png" % (n + 2))
+	# a chest, then a mimic waking up
+	var chest: DungeonChest = d.chests[0] if not d.chests.is_empty() else null
+	if chest:
+		var f := Vector3(chest.info.facing.x, 0, chest.info.facing.y)
+		var side_step := Vector3(f.z, 0, -f.x)
+		player.global_position = chest.global_position + f * 1.6 + side_step * 0.4
+		player.camera_rig.yaw = atan2(f.x, f.z)
+		player.visual.rotation.y = player.camera_rig.yaw
+		player.camera_rig.pitch = deg_to_rad(-24.0)
+		player.visual.visible = false
+		await _save(out + "/%d_dungeon_chest.png" % (n + 3))
+		chest.mimic = true
+		d.open_chest(chest)
+		for i in 14:
+			await physics_frame
+		for e in d.enemies():
+			e.process_mode = Node.PROCESS_MODE_DISABLED
+		await _save(out + "/%d_dungeon_mimic.png" % (n + 4))
+		player.visual.visible = true
+	# the chief throws dynamite
+	var boss_room := l.rooms[l.rooms.size() - 1]
+	var boss := d.boss
+	inward = Vector2(boss_room.rect.get_center() - boss_room.entry).normalized()
+	player.global_position = l.world_at(boss_room.entry + Vector2i(inward * 12.0))
+	player.camera_rig.yaw = atan2(-inward.x, -inward.y)
+	player.visual.rotation.y = player.camera_rig.yaw
+	player.camera_rig.pitch = deg_to_rad(-14.0)
+	boss.process_mode = Node.PROCESS_MODE_INHERIT
+	player.combat.vitals.heal_full()
+	var chief := boss as DynamiteChief
+	for i in 600:
+		await physics_frame
+		if boss.state == Enemy.State.WINDUP and chief._plan == "dynamite" and boss._t > boss.type.windup * 0.45:
+			break
+	boss.process_mode = Node.PROCESS_MODE_DISABLED
+	await _save(out + "/%d_dungeon_chief.png" % (n + 5))
+	var keep := player.global_position
+	var keep_yaw := player.camera_rig.yaw
+	var to_boss := boss.global_position - player.global_position
+	to_boss.y = 0.0
+	player.global_position = boss.global_position - to_boss.normalized() * 1.2
+	var look_boss := boss.global_position - player.global_position
+	player.camera_rig.yaw = atan2(-look_boss.x, -look_boss.z)
+	player.camera_rig.pitch = deg_to_rad(-2.0)
+	player.visual.visible = false
+	await _save(out + "/%d_dungeon_chief_close.png" % (n + 9))
+	player.visual.visible = true
+	player.global_position = keep
+	player.camera_rig.yaw = keep_yaw
+	# hurt: he calls kobolds, rocks fall
+	boss.process_mode = Node.PROCESS_MODE_INHERIT
+	player.combat.vitals.heal_full()
+	boss.take_hit(boss.vitals.max_health * 0.4, false, player.global_position)
+	for i in 120:
+		await physics_frame
+		player.combat.vitals.heal_full()
+	for e in d.enemies():
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+	for node in d.get_children():
+		if node is FallingRock:
+			node.process_mode = Node.PROCESS_MODE_DISABLED
+	await _save(out + "/%d_dungeon_rocks.png" % (n + 6))
+	# the chief falls: his chest and the rope up
+	boss.process_mode = Node.PROCESS_MODE_INHERIT
+	boss.take_hit(boss.vitals.max_health, true, player.global_position)
+	for e in d.enemies():
+		e.queue_free()
+	for i in 60:
+		await physics_frame
+	var c := d.boss_chest.global_position
+	var view := (Vector3(l.world_at(l.rope_cell)) - c).normalized()
+	player.global_position = c - view * 3.0 + Vector3(view.z, 0, -view.x) * 2.5
+	var look := c + view * 2.5 - player.global_position
+	player.camera_rig.yaw = atan2(-look.x, -look.z)
+	player.camera_rig.pitch = deg_to_rad(-10.0)
+	await _save(out + "/%d_dungeon_reward.png" % (n + 7))
+	world.leave_dungeon()
+	await _save(out + "/%d_dungeon_out.png" % (n + 8))

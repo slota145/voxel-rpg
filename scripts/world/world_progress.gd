@@ -1,6 +1,7 @@
 class_name WorldProgress
 extends RefCounted
-## What one character achieved in one world (GDD 5.1): the discovered map and shrines, the shrine to come back to.
+## What one character achieved in one world (GDD 5.1): the discovered map and shrines, the shrine to come back to,
+## cleared dungeons and opened chests (GDD 5.3: they come back after a while of play).
 ## Saved by SaveStore (progress/<world>_<character>.json). Pure data.
 
 var exploration := ExplorationMap.new()
@@ -11,7 +12,13 @@ var shrines: Dictionary = {}
 var last_shrine := ""
 ## Gathered spots (GatherSpots.Spot.id) -> when they grow back (Unix time, seconds).
 var gathered: Dictionary = {}
+## Seconds played in this world (dungeons reset by it).
+var play_time := 0.0
+## Dungeons (RegionPlaces.DungeonSite.id) -> {"cleared": play time when the boss fell (absent: not cleared),
+## "chests": {chest id: play time when opened}}.
+var dungeons: Dictionary = {}
 var _dirty := false
+var _unsaved_time := 0.0
 
 
 func has_shrine(id: String) -> bool:
@@ -48,6 +55,44 @@ func set_gathered(id: String, until: float) -> void:
 	_dirty = true
 
 
+## Counts time played (saved now and then).
+func add_play_time(seconds: float) -> void:
+	play_time += seconds
+	_unsaved_time += seconds
+	if _unsaved_time >= 60.0:
+		_unsaved_time = 0.0
+		_dirty = true
+
+
+## What is still done in a dungeon: {"cleared": the boss fell less than reset seconds of play ago,
+## "opened": ids of chests opened less than reset seconds ago}.
+func dungeon_state(id: String, reset: float) -> Dictionary:
+	var entry: Dictionary = dungeons.get(id, {})
+	var cleared := entry.has("cleared") and play_time - float(entry["cleared"]) < reset
+	var opened: Array[String] = []
+	var chests: Dictionary = entry.get("chests", {})
+	for chest: String in chests:
+		if play_time - float(chests[chest]) < reset:
+			opened.append(chest)
+	return {"cleared": cleared, "opened": opened}
+
+
+func mark_chest_opened(id: String, chest: String) -> void:
+	var entry: Dictionary = dungeons.get(id, {})
+	var chests: Dictionary = entry.get("chests", {})
+	chests[chest] = play_time
+	entry["chests"] = chests
+	dungeons[id] = entry
+	_dirty = true
+
+
+func mark_dungeon_cleared(id: String) -> void:
+	var entry: Dictionary = dungeons.get(id, {})
+	entry["cleared"] = play_time
+	dungeons[id] = entry
+	_dirty = true
+
+
 ## True when something changed since the last save.
 func is_dirty() -> bool:
 	return _dirty or exploration.dirty
@@ -67,7 +112,8 @@ func to_dict() -> Dictionary:
 		if float(gathered[id]) > now:
 			still[id] = gathered[id]  # spots that grew back are forgotten
 	gathered = still
-	return {"exploration": exploration.to_dict(), "shrines": ids, "last_shrine": last_shrine, "gathered": still.duplicate()}
+	return {"exploration": exploration.to_dict(), "shrines": ids, "last_shrine": last_shrine, "gathered": still.duplicate(),
+		"play_time": play_time, "dungeons": dungeons.duplicate(true)}
 
 
 static func from_dict(data: Dictionary) -> WorldProgress:
@@ -84,4 +130,21 @@ static func from_dict(data: Dictionary) -> WorldProgress:
 	if spots is Dictionary:
 		for id: Variant in spots:
 			p.gathered[str(id)] = float(spots[id])
+	p.play_time = float(data.get("play_time", 0.0))
+	var dungeons: Variant = data.get("dungeons", {})
+	if dungeons is Dictionary:
+		for id: Variant in dungeons:
+			var entry: Variant = dungeons[id]
+			if not entry is Dictionary:
+				continue
+			var clean := {}
+			if entry.has("cleared"):
+				clean["cleared"] = float(entry["cleared"])
+			var chests: Variant = entry.get("chests", {})
+			if chests is Dictionary:
+				var opened := {}
+				for chest: Variant in chests:
+					opened[str(chest)] = float(chests[chest])
+				clean["chests"] = opened
+			p.dungeons[str(id)] = clean
 	return p

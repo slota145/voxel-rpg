@@ -420,3 +420,23 @@ SET_FOUND,znalezione %d/3,found %d/3
 ENCHANT_UNKNOWN,Jeszcze nie znaleziony,Not found yet
 ENCHANTS_OTHER,Bez zestawu,Without a set
 ENCHANT_CARD_HINT,"Najedź na enchant albo go dotknij, żeby zobaczyć, co robi.",Point at an enchant or tap it to see what it does.
+ENEMY_KOBOLD_MINER,Kobold z kilofem,Kobold miner
+ENEMY_KOBOLD_SLINGER,Kobold z procą,Kobold slinger
+ENEMY_KOBOLD_CHIEF,Wódz z Dynamitem,Dynamite Chief
+ENEMY_MIMIC,Mimik,Mimic
+DUNGEON_KOBOLD_MINE,Kopalnia Koboldów,Kobold Mine
+DUNGEON_LEVEL,Poziom %d,Level %d
+DUNGEON_CLEARED,Loch oczyszczony!,Dungeon cleared!
+DUNGEON_WAY_OUT,Wyjście na powierzchnię,Way out
+DUNGEON_ROPE,Lina na powierzchnię,Rope to the surface
+CHEST,Skrzynia,Chest
+CHEST_BOSS,Skrzynia wodza,Chief's chest
+MIMIC_SHOUT,Mimik!,Mimic!
+ENTER_BUTTON_PC,Wejdź (E),Enter (E)
+ENTER_BUTTON_TOUCH,Wejdź,Enter
+LEAVE_BUTTON_PC,Wyjdź (E),Leave (E)
+LEAVE_BUTTON_TOUCH,Wyjdź,Leave
+CLIMB_BUTTON_PC,Wspinaj się (E),Climb (E)
+CLIMB_BUTTON_TOUCH,Wspinaj się,Climb
+OPEN_BUTTON_PC,Otwórz (E),Open (E)
+OPEN_BUTTON_TOUCH,Otwórz,Open

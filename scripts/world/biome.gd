@@ -53,3 +53,7 @@ extends Resource
 @export var gather: Array[GatherType] = []
 ## Chance that a gathering cell (GatherSpots.CELL columns) holds a spot.
 @export_range(0.0, 1.0) var gather_chance := 0.0
+
+@export_group("Dungeons")
+## Dungeons whose entrances stand in this biome (one per region at most), see RegionPlaces.DungeonSite.
+@export var dungeons: Array[DungeonType] = []

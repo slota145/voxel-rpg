@@ -1,6 +1,7 @@
 class_name PlayerHud
 extends Control
-## The player's bars in the corner of the screen: level, health, stamina and experience.
+## The player's bars in the corner of the screen: level, health, stamina and experience; in a boss fight
+## (boss set by the World) a wide bar with the boss's name at the top middle of the screen.
 ## Drawn in code; reads PlayerCombat and CharacterLevel every frame.
 
 const HEALTH := Color(0.92, 0.22, 0.26)
@@ -16,6 +17,8 @@ const BADGE := 64.0
 
 var combat: PlayerCombat
 var level: CharacterLevel
+## The boss of the dungeon the player is in (its bar shows while it fights).
+var boss: Enemy
 
 var _shown_health := 1.0  # health share drawn behind the bar, catching up after a hit
 
@@ -70,6 +73,28 @@ func _draw() -> void:
 	var xp := Rect2(x, 59, w * 0.8, 7)
 	_bar_back(xp)
 	_bar_fill(xp, level.xp / float(level.xp_to_next()), XP)
+	if boss_shown():
+		_draw_boss(font)
+
+
+## The boss's bar shows while it is alive and has noticed the player.
+func boss_shown() -> bool:
+	return is_instance_valid(boss) and not boss.is_dead() and boss.state != Enemy.State.IDLE \
+		and boss.state != Enemy.State.RETURN
+
+
+func _draw_boss(font: Font) -> void:
+	var screen := get_viewport_rect().size
+	var w := minf(560.0, screen.x * 0.5)
+	var bar := Rect2(screen.x * 0.5 - w * 0.5 - global_position.x, 150 - global_position.y, w, 20)
+	_bar_back(bar)
+	_bar_fill(bar, boss.vitals.health / boss.vitals.max_health, HEALTH)
+	var text := boss.title()
+	var fs := 24
+	var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var at := Vector2(bar.position.x + (w - tw) * 0.5, bar.position.y - 8)
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, OUTLINE)
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.85, 0.6))
 
 
 ## A rounded dark bar with a thin gold rim.

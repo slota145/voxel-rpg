@@ -73,9 +73,13 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
   `BurningGround` (płonąca ziemia po Feniksie), `StatusView` (wygląd stanów na wrogu), `SetBonuses` (bonusy
   zestawów i co je budzi) z efektami `storm_eye`, `blood_vortex`, `ice_burst`, `root_feast`, `steel_scales`,
   `rock_mail`, `angel_wings`
+- `scripts/dungeons/` – lochy: `DungeonType` (rodzaj lochu: wrogowie, boss, skrzynie, kolory), `DungeonLayout`
+  (sale i tunele z ziarna, bez widoku), `DungeonMesher` (siatka skał i ozdób), `Dungeon` (wnętrze lochu w grze),
+  `DungeonChest` (skrzynia i mimik), `DynamiteChief` (boss z fazami), `FallingRock` (spadające skały)
 - `data/terrain/default.tres` – parametry terenu (morze, góry, tarasy, kolory)
 - `data/gathering/*.tres` – rodzaje złóż (biomy wskazują, co w nich rośnie)
 - `data/loot/` – łup: `default.tres` (szanse, plecak, kolory materiałów), `rarities/`, `items/`, `enchants/`, `sets/` (zestawy enchantów), `legends/`
+- `data/dungeons/*.tres` – rodzaje lochów (biomy wskazują, które w nich stoją)
 - `data/combat/default.tres` – liczby walki, `data/enemies/*.tres` – wrogowie (biomy wskazują, kto w nich żyje)
 - `data/regions/default.tres` – regiony (rozmiar, przedziały poziomów, klimat, sylaby nazw, wioski i kapliczki),
   `data/biomes/*.tres` – biomy (kształt terenu, kolory trawy, gęstość i wygląd drzew, kwiaty, motyle i świetliki)

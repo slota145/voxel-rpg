@@ -16,6 +16,10 @@ extends Node3D
 ## Enchanter (GDD 8): stands on every capital's square (EnchanterView); the Talk button (E) next to it opens the
 ## bag in the enchanter's mode (putting enchants into items for materials, raising their levels).
 ## Developer mode (Options): the pause menu gets a Developer button opening the DevMenu (DevTools).
+## Dungeons (GDD 5.3): their entrances stand in the world (RegionPlaces.DungeonSite, guarded by a camp); the Enter
+## button (E) by the door takes the player into the inside (Dungeon), a separate map deep below with its own dark
+## lighting. Chests give loot, a mimic bites, the boss leaves a chest and a rope up. What was cleared and opened
+## comes back after a while of play (WorldProgress.dungeon_state).
 
 ## Sky colour at the horizon: distant terrain fades into it.
 const HORIZON_COLOR := Color(0.68, 0.86, 1.0)
@@ -38,6 +42,8 @@ const MATERIAL_TEXT := Color(0.75, 0.95, 0.6)
 const GATHER_REACH := 1.9
 ## Standing this close (m) to the enchanter lets the player talk to them.
 const ENCHANTER_REACH := 3.6
+## Standing this close (m) to a dungeon's door lets the player go in.
+const DOOR_REACH := 2.8
 
 var generator: TerrainGenerator
 var loading := true
@@ -79,6 +85,13 @@ var _shrines_root := Node3D.new()
 var _character: Dictionary = {}
 var _character_dirty := false
 var _spawn_position := Vector3.ZERO
+## The dungeon the player is in (null on the surface).
+var dungeon: Dungeon
+## What the Talk button does now: {"kind": "enchanter" | "enter" | "exit" | "rope" | "chest", ...}.
+var _interaction: Dictionary = {}
+var _outdoor_env: Environment
+var _dungeon_env: Environment
+var _critters: Node3D
 
 @onready var _env: WorldEnvironment = %Environment
 @onready var _sun: DirectionalLight3D = %Sun
@@ -150,6 +163,8 @@ func _ready() -> void:
 	_terrain.generator = generator
 	_terrain.target = _player
 	_water.position.y = _player.water_height()
+	_outdoor_env = _env.environment
+	_dungeon_env = _make_dungeon_environment()
 	_apply_quality()
 	progress = Game.saves.load_progress(Game.world_id, Game.character_id)
 	exploration = progress.exploration
@@ -165,8 +180,9 @@ func _ready() -> void:
 	critters.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(critters)
 	critters.setup(generator, _player)
+	_critters = critters
 	_gather_prompt.use_touch(Game.touch_controls())
-	_gather_prompt.talked.connect(open_enchanter)
+	_gather_prompt.talked.connect(use_interaction)
 	_minimap.generator = generator
 	_minimap.exploration = exploration
 	_minimap.target = _player
@@ -204,7 +220,8 @@ func _apply_quality() -> void:
 	var view: float = preset.view
 	_terrain.view_distance = view
 	_sun.shadow_enabled = preset.shadows
-	var env := _env.environment
+	_dungeon_env.glow_enabled = preset.get("glow", true)
+	var env := _outdoor_env
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_light_color = HORIZON_COLOR
@@ -240,6 +257,7 @@ func _process(delta: float) -> void:
 		return
 	if get_tree().paused:
 		return
+	progress.add_play_time(delta)
 	update_loot()
 	update_gathering(delta)
 	_bag_full_shown = maxf(0.0, _bag_full_shown - delta)
@@ -297,6 +315,10 @@ func update_shrines() -> void:
 			_shrine_views[id].queue_free()
 			_shrine_views.erase(id)
 	_minimap.shrines = minimap_shrines
+	var doors: Array[Vector2i] = []
+	for site in generator.places.dungeons_near(generator, column, sight):
+		doors.append(site.door())
+	_minimap.dungeons = doors
 	_update_enchanters(column, sight)
 
 
@@ -324,6 +346,177 @@ func near_enchanter() -> EnchanterView:
 		if is_instance_valid(view) and view.global_position.distance_to(_player.global_position) <= ENCHANTER_REACH:
 			return view
 	return null
+
+
+## The Talk button (or E) was pressed: talks to the enchanter, enters or leaves a dungeon, opens a chest.
+func use_interaction() -> void:
+	if loading or paused or dead:
+		return
+	match str(_interaction.get("kind", "")):
+		"enchanter":
+			open_enchanter()
+		"enter":
+			enter_dungeon(_interaction["site"])
+		"exit", "rope":
+			leave_dungeon()
+		"chest":
+			if dungeon and is_instance_valid(_interaction["chest"]):
+				dungeon.open_chest(_interaction["chest"])
+	_interaction = {}
+
+
+## The dungeon whose door the player stands by, or null.
+func near_dungeon_door() -> RegionPlaces.DungeonSite:
+	var bs := generator.config.block_size
+	var me := _player.global_position
+	for site in generator.places.dungeons_near(generator, player_column(), 60.0):
+		var door := Vector2((site.door().x + 0.5) * bs, (site.door().y + 0.5) * bs)
+		if door.distance_to(Vector2(me.x, me.z)) <= DOOR_REACH:
+			return site
+	return null
+
+
+## Goes into a dungeon: the surface is hidden, the inside built deep below, the player stands in its hall.
+func enter_dungeon(site: RegionPlaces.DungeonSite) -> void:
+	if dungeon or dead or loading:
+		return
+	_stop_gathering()
+	spawner.active = false
+	spawner.clear_all()
+	animals.active = false
+	animals.clear_all()
+	var state := progress.dungeon_state(site.id, site.type.reset_time)
+	dungeon = Dungeon.new()
+	dungeon.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(dungeon)
+	dungeon.setup(site, generator.world_seed, combat_config, _player, state["opened"], state["cleared"],
+		generator.config.block_size)
+	dungeon.enemy_killed.connect(_on_enemy_killed)
+	dungeon.chest_opened.connect(_on_chest_opened)
+	dungeon.mimic_defeated.connect(_on_mimic_defeated)
+	dungeon.boss_defeated.connect(_on_boss_defeated)
+	_player.dungeon = dungeon.layout
+	_player.velocity = Vector3.ZERO
+	_player.global_position = dungeon.layout.world_at(dungeon.layout.start) + Vector3(0, 0.05, 0)
+	_player.visual.rotation.y = 0.0
+	_player.camera_rig.yaw = 0.0
+	_set_underground(true)
+	_hud.boss = dungeon.boss
+	_banner.show_message(site.display_name(), tr("DUNGEON_LEVEL") % site.level)
+	Sfx.play(self, "dungeon_enter", null, -4.0, 0.0)
+	_update_hud()
+
+
+## Back to the surface, in front of the dungeon's door.
+func leave_dungeon() -> void:
+	if dungeon == null:
+		return
+	var site := dungeon.site
+	_close_dungeon()
+	var bs := generator.config.block_size
+	var spot := site.door() - site.dir * 3
+	_player.velocity = Vector3.ZERO
+	_player.global_position = Vector3((spot.x + 0.5) * bs, generator.height_at(spot.x, spot.y) * bs + 0.05, (spot.y + 0.5) * bs)
+	var yaw := atan2(float(site.dir.x), float(site.dir.y))
+	_player.visual.rotation.y = yaw
+	_player.camera_rig.yaw = yaw
+	spawner.active = not enemies_off and not dead
+	animals.active = not enemies_off and not dead
+	Sfx.play(self, "dungeon_enter", null, -6.0, 0.0)
+	save_progress()
+	_update_hud()
+
+
+func _close_dungeon() -> void:
+	if dungeon == null:
+		return
+	dungeon.queue_free()
+	dungeon = null
+	_player.dungeon = null
+	_hud.boss = null
+	_interaction = {}
+	_set_underground(false)
+
+
+## Hides the surface (land, sea, sun, plants, shrines) under ground and lights the dungeon its own way.
+func _set_underground(under: bool) -> void:
+	_terrain.visible = not under
+	_water.visible = not under
+	_sun.visible = not under
+	gathering.visible = not under
+	_critters.visible = not under
+	_shrines_root.visible = not under
+	_env.environment = _dungeon_env if under else _outdoor_env
+
+
+func _make_dungeon_environment() -> Environment:
+	var env := _env.environment.duplicate() as Environment
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.02, 0.015, 0.012)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.58, 0.55, 0.55)
+	env.ambient_light_energy = 0.55
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_color = Color(0.07, 0.05, 0.04)
+	env.fog_depth_begin = 12.0
+	env.fog_depth_end = 48.0
+	env.fog_depth_curve = 1.2
+	env.fog_sun_scatter = 0.0
+	return env
+
+
+## The prompt inside a dungeon: the way out, the rope, a chest.
+func _update_dungeon_prompt() -> void:
+	_interaction = {} if dead or loading else dungeon.interaction_at(_player.global_position)
+	match str(_interaction.get("kind", "")):
+		"exit":
+			_gather_prompt.show_talk("DUNGEON_WAY_OUT", "LEAVE")
+		"rope":
+			_gather_prompt.show_talk("DUNGEON_ROPE", "CLIMB")
+		"chest":
+			var chest: DungeonChest = _interaction["chest"]
+			_gather_prompt.show_talk("CHEST_BOSS" if chest.boss else "CHEST", "OPEN")
+		_:
+			_gather_prompt.show_for(null)
+			return
+	if Input.is_action_just_pressed("interact"):
+		use_interaction()
+
+
+func _on_chest_opened(chest: DungeonChest) -> void:
+	var t := dungeon.site.type
+	var loot: Dictionary
+	if chest.boss:
+		loot = loot_roller.chest(dungeon.level, t.boss_items, t.boss_rarity, t.boss_enchant, loot_rng)
+	else:
+		loot = loot_roller.chest(dungeon.level, loot_rng.randi_range(t.chest_items.x, t.chest_items.y), 0, t.chest_enchant, loot_rng)
+	var mats := {LootConfig.material_id("ore", loot_config.tier_of(dungeon.level)): loot_rng.randi_range(2, 4)}
+	var front := chest.global_basis * Vector3(0, 0, -1.0)
+	drop_bag(loot["items"], chest.global_position + front, mats)
+	if loot["enchant"]:
+		find_enchant(loot["enchant"])
+	progress.mark_chest_opened(dungeon.site.id, chest.info.id)
+	save_progress()
+
+
+func _on_mimic_defeated(enemy: Enemy) -> void:
+	var t := dungeon.site.type
+	var loot := loot_roller.chest(dungeon.level, t.mimic_items, t.mimic_rarity, t.mimic_enchant, loot_rng)
+	drop_bag(loot["items"], enemy.global_position)
+	if loot["enchant"]:
+		find_enchant(loot["enchant"])
+	progress.mark_chest_opened(dungeon.site.id, Dungeon.mimic_chest(enemy))
+	save_progress()
+
+
+func _on_boss_defeated(_enemy: Enemy) -> void:
+	progress.mark_dungeon_cleared(dungeon.site.id)
+	_hud.boss = null
+	_banner.show_message(tr("DUNGEON_CLEARED"), dungeon.site.display_name())
+	Sfx.play(self, "level_up", null, -2.0, 0.0)
+	save_progress()
 
 
 ## Opens the bag in the enchanter's mode (the Talk button next to them; anywhere in developer mode).
@@ -357,6 +550,7 @@ func travel_to(shrine: RegionPlaces.Shrine) -> void:
 
 ## Puts the player at a column (facing north) and waits for the land there to be built.
 func _place_player(spot: Vector2i, loading_text: String) -> void:
+	_close_dungeon()
 	var bs := generator.config.block_size
 	spawner.active = false
 	spawner.clear_all()
@@ -492,7 +686,7 @@ func set_paused(value: bool) -> void:
 
 
 func open_map() -> void:
-	if loading or paused or dead or _map.is_open() or _inventory_screen.is_open():
+	if loading or paused or dead or dungeon or _map.is_open() or _inventory_screen.is_open():
 		return
 	reveal_around_player()
 	_map.open()
@@ -512,7 +706,7 @@ func _update_hud() -> void:
 	if paused or map:
 		_gather_prompt.hide()
 	_bag_button.visible = not paused and not map
-	_minimap.visible = not paused and not map
+	_minimap.visible = not paused and not map and dungeon == null
 	_hud.visible = not paused and not map
 	_touch.visible = Game.touch_controls() and not paused and not map and not dead
 	_touch.release_all()
@@ -617,15 +811,28 @@ func dev_open_enchanter() -> void:
 
 ## Gathers while the button (or E) is held next to a spot, standing still and not fighting.
 func update_gathering(delta: float) -> void:
+	if dungeon:
+		_update_dungeon_prompt()
+		return
 	var near: GatherNode = null
 	if not dead and not loading:
 		near = gathering.nearest(_player.global_position, GATHER_REACH)
 	if near == null and not dead and not loading and near_enchanter():
 		_stop_gathering()
+		_interaction = {"kind": "enchanter"}
 		_gather_prompt.show_talk("ENCHANTER")
 		if Input.is_action_just_pressed("interact"):
-			open_enchanter()
+			use_interaction()
 		return
+	var door := near_dungeon_door() if near == null and not dead and not loading else null
+	if door:
+		_stop_gathering()
+		_interaction = {"kind": "enter", "site": door}
+		_gather_prompt.show_talk(door.type.name_key, "ENTER")
+		if Input.is_action_just_pressed("interact"):
+			use_interaction()
+		return
+	_interaction = {}
 	_gather_prompt.show_for(near)
 	var holding := _gather_prompt.holding or Input.is_action_pressed("interact")
 	var still := Vector2(_player.velocity.x, _player.velocity.z).length() < 0.6
