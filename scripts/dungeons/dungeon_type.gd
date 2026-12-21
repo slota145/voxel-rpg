@@ -43,6 +43,9 @@ extends Resource
 @export_range(0.0, 1.0) var chest_enchant := 0.08
 @export_range(0.0, 1.0) var mimic_enchant := 0.2
 @export_range(0.0, 1.0) var boss_enchant := 0.4
+## Enchant sets (ids) this dungeon favours, and the share of its enchants that come from them.
+@export var enchant_sets: Array[String] = []
+@export_range(0.0, 1.0) var set_share := 0.5
 
 @export_group("Look")
 @export var rock_color := Color(0.46, 0.45, 0.47)

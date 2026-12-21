@@ -15,3 +15,5 @@ enemies = Array[ExtResource("2_et")]([ExtResource("3_mi"), ExtResource("3_mi"), 
 guards = Array[ExtResource("2_et")]([ExtResource("3_mi"), ExtResource("4_sl")])
 boss = ExtResource("5_ch")
 mimic = ExtResource("6_mm")
+enchant_sets = Array[String](["earth", "fire", "steel"])
+set_share = 0.5
