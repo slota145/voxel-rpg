@@ -412,3 +412,11 @@ ENCHANT_BLINDING_FLASH,Oślepiający Błysk,Blinding Flash
 ENCHANT_BLINDING_FLASH_EFFECT,"blok ma %d%% szans rozbłysnąć światłem, które rani i oślepia wrogów przed tobą (po parowaniu mocniej)",a block has a %d%% chance to flare up with light that hurts and dazzles enemies ahead (more after a parry)
 ENCHANT_LIGHT_TRAIL,Świetlisty Ślad,Trail of Light
 ENCHANT_LIGHT_TRAIL_EFFECT,"przewrót ma %d%% szans zostawić świetlistą kopię ciebie, która po chwili wybucha blaskiem, raniąc i oślepiając wrogów","a roll has a %d%% chance to leave a shining copy of you that soon bursts into light, hurting and dazzling enemies"
+ENCHANT_CHOOSE,Wybierz enchant do tego slotu:,Choose an enchant for this slot:
+ENCHANT_PRICE,Cena:,Price:
+ENCHANT_PUT,Włóż,Put in
+ENCHANT_WORN_CHANCE,Szansa ze wszystkiego na tobie: %d%%,Chance from everything you wear: %d%%
+SET_FOUND,znalezione %d/3,found %d/3
+ENCHANT_UNKNOWN,Jeszcze nie znaleziony,Not found yet
+ENCHANTS_OTHER,Bez zestawu,Without a set
+ENCHANT_CARD_HINT,"Najedź na enchant albo go dotknij, żeby zobaczyć, co robi.",Point at an enchant or tap it to see what it does.

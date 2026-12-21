@@ -2,6 +2,20 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Ikonki enchantów i nowy wygląd zaklinacza
+
+- Każdy enchant i każdy bonus zestawu ma **własną ikonkę** w kolorze zestawu (na razie rysowaną w grze;
+  ładniejsze obrazki przyjdą później). Bonusy zestawów mają dodatkową złotą ramkę.
+- **Sloty w przedmiocie to teraz kwadraty**: pusty slot ma przerywaną ramkę (u zaklinacza z plusem),
+  pełny pokazuje ikonkę enchantu i jego poziom.
+- **Najedź na ikonkę albo ją dotknij**, a obok pojawi się karta: nazwa, poziom, zestaw, co enchant robi
+  i ile kopii brakuje do następnego poziomu.
+- **U zaklinacza** wybierasz enchant z ikonek, karta pokazuje cenę, a przycisk „Włóż” wkłada go dopiero
+  po potwierdzeniu. Wyjmowanie i ulepszanie też jest na karcie.
+- **Kolekcja** układa zestawy w dwóch kolumnach: ikonka bonusu, trzy ikonki enchantów z poziomem i paskiem
+  kopii, a nieznalezione jako „?”.
+- Pod liczbami postaci widać ikonki noszonych enchantów z ich szansą i obudzone bonusy zestawów.
+
 ## Bonusy zestawów zbroi
 
 Trzy enchanty jednego zestawu na jednym kawałku zbroi budzą teraz jego bonus:
