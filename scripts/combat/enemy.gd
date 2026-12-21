@@ -309,6 +309,11 @@ func _show_status() -> void:
 		_status_view.setup(status, type.size, _model_height())
 
 
+## How far up its guard is (a shield-bearer's shield: 1 up, 0 down); others have none.
+func guard() -> float:
+	return 0.0
+
+
 ## Knocked off balance (a parry or a heavy hit): stops its attack and is open to hits.
 func stagger() -> void:
 	if is_dead():
@@ -701,6 +706,12 @@ func _build_model() -> void:
 			BugModels.beetle(self, body, alt, detail)
 		"larva":
 			BugModels.larva(self, body, alt, detail)
+		"skeleton":
+			UndeadModels.skeleton(self, body, alt, detail)
+		"ghoul":
+			UndeadModels.ghoul(self, body, alt, _glow(type.detail_color, 1.8))
+		"colossus":
+			UndeadModels.colossus(self, body, alt, detail)
 		"golem":
 			var b := _part("body", Vector3(s * 0.95, s * 0.85, s * 0.7), Vector3(0, s * 0.85, 0), body)
 			_part("moss", Vector3(s * 0.7, s * 0.14, s * 0.5), Vector3(0, s * 0.48, 0), _material(Color(0.36, 0.58, 0.3)), b)
@@ -927,6 +938,12 @@ func _model_height() -> float:
 			return type.size * 1.05
 		"larva":
 			return type.size * 0.6
+		"skeleton":
+			return type.size * 1.3
+		"ghoul":
+			return type.size * 1.1
+		"colossus":
+			return type.size * 1.8
 	return type.size * 0.95
 
 
@@ -1047,7 +1064,14 @@ func _animate(delta: float, speed: float) -> void:
 			var ears := sin(_time * 3.0) * 0.1 + (0.5 if state == State.FLEE else 0.0)
 			_parts["ear_l"].rotation.x = lerp_angle(_parts["ear_l"].rotation.x, ears, w)
 			_parts["ear_r"].rotation.x = lerp_angle(_parts["ear_r"].rotation.x, ears, w)
-		"golem":
+		"skeleton":
+			_animate_goblin(w, speed)
+			UndeadModels.animate_skeleton(self, w, guard())
+		"ghoul":
+			_animate_goblin(w, speed)
+			var gape := 0.1 + (0.5 if state == State.WINDUP or state == State.STRIKE else absf(sin(_time * 5.0)) * 0.15)
+			_parts["jaw"].rotation.x = lerp_angle(_parts["jaw"].rotation.x, gape, w)
+		"golem", "colossus":
 			var raise := 0.0
 			if state == State.WINDUP:
 				raise = minf(1.0, _t / type.windup)

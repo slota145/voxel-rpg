@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_type.gd" id="1_et"]
+
+[resource]
+script = ExtResource("1_et")
+id = "ghoul"
+name_key = "ENEMY_GHOUL"
+health = 30.0
+damage = 10.0
+speed = 4.6
+notice_range = 14.0
+attack_range = 3.6
+hit_radius = 1.2
+windup = 0.5
+recover = 0.6
+cooldown = 0.9
+behaviour = "ghoul"
+drops = {"leather": Vector2i(1, 2)}
+drops_chance = 0.4
+model = "ghoul"
+size = 1.0
+color = Color(0.38, 0.47, 0.36, 1)
+alt_color = Color(0.3, 0.27, 0.25, 1)
+detail_color = Color(1, 0.85, 0.3, 1)

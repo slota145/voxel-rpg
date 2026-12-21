@@ -29,6 +29,12 @@ const HAY := Color(0.86, 0.72, 0.38)
 const SOIL := Color(0.4, 0.28, 0.18)
 const CABBAGE := Color(0.42, 0.68, 0.3)
 const PUMPKIN := Color(0.92, 0.52, 0.16)
+const GRAVE_STONE := Color(0.6, 0.6, 0.62)
+const SLATE := Color(0.27, 0.28, 0.32)
+const BONE := Color(0.88, 0.85, 0.76)
+const MOSS := Color(0.34, 0.48, 0.3)
+const DEAD_WOOD := Color(0.3, 0.26, 0.24)
+const GHOST_GLOW := Color(0.5, 1.0, 0.75, GLOW_ALPHA)
 ## How far details stick out of a wall (blocks).
 const RELIEF := 0.15
 
@@ -240,6 +246,10 @@ static func add_props(props: Array[RegionPlaces.Prop], origin: Vector2i, bs: flo
 				_farm_prop(box, prop, x, z, float(prop.height))
 			"field_fence":
 				_field_fence(box, prop, origin)
+			"graveyard_wall":
+				_graveyard_wall(box, prop, origin)
+			"crypt", "grave", "dead_tree", "grave_lamp":
+				_graveyard_prop(box, prop, x, z, float(prop.height))
 			"fence":
 				var rx0 := float(prop.rect.position.x - origin.x)
 				var rz0 := float(prop.rect.position.y - origin.y)
@@ -331,6 +341,158 @@ static func _mine_prop(box: Callable, prop: RegionPlaces.Prop, x: float, z: floa
 			t.call(Vector3(1.2, 0.6, -0.4), Vector3(1.8, 1.2, 0.2), ORE_GLOW)
 			t.call(Vector3(-0.9, 1.5, 0.6), Vector3(-0.4, 2.0, 1.1), ORE_GLOW)
 			t.call(Vector3(0.1, 2.3, -0.2), Vector3(0.5, 2.8, 0.2), ORE_GLOW)
+
+
+## A graveyard's low stone wall with an iron railing on top and pillars along it; a gate in the middle of the side
+## facing dir between two tall pillars, its iron wings standing open.
+static func _graveyard_wall(box: Callable, prop: RegionPlaces.Prop, origin: Vector2i) -> void:
+	var y := float(prop.height)
+	var x0 := float(prop.rect.position.x - origin.x)
+	var z0 := float(prop.rect.position.y - origin.y)
+	var x1 := x0 + prop.rect.size.x
+	var z1 := z0 + prop.rect.size.y
+	var gate := 3.0
+	var sides := [[x0, x1, z0, true, prop.dir == Vector2i(0, -1), -1.0], [x0, x1, z1, true, prop.dir == Vector2i(0, 1), 1.0],
+		[z0, z1, x0, false, prop.dir == Vector2i(-1, 0), -1.0], [z0, z1, x1, false, prop.dir == Vector2i(1, 0), 1.0]]
+	var at := func(along: float, fixed: float, along_x: bool) -> Vector2:
+		return Vector2(along, fixed) if along_x else Vector2(fixed, along)
+	var piece := func(a: float, b: float, fixed: float, along_x: bool, y0: float, y1: float, half: float, color: Color) -> void:
+		var p: Vector2 = at.call(a, fixed - half, along_x)
+		var q: Vector2 = at.call(b, fixed + half, along_x)
+		box.call(Vector3(minf(p.x, q.x), y0, minf(p.y, q.y)), Vector3(maxf(p.x, q.x), y1, maxf(p.y, q.y)), color)
+	for side: Array in sides:
+		var a: float = side[0]
+		var b: float = side[1]
+		var fixed: float = side[2]
+		var along_x: bool = side[3]
+		var out: float = side[5]
+		var parts: Array[Vector2] = [Vector2(a, b)]
+		if side[4]:
+			var mid := (a + b) * 0.5
+			parts = [Vector2(a, mid - gate), Vector2(mid + gate, b)]
+			# the gate's pillars with stone balls, and its iron wings standing open outwards
+			for k: float in [mid - gate, mid + gate]:
+				piece.call(k - 0.7, k + 0.7, fixed, along_x, y, y + 4.2, 0.7, GRAVE_STONE.darkened(0.08))
+				piece.call(k - 0.85, k + 0.85, fixed, along_x, y + 4.2, y + 4.5, 0.85, GRAVE_STONE)
+				piece.call(k - 0.4, k + 0.4, fixed, along_x, y + 4.5, y + 5.3, 0.4, GRAVE_STONE.lightened(0.08))
+				var wing := 2.6
+				for bar in 7:
+					var o := fixed + out * (0.8 + bar * wing / 6.0)
+					var inner := k + (0.75 if k < mid else -0.75)
+					piece.call(inner - 0.06, inner + 0.06, o, along_x, y, y + 3.4, 0.06, IRON)
+				var inner2 := k + (0.75 if k < mid else -0.75)
+				for rail: float in [0.4, 1.7, 3.2]:
+					var p: Vector2 = at.call(inner2 - 0.07, fixed + out * 0.8, along_x)
+					var q: Vector2 = at.call(inner2 + 0.07, fixed + out * (0.8 + wing), along_x)
+					box.call(Vector3(minf(p.x, q.x), y + rail, minf(p.y, q.y)), Vector3(maxf(p.x, q.x), y + rail + 0.18, maxf(p.y, q.y)), IRON)
+		for part in parts:
+			piece.call(part.x, part.y, fixed, along_x, y, y + 1.4, 0.4, GRAVE_STONE.darkened(0.12))
+			piece.call(part.x, part.y, fixed, along_x, y + 1.4, y + 1.6, 0.5, GRAVE_STONE)
+			var k := part.x
+			while k <= part.y + 0.01:
+				piece.call(k - 0.6, k + 0.6, fixed, along_x, y, y + 2.6, 0.6, GRAVE_STONE.darkened(0.05))
+				piece.call(k - 0.7, k + 0.7, fixed, along_x, y + 2.6, y + 2.85, 0.7, GRAVE_STONE)
+				k += 6.0
+			k = part.x + 0.8
+			while k < part.y - 0.4:
+				piece.call(k - 0.06, k + 0.06, fixed, along_x, y + 1.6, y + 3.0, 0.06, IRON)
+				piece.call(k - 0.1, k + 0.1, fixed, along_x, y + 3.0, y + 3.25, 0.1, IRON.darkened(0.2))
+				k += 0.8
+			piece.call(part.x, part.y, fixed, along_x, y + 2.7, y + 2.85, 0.07, IRON)
+
+
+## The things of a graveyard (turned by dir: forward towards the crypt's back).
+static func _graveyard_prop(box: Callable, prop: RegionPlaces.Prop, x: float, z: float, g: float) -> void:
+	var t := func(a: Vector3, b: Vector3, color: Color, bottom := false) -> void:
+		_turned(box, x, z, prop.dir, a + Vector3(0, g, 0), b + Vector3(0, g, 0), color, bottom)
+	var stone := GRAVE_STONE
+	match prop.kind:
+		"crypt":
+			# the column is the middle of the front: the front wall stands half a block back (forward -0.5)
+			var w := float(RegionPlaces.CRYPT_HALF) + 0.5
+			var d := float(RegionPlaces.CRYPT_DEPTH) - 0.5
+			t.call(Vector3(-w - 0.6, 0, -1.4), Vector3(w + 0.6, 0.6, d + 0.6), stone.darkened(0.2))
+			t.call(Vector3(-2.4, 0, -2.4), Vector3(2.4, 0.3, -1.4), stone.darkened(0.15))
+			# walls in courses of two shades, a darker foot
+			for course in 7:
+				var y0 := 0.6 + course * 1.05
+				var shade := stone.darkened(0.04 if course % 2 == 0 else 0.1)
+				t.call(Vector3(-w, y0, -0.5), Vector3(w, y0 + 1.05, d), shade)
+			# moss on the walls' foot
+			for k in 5:
+				var a := -w + 1.0 + k * 2.7
+				t.call(Vector3(a, 0.6, -0.56), Vector3(a + 1.2, 1.2 + (k % 2) * 0.5, -0.5), MOSS)
+			# the doorway: dark, steps going down into it
+			t.call(Vector3(-1.9, 0.6, -0.58), Vector3(1.9, 5.4, -0.52), DARK)
+			for step in 3:
+				t.call(Vector3(-1.9, 0.6 + step * 0.01, -0.6), Vector3(1.9, 0.62 + step * 0.01, -0.58), Color(0.12, 0.12, 0.13))
+				t.call(Vector3(-1.9, 1.2 + step * 0.6, -0.6), Vector3(1.9, 1.24 + step * 0.6, -0.59), Color(0.09, 0.09, 0.1))
+			for k: float in [-1.0, 1.0]:
+				t.call(Vector3(k * 2.5 - 0.5, 0.6, -1.3), Vector3(k * 2.5 + 0.5, 6.0, -0.5), stone.lightened(0.06))
+				t.call(Vector3(k * 2.5 - 0.6, 0.6, -1.4), Vector3(k * 2.5 + 0.6, 1.0, -0.4), stone.darkened(0.1))
+				# corner columns
+				t.call(Vector3(k * w - 0.6, 0.6, -1.3), Vector3(k * w + 0.6, 8.0, -0.4), stone.lightened(0.1))
+				# green lanterns by the door
+				t.call(Vector3(k * 3.4 - 0.08, 3.8, -1.6), Vector3(k * 3.4 + 0.08, 4.2, -0.5), IRON)
+				t.call(Vector3(k * 3.4 - 0.35, 3.0, -1.95), Vector3(k * 3.4 + 0.35, 3.9, -1.25), GHOST_GLOW, true)
+				t.call(Vector3(k * 3.4 - 0.45, 3.9, -2.05), Vector3(k * 3.4 + 0.45, 4.1, -1.15), IRON)
+			t.call(Vector3(-3.3, 6.0, -1.4), Vector3(3.3, 6.8, -0.5), stone.lightened(0.1))
+			# a skull over the door
+			t.call(Vector3(-0.6, 6.9, -0.75), Vector3(0.6, 7.9, -0.5), BONE)
+			t.call(Vector3(-0.45, 6.75, -0.7), Vector3(0.45, 6.95, -0.5), BONE.darkened(0.1))
+			t.call(Vector3(-0.42, 7.25, -0.78), Vector3(-0.12, 7.55, -0.74), DARK)
+			t.call(Vector3(0.12, 7.25, -0.78), Vector3(0.42, 7.55, -0.74), DARK)
+			# the roof: a cornice and a stepped gable from front to back
+			t.call(Vector3(-w - 0.8, 8.0, -1.6), Vector3(w + 0.8, 8.5, d + 0.8), stone.darkened(0.15), true)
+			var widths: Array[float] = [w + 0.4, w - 1.6, w - 3.6, w - 5.2]
+			for k in widths.size():
+				t.call(Vector3(-widths[k], 8.5 + k * 0.6, -1.3), Vector3(widths[k], 9.1 + k * 0.6, d + 0.5), SLATE.lightened(0.04 * (k % 2)))
+			t.call(Vector3(-0.3, 10.9, -1.35), Vector3(0.3, 12.6, -0.95), stone)
+			t.call(Vector3(-0.9, 11.9, -1.35), Vector3(0.9, 12.3, -0.95), stone)
+		"grave":
+			var soil := SOIL.darkened(0.15)
+			t.call(Vector3(-0.9, 0, -1.4), Vector3(0.9, 0.3, 1.4), soil)
+			t.call(Vector3(-0.7, 0.3, -1.1), Vector3(0.7, 0.42, 1.1), soil.lightened(0.06))
+			var shape := prop.rect.position.x
+			var h := TerrainGenerator.hash_of(prop.column.x * 3, prop.column.y * 5)
+			stone = GRAVE_STONE.darkened(float(h % 20) / 100.0)
+			match shape:
+				0:
+					t.call(Vector3(-0.8, 0, 1.55), Vector3(0.8, 1.9, 1.95), stone)
+					t.call(Vector3(-0.55, 1.9, 1.55), Vector3(0.55, 2.2, 1.95), stone)
+					t.call(Vector3(-0.4, 1.1, 1.5), Vector3(0.4, 1.2, 1.55), stone.darkened(0.25))
+				1:
+					t.call(Vector3(-0.2, 0, 1.6), Vector3(0.2, 2.5, 1.95), stone)
+					t.call(Vector3(-0.8, 1.6, 1.6), Vector3(0.8, 2.0, 1.95), stone)
+				2:
+					t.call(Vector3(-0.9, 0, 1.5), Vector3(0.9, 0.4, 2.1), stone.darkened(0.1))
+					t.call(Vector3(-0.55, 0.4, 1.6), Vector3(0.55, 2.7, 2.0), stone)
+					t.call(Vector3(-0.3, 2.7, 1.65), Vector3(0.3, 3.1, 1.95), stone.lightened(0.05))
+				_:
+					t.call(Vector3(-0.8, 0, 1.55), Vector3(0.8, 1.0, 1.95), stone)
+					t.call(Vector3(-0.8, 0.3, 0.6), Vector3(0.2, 0.62, 1.1), stone.darkened(0.05))
+			if h % 3 == 0:
+				t.call(Vector3(-0.8, 0.8, 1.48), Vector3(0.1, 1.1, 1.55), MOSS)
+			if h % 4 == 1:
+				# a candle burning at the foot of the headstone
+				t.call(Vector3(0.35, 0.42, 1.2), Vector3(0.55, 0.9, 1.4), BONE)
+				t.call(Vector3(0.39, 0.9, 1.24), Vector3(0.51, 1.12, 1.36), GHOST_GLOW)
+		"dead_tree":
+			t.call(Vector3(-0.4, 0, -0.4), Vector3(0.4, 6.0, 0.4), DEAD_WOOD)
+			t.call(Vector3(-0.6, 0, -0.6), Vector3(0.6, 0.6, 0.6), DEAD_WOOD.darkened(0.15))
+			for k in 4:
+				var a := Vector2.from_angle(k * 1.7 + 0.4)
+				var y := 3.2 + k * 0.8
+				var reach := 2.6 - k * 0.4
+				var p := Vector3(a.x * 0.3, y, a.y * 0.3)
+				var q := Vector3(a.x * reach, y + 0.3, a.y * reach)
+				t.call(Vector3(minf(p.x, q.x) - 0.15, y, minf(p.z, q.z) - 0.15), Vector3(maxf(p.x, q.x) + 0.15, y + 0.3, maxf(p.z, q.z) + 0.15), DEAD_WOOD)
+				t.call(Vector3(q.x - 0.15, y + 0.3, q.z - 0.15), Vector3(q.x + 0.15, y + 1.3, q.z + 0.15), DEAD_WOOD.lightened(0.05))
+		"grave_lamp":
+			t.call(Vector3(-0.15, 0, -0.15), Vector3(0.15, 3.6, 0.15), IRON)
+			t.call(Vector3(-0.35, 3.6, -0.35), Vector3(0.35, 4.4, 0.35), GHOST_GLOW, true)
+			t.call(Vector3(-0.45, 4.4, -0.45), Vector3(0.45, 4.6, 0.45), IRON)
+			t.call(Vector3(-0.1, 4.6, -0.1), Vector3(0.1, 4.9, 0.1), IRON)
 
 
 ## A field's fence: posts and two rails, with a gate gap in the middle of the side facing dir.

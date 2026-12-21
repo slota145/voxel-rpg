@@ -4,6 +4,8 @@ extends RefCounted
 ## straight timbered tunnels, and the boss's room at the end. Rooms have ragged rock edges; some have stacks of
 ## crates (slingers stand on them), lanterns, glowing veins and crystals, scaffolding and carts.
 ## What lives where and where the chests are (one may be a mimic) is chosen here too.
+## A crypt (DungeonType.style "crypt", the necropolis) has straight stone walls instead, square pillars along them,
+## sarcophagi, stone platforms for the archers, burial niches, bones and candles, and arches along the tunnels.
 ## A grid of cells (one cell = one block column): each open cell has a floor height and a ceiling height
 ## (blocks); closed ones are rock. Coordinates: cells (x, z) from the grid's corner; heights in blocks.
 ## The world puts the grid somewhere (origin) and asks it for the ground under a point (ground_y).
@@ -54,6 +56,9 @@ class Chest:
 ## A thing standing in the dungeon: "lantern" (on a post, a light), "support" (posts and a beam across a tunnel,
 ## along dir), "rails" (from cell, length along dir), "cart", "vein" (glowing ore in a wall: dir points into the
 ## rock), "crystal" (a glowing cluster on the floor), "scaffold" (along a wall: dir points into the rock).
+## In a crypt the same kinds look different (DungeonMesher: candles, stone arches, burial niches, bones), and there
+## are also "pillar" (its foot and top around a 2x2 pillar from cell) and "tomb" (a sarcophagus' lid on the raised
+## cells from cell, length along dir).
 class Deco:
 	extends RefCounted
 	var kind := ""
@@ -286,6 +291,10 @@ func _free(room: Rect2i, tunnel: Rect2i) -> bool:
 	return true
 
 
+func is_crypt() -> bool:
+	return type.style == "crypt"
+
+
 func _carve() -> void:
 	var cells := size.x * size.y
 	floor_heights.resize(cells)
@@ -301,13 +310,16 @@ func _carve() -> void:
 			for x in range(r.position.x, r.end.x):
 				var edge := mini(mini(x - r.position.x, r.end.x - 1 - x), mini(z - r.position.y, r.end.y - 1 - z))
 				var n := _noise.get_noise_2d(x, z)
-				if edge < RAGGED and n > -0.4 + 0.38 * edge:
+				if not is_crypt() and edge < RAGGED and n > -0.4 + 0.38 * edge:
 					continue
 				var i := index(Vector2i(x, z))
 				floor_heights[i] = 0
 				owners[i] = room.index
-				# the roof bulges up away from the walls
-				ceilings[i] = top - 3 + mini(edge, 3) + roundi((_noise.get_noise_2d(x * 2 + 100, z * 2) + 1.0) * 1.0)
+				if is_crypt():
+					ceilings[i] = top - 2 + mini(edge, 2)  # a low vault
+				else:
+					# the roof bulges up away from the walls
+					ceilings[i] = top - 3 + mini(edge, 3) + roundi((_noise.get_noise_2d(x * 2 + 100, z * 2) + 1.0) * 1.0)
 	for t in tunnels:
 		for z in range(t.position.y, t.end.y):
 			for x in range(t.position.x, t.end.x):
@@ -322,20 +334,30 @@ func _fill() -> void:
 	for room in rooms:
 		match room.kind:
 			Kind.HALL:
+				if is_crypt():
+					_add_pillars(room, [])
+					_add_tomb(room)
 				_decorate(room, false)
-				_add_cart(room)
+				if not is_crypt():
+					_add_cart(room)
 			Kind.FIGHT:
-				_decorate(room, _rng.randf() < 0.5)
+				if is_crypt():
+					_add_pillars(room, [])
+					for k in _rng.randi_range(1, 2):
+						_add_tomb(room)
+				_decorate(room, not is_crypt() and _rng.randf() < 0.5)
 				_populate(room)
 				for k in _rng.randi_range(type.room_chests.x, type.room_chests.y):
 					chest_rooms.append(room.index)
-				if _rng.randf() < 0.5:
+				if not is_crypt() and _rng.randf() < 0.5:
 					_add_cart(room)
 			Kind.BOSS:
-				_decorate(room, false)
 				var c := room.rect.get_center()
 				var away := c - room.entry
 				var step := Vector2i(signi(away.x), 0) if absi(away.x) > absi(away.y) else Vector2i(0, signi(away.y))
+				if is_crypt():
+					_add_pillars(room, [c, c + step * 6, c + step * 11])
+				_decorate(room, false)
 				boss_cell = c + step * 6
 				boss_chest = Chest.new()
 				boss_chest.id = "boss"
@@ -531,6 +553,67 @@ func _decorate(room: Room, scaffold: bool) -> void:
 			decos.append(s)
 
 
+## Square stone pillars (2x2 cells of rock) in two rows along a crypt room's longer walls, away from the tunnels'
+## mouths and from the given cells (the boss's place, its chest, the rope).
+func _add_pillars(room: Room, keep_free: Array) -> void:
+	var r := room.rect
+	var along_x := r.size.x >= r.size.y
+	var length := r.size.x if along_x else r.size.y
+	var inset := 5
+	for side in 2:
+		var k := 5
+		while k < length - 6:
+			var c: Vector2i
+			if along_x:
+				c = Vector2i(r.position.x + k, r.position.y + inset if side == 0 else r.end.y - inset - 2)
+			else:
+				c = Vector2i(r.position.x + inset if side == 0 else r.end.x - inset - 2, r.position.y + k)
+			k += 7
+			var ok := not _near_tunnel(c, 4) and Vector2(c - room.entry).length() > 7.0
+			for free: Vector2i in keep_free:
+				ok = ok and Vector2(c - free).length() > 5.0
+			if not ok:
+				continue
+			for dz in 2:
+				for dx in 2:
+					var p := c + Vector2i(dx, dz)
+					floor_heights[index(p)] = ROCK
+					owners[index(p)] = -1
+			var pillar := Deco.new()
+			pillar.kind = "pillar"
+			pillar.cell = c
+			pillar.height = float(ceiling_at(c + Vector2i(-1, 0)))
+			decos.append(pillar)
+
+
+## A sarcophagus by a crypt room's wall: raised cells (like a stack of crates) with a lid on top.
+func _add_tomb(room: Room) -> void:
+	var r := room.rect
+	for attempt in 20:
+		var vertical := _rng.randf() < 0.5
+		var size := Vector2i(3, 5) if vertical else Vector2i(5, 3)
+		var c := Vector2i(_rng.randi_range(r.position.x + 3, r.end.x - 3 - size.x), _rng.randi_range(r.position.y + 3, r.end.y - 3 - size.y))
+		var edge := mini(mini(c.x - r.position.x, r.end.x - c.x - size.x), mini(c.y - r.position.y, r.end.y - c.y - size.y))
+		if edge > 9 or _near_tunnel(c, 4) or Vector2(c - room.entry).length() < 9.0 or Vector2(c - r.get_center()).length() < 6.0:
+			continue
+		var ok := true
+		for dz in range(-1, size.y + 1):
+			for dx in range(-1, size.x + 1):
+				ok = ok and floor_at(c + Vector2i(dx, dz)) == 0
+		if not ok:
+			continue
+		for dz in size.y:
+			for dx in size.x:
+				floor_heights[index(c + Vector2i(dx, dz))] = CRATE_HEIGHT
+		var tomb := Deco.new()
+		tomb.kind = "tomb"
+		tomb.cell = c
+		tomb.dir = Vector2i(0, 1) if vertical else Vector2i(1, 0)
+		tomb.length = 5
+		decos.append(tomb)
+		return
+
+
 ## A cart on a short stretch of rails by a wall.
 func _add_cart(room: Room) -> void:
 	var r := room.rect
@@ -559,18 +642,19 @@ func _add_cart(room: Room) -> void:
 		return
 
 
-## Timber frames every few cells, rails along the floor and a lantern in the middle.
+## Timber frames every few cells, rails along the floor and a lantern in the middle (a crypt: arches, no rails).
 func _decorate_tunnel(t: Rect2i) -> void:
 	var along_x := t.size.x > t.size.y
 	var d := Vector2i(1, 0) if along_x else Vector2i(0, 1)
 	var length := t.size.x if along_x else t.size.y
 	var mid := Vector2i(t.position.x, t.position.y + TUNNEL_WIDTH / 2) if along_x else Vector2i(t.position.x + TUNNEL_WIDTH / 2, t.position.y)
-	var rails := Deco.new()
-	rails.kind = "rails"
-	rails.cell = mid
-	rails.dir = d
-	rails.length = length
-	decos.append(rails)
+	if not is_crypt():
+		var rails := Deco.new()
+		rails.kind = "rails"
+		rails.cell = mid
+		rails.dir = d
+		rails.length = length
+		decos.append(rails)
 	for k in range(3, length - 2, 5):
 		var s := Deco.new()
 		s.kind = "support"

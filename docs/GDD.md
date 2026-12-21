@@ -106,6 +106,14 @@ i rozwój postaci.
     - *Ghul spod ziemi:* wyskakuje z grobów, gdy gracz przechodzi; szybkie pazury.
     - Boss *Kostny Kolos* (na dole, w nekropolii): olbrzym z kości, ciężkie ciosy; w 2. fazie rozpada się
       na kilka szkieletów, a potem składa z powrotem.
+    - **Ustalone:** na powierzchni ogrodzony cmentarz z nagrobkami: ghule wyskakują z grobów, gdy gracz
+      przechodzi obok, łucznicy strzelają zza nagrobków. Z cmentarza schody w krypcie prowadzą do nekropolii:
+      3–5 sal ze szkieletami (z tarczą i łucznikami), na końcu Kostny Kolos. Szkielet z tarczą: tarcza
+      zatrzymuje zwykłe ciosy z przodu, mocny atak wytrąca ją na chwilę, sparowanie jego ciosu go ogłusza,
+      z boku i z tyłu jest bezbronny. Kostny Kolos przy połowie życia rozpada się na 4 szkielety; po ok. 10 s
+      ocalałe kawałki wracają i Kolos odzyskuje życie za każdy z nich. Skrzynie w salach nekropolii,
+      czasem mimik, po bossie skrzynia bossa. Połowa enchantów z cmentarza pochodzi z zestawów Światłości,
+      Lodu, Krwi i Burzy.
 - **Wywoływanie lochów:** lochy można odpalać na wyższym poziomie trudności (np. bardzo silną postacią) – **[DO USTALENIA]** jak dokładnie (klucze, stopnie trudności, modyfikatory).
 
 ## 6. Postać i rozwój

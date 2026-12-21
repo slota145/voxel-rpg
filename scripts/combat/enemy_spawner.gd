@@ -79,6 +79,13 @@ func _spawn_camp(camp: EnemyCamps.Camp) -> void:
 		kinds.append(other as EnemyType)
 	for i in camp.count:
 		var at := center
+		if not camp.spots.is_empty():
+			var spot := camp.spots[i]
+			at = Vector3((spot.x + 0.5) * bs, 0, (spot.y + 0.5) * bs)
+			var enemy := spawn_enemy(camp.kinds[i], camp.level, at, camp.cell)
+			enemy.rotation.y = turn
+			list.append(enemy)
+			continue
 		if camp.count > 1:
 			var a := turn + TAU * i / camp.count
 			at += Vector3(cos(a), 0, sin(a)) * CAMP_SPREAD
@@ -89,7 +96,7 @@ func _spawn_camp(camp: EnemyCamps.Camp) -> void:
 func spawn_enemy(type: EnemyType, level: int, at: Vector3, cell := Vector2i(1 << 30, 0)) -> Enemy:
 	var bs := generator.config.block_size
 	at.y = generator.height_at(floori(at.x / bs), floori(at.z / bs)) * bs
-	var enemy := Enemy.new()
+	var enemy := EnemyKinds.make(type)
 	enemy.setup(type, level, config, generator, at)
 	enemy.camp = cell
 	enemy.target = target

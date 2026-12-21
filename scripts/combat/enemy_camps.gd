@@ -17,6 +17,9 @@ class Camp:
 	var type: EnemyType
 	var level := 1
 	var count := 1
+	## Guards standing at set places (a graveyard's): where each stands and who it is; empty: around column.
+	var spots: Array[Vector2i] = []
+	var kinds: Array[EnemyType] = []
 
 
 var generator: TerrainGenerator
@@ -68,6 +71,12 @@ func guards_of(site: RegionPlaces.DungeonSite) -> Camp:
 	camp.type = site.type.guards[0]
 	camp.level = site.level
 	camp.count = site.type.guard_count
+	if not site.guard_spots.is_empty():
+		camp.column = site.yard
+		camp.spots = site.guard_spots
+		for k in site.guard_kinds:
+			camp.kinds.append(site.type.guards[k])
+		camp.count = camp.spots.size()
 	_guards[cell] = camp
 	return camp
 

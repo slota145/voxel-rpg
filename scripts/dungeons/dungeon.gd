@@ -16,7 +16,6 @@ signal boss_defeated(enemy: Enemy)
 const DEPTH := -300.0
 ## Standing this close (m) to the way out, the rope or a chest lets the player use it.
 const REACH := 2.4
-const LIGHT_COLOR := Color(1.0, 0.72, 0.42)
 
 var site: RegionPlaces.DungeonSite
 var layout: DungeonLayout
@@ -57,6 +56,9 @@ func setup(dungeon_site: RegionPlaces.DungeonSite, world_seed: int, combat_confi
 			chief.arena = Rect2(Vector2(layout.origin.x, layout.origin.z) + Vector2(room.position) * block_size,
 				Vector2(room.size) * block_size)
 			chief.summoned.connect(_on_summoned)
+		var colossus := boss as BoneColossus
+		if colossus:
+			colossus.split.connect(_on_split)
 		var facing := layout.boss_chest.facing
 		boss.rotation.y = atan2(-float(facing.x), -float(facing.y))
 	for info in layout.chests:
@@ -98,7 +100,7 @@ func _build() -> void:
 			add_child(body)
 		for at: Vector3 in piece.lights:
 			var light := OmniLight3D.new()
-			light.light_color = LIGHT_COLOR
+			light.light_color = site.type.light_color
 			light.light_energy = 1.5
 			light.omni_range = 8.0
 			light.omni_attenuation = 1.1
@@ -106,7 +108,7 @@ func _build() -> void:
 			add_child(light)
 
 
-## Puts one enemy of the dungeon on its floor (the boss is a DynamiteChief).
+## Puts one enemy of the dungeon on its floor (the boss: a DynamiteChief, a BoneColossus).
 func spawn_enemy(type: EnemyType, cell: Vector2i) -> Enemy:
 	var enemy := EnemyKinds.make(type)
 	enemy.dungeon = layout
@@ -148,6 +150,21 @@ func _on_summoned(count: int) -> void:
 		var enemy := spawn_enemy(miner, cell)
 		enemy.state = Enemy.State.CHASE
 		FxBits.dust(self, enemy.global_position + Vector3(0, 0.2, 0), 8, 1.0, Color(0.5, 0.45, 0.4))
+
+
+## The Bone Colossus fell apart: its skeletons get up around the pile.
+func _on_split(count: int) -> void:
+	var colossus := boss as BoneColossus
+	if colossus == null or site.type.minions.is_empty():
+		return
+	var center := layout.cell_at(colossus.global_position)
+	for k in count:
+		var a := TAU * k / count + randf() * 0.4
+		var cell := layout._open_near(center + Vector2i(Vector2.from_angle(a) * 6.0))
+		var shard := spawn_enemy(site.type.minions[0], cell)
+		shard.state = Enemy.State.CHASE
+		colossus.shards.append(shard)
+		FxBits.dust(self, shard.global_position + Vector3(0, 0.2, 0), 8, 1.0, Color(0.8, 0.77, 0.68))
 
 
 ## After the boss: its chest in the middle of the room and a rope down from a hole in the roof.

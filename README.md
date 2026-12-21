@@ -59,7 +59,8 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
   `EnemyCamps` (gdzie żyją wrogowie i zwierzęta), `Projectile` (rzucony oszczep), `EnemySpawner` (ożywia obozy przy graczu), `Telegraph` (zapowiedź ataku na ziemi),
   `EnemyStatus` (stany wroga: podpalenie, naelektryzowanie, krwawienie, chłód i zamrożenie), `FloatingText` (liczby obrażeń), `FxBits` (iskry, kurz, rozpad w klocki), `WeaponTrail` (smuga broni),
   `EnemyKinds` (który skrypt dostaje wróg), `Burrower` (czerw ryjący pod ziemią), `GreatWorm` (boss farmy),
-  `BugModels` (modele żuka i larwy)
+  `BugModels` (modele żuka i larwy), `ShieldSkeleton` (szkielet z tarczą), `Ghoul` (ghul czekający w grobie),
+  `BoneColossus` (boss nekropolii, rozpada się na szkielety), `UndeadModels` (modele szkieletów, ghula i Kolosa)
 - `scripts/gathering/` – zbieranie: `GatherType` (rodzaj złoża), `GatherSpots` (gdzie są złoża, z ziarna),
   `GatherNode` (wygląd złoża), `GatherSpawner` (złoża przy graczu, zbieranie)
 - `scripts/loot/` – łup: `LootConfig` (wszystko o łupie), `ItemRarity`, `ItemBase` (rodzaje przedmiotów), `Enchant`
@@ -76,7 +77,7 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
   zestawów i co je budzi) z efektami `storm_eye`, `blood_vortex`, `ice_burst`, `root_feast`, `steel_scales`,
   `rock_mail`, `angel_wings`
 - `scripts/dungeons/` – lochy: `DungeonType` (rodzaj lochu: wrogowie, boss, skrzynie, kolory), `DungeonLayout`
-  (sale i tunele z ziarna, bez widoku), `DungeonMesher` (siatka skał i ozdób), `Dungeon` (wnętrze lochu w grze),
+  (sale i tunele z ziarna, bez widoku; kopalnia albo krypta), `DungeonMesher` (siatka skał lub kamiennych ścian i ozdób), `Dungeon` (wnętrze lochu w grze),
   `DungeonChest` (skrzynia i mimik), `DynamiteChief` (boss z fazami), `FallingRock` (spadające skały);
   farma (loch na powierzchni): `FarmLayout` (robale na polach, skrzynie, z ziarna), `Farm` (farma w grze: pola,
   boss, nagroda), `FarmBarn` (stodoła i jej ruina)

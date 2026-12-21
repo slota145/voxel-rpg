@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_type.gd" id="1_et"]
+
+[resource]
+script = ExtResource("1_et")
+id = "bone_colossus"
+name_key = "ENEMY_BONE_COLOSSUS"
+attack = 2
+health = 340.0
+damage = 24.0
+xp_factor = 6.0
+speed = 2.4
+notice_range = 18.0
+attack_range = 4.2
+hit_radius = 3.4
+windup = 1.2
+recover = 1.1
+cooldown = 1.4
+steady = true
+behaviour = "colossus"
+drops = {"gem": Vector2i(2, 3)}
+model = "colossus"
+size = 2.6
+color = Color(0.88, 0.85, 0.76, 1)
+alt_color = Color(0.62, 0.58, 0.5, 1)
+detail_color = Color(0.45, 0.85, 1, 1)

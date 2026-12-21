@@ -277,6 +277,18 @@ def main():
         crack[start:start + len(g)] += g
     save("wood_break", mix(crack, thud(0.6, 55, 0.8)))
 
+    # the graveyard: bones rattling (the Colossus falling apart and back), a ghoul's growl
+    rattle = np.zeros(int(RATE * 0.8))
+    for k in range(14):
+        start = int(RATE * (0.02 + 0.05 * k + rng.uniform(0, 0.03)))
+        g = mix(thud(0.05, rng.uniform(500, 900), 0.4 * (1 - k / 16)), highpass(noise(0.04), 2500) * env(int(RATE * 0.04), 0.001, curve=3) * 0.5)
+        g = g[:len(rattle) - start]
+        rattle[start:start + len(g)] += g
+    save("bones", mix(rattle, thud(0.3, 80, 0.4)))
+    n = int(RATE * 0.7)
+    growl = lowpass(tone(np.linspace(120, 90, n) + 12 * np.sin(np.linspace(0, 90, n)), 0.7, "saw"), 700) * env(n, 0.05, curve=1.6)
+    save("ghoul", mix(growl * 0.8, lowpass(noise(0.7), 1200) * env(n, 0.03, curve=1.8) * 0.5))
+
 
 if __name__ == "__main__":
     main()
