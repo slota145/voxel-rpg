@@ -215,6 +215,8 @@ func add_entangle(stacks: int) -> bool:
 		Sfx.play(self, "roots", global_position + Vector3(0, 0.4, 0), -4.0, 0.1)
 		if status.held:
 			_knock = Vector3.ZERO
+			if is_instance_valid(target):
+				target.combat.enemy_rooted(self)
 	return rooted
 
 
@@ -237,6 +239,8 @@ func add_daze(stacks: int) -> bool:
 		Sfx.play(self, "stun", global_position + Vector3(0, type.size + 0.5, 0), -4.0, 0.1)
 		if not type.flees:
 			stagger()  # the attack breaks off; a stun keeps it staggering (see STAGGER)
+		if status.is_stunned() and is_instance_valid(target):
+			target.combat.enemy_stunned(self)
 	return stunned
 
 
@@ -252,6 +256,8 @@ func add_glare(stacks: int) -> bool:
 		if state == State.WINDUP:
 			_clear_telegraph()
 			_set_state(State.CHASE)
+		if is_instance_valid(target):
+			target.combat.enemy_blinded(self)
 	return blind
 
 
@@ -443,6 +449,8 @@ func _start_strike() -> void:
 		Sfx.play(self, "throw", global_position + Vector3(0, 1.0, 0), -4.0)
 		if randf() < status.miss_chance():  # dazzled: the spear flies wide
 			_strike_dir = _strike_dir.rotated(Vector3.UP, randf_range(0.45, 0.8) * (1.0 if randf() < 0.5 else -1.0))
+			if is_instance_valid(target):
+				target.combat.enemy_missed(self)
 		Projectile.spawn(get_parent(), global_position + Vector3(0, type.size * 0.9, 0), _strike_dir, throw_length(),
 			type.projectile_speed, type.hit_radius, amount, level, target, self)
 		_finish_strike()
@@ -525,6 +533,7 @@ func _hit_player() -> void:
 		return
 	if randf() < status.miss_chance():  # dazzled by light
 		FloatingText.spawn(get_parent(), target.global_position + Vector3(0, 2.2, 0), tr("COMBAT_MISS"), Color(1.0, 0.92, 0.6), 0.9)
+		target.combat.enemy_missed(self)
 		return
 	var result := target.combat.receive_hit(config.enemy_hit(type, level, target.combat.level), global_position, level, self)
 	if result == "parried":

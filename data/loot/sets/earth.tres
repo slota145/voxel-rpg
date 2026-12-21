@@ -6,6 +6,15 @@
 script = ExtResource("1_s")
 id = "earth"
 name_key = "SET_EARTH"
-bonus_key = ""
-description_key = ""
+bonus_key = "SET_EARTH_BONUS"
+description_key = "SET_EARTH_BONUS_EFFECT"
 color = Color(0.72, 0.56, 0.38, 1)
+trigger = 0
+count = 3
+duration = 0.0
+power = 0.5
+size = 8.0
+heal = 0.0
+guard = 0.0
+stacks = 2
+speed = 0.0

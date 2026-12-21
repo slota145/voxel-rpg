@@ -17,8 +17,15 @@ extends Resource
 @export var duration := 0.0
 @export var power := 0.0
 @export var size := 0.0
-## Part of the player's health it heals (Krwawy Wir: per drop).
+## Part of the player's health it heals (Krwawy Wir: per drop; Pożerające Korzenie: per drain; Anielskie
+## Skrzydła: per second).
 @export var heal := 0.0
+## Part of the damage taken it takes off (Stalowa Łuska: per scale).
+@export var guard := 0.0
+## Stacks of the set's state its hits leave (Skalny Pancerz's shards, Anielskie Skrzydła's feathers).
+@export var stacks := 0
+## How much faster the player runs and rolls (a part; Anielskie Skrzydła).
+@export var speed := 0.0
 
 
 ## Whether its bonus is made already (new sets get theirs in a later step: no key yet).

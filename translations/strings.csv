@@ -370,6 +370,14 @@ SET_BLOOD_BONUS,Krwawy Wir,Blood Vortex
 SET_BLOOD_BONUS_EFFECT,"krew pokonanych wrogów krąży wokół ciebie w kroplach, które ranią i nakładają krwawienie; pełny wir wybucha falą krwi, a krople cię leczą","blood of fallen enemies whirls around you in drops that hurt and make enemies bleed; a full vortex bursts in a wave of blood and the drops heal you"
 SET_ICE_BONUS,Pękający Lód,Shattering Ice
 SET_ICE_BONUS_EFFECT,"gdy zamrożenie się kończy albo zamrożony wróg ginie, kryształ wybucha, raniąc i mocno mrożąc wrogów wokół","when a freeze ends or a frozen enemy dies, the crystal bursts, hurting and strongly chilling the enemies around"
+SET_NATURE_BONUS,Pożerające Korzenie,Devouring Roots
+SET_NATURE_BONUS_EFFECT,"korzenie przyrośniętego wroga wysysają z niego życie i leczą cię, a pnącza przeskakują na najbliższego wroga i go oplątują","the roots of a rooted enemy drain its life and heal you, and the vines leap to the nearest enemy and entangle it"
+SET_STEEL_BONUS,Stalowa Łuska,Steel Scales
+SET_STEEL_BONUS_EFFECT,"każda rysa na wrogach w pobliżu daje ci stalową łuskę, która zmniejsza obrażenia (najwyżej 5); przy pełnych łuskach ciosy wrogów odbijają się w nich z iskrami","every crack on enemies nearby gives you a steel scale that lessens the damage you take (up to 5); with all scales, enemies' blows bounce back at them in sparks"
+SET_EARTH_BONUS,Skalny Pancerz,Rock Mail
+SET_EARTH_BONUS_EFFECT,"każde ogłuszenie wroga daje ci kamienną płytę (najwyżej 3); płyta pochłania cały cios i pęka, a odłamki ranią i ogłuszają napastnika","every enemy you stun gives you a stone plate (up to 3); a plate soaks up a whole blow and shatters, its shards hurting and dazing the attacker"
+SET_LIGHT_BONUS,Anielskie Skrzydła,Angel Wings
+SET_LIGHT_BONUS_EFFECT,"po kilku oślepieniach wyrastają ci świetliste skrzydła: leczą cię, biegasz i przewracasz się szybciej, a każde chybienie wroga wypuszcza w niego pióro światła","after a few blindings you grow wings of light: they heal you, you run and roll faster, and every enemy miss sends a feather of light at it"
 SETS_HOW,"Trzy różne enchanty z jednego zestawu na jednym przedmiocie budzą bonus zestawu.","Three different enchants of one set on one item wake the set's bonus."
 SET_HEADER,"%s – bonus: %s (masz %d/3)","%s – bonus: %s (you have %d/3)"
 SETS_ACTIVE,Bonusy zestawów,Set bonuses

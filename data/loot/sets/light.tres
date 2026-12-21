@@ -6,6 +6,15 @@
 script = ExtResource("1_s")
 id = "light"
 name_key = "SET_LIGHT"
-bonus_key = ""
-description_key = ""
+bonus_key = "SET_LIGHT_BONUS"
+description_key = "SET_LIGHT_BONUS_EFFECT"
 color = Color(1, 0.86, 0.45, 1)
+trigger = 3
+count = 0
+duration = 6.0
+power = 0.5
+size = 12.0
+heal = 0.02
+guard = 0.0
+stacks = 1
+speed = 0.3

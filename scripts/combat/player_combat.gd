@@ -132,6 +132,7 @@ func revive() -> void:
 	stone_time = 0.0
 	barrier = 0.0
 	barrier_time = 0.0
+	set_bonuses.reset()
 	_t = 0.0
 	_player.visual.set_action("", 0.0)
 
@@ -276,13 +277,18 @@ func move_factor() -> float:
 func extra_velocity() -> Vector3:
 	match state:
 		State.DODGE:
-			return _dodge_dir * DODGE_SPEED * (1.0 - 0.5 * _t / DODGE_TIME)
+			return _dodge_dir * DODGE_SPEED * speed_factor() * (1.0 - 0.5 * _t / DODGE_TIME)
 		State.LIGHT:
 			return facing_dir() * LUNGE_SPEED if _t < 0.12 else Vector3.ZERO
 		State.HEAVY:
 			var hit := HEAVY_HIT / stats.attack_speed
 			return facing_dir() * LUNGE_SPEED * 1.5 if _t > hit - 0.12 and _t < hit + 0.05 else Vector3.ZERO
 	return Vector3.ZERO
+
+
+## How much faster than usual the player runs and rolls (Anielskie Skrzydła).
+func speed_factor() -> float:
+	return set_bonuses.speed_factor()
 
 
 func is_rolling() -> bool:
@@ -323,15 +329,20 @@ func receive_hit(amount: float, from: Vector3, enemy_level := 1, attacker: Enemy
 		amount = 0.0
 	match result:
 		"hit":
-			taken = vitals.damage(_guarded(amount))
+			if not set_bonuses.absorb(amount, attacker):
+				taken = vitals.damage(_guarded(amount))
 		"blocked":
-			taken = vitals.damage(_guarded(roundf(amount * stats.block_damage)))
+			var blow := roundf(amount * stats.block_damage)
+			if not set_bonuses.absorb(blow, attacker):
+				taken = vitals.damage(_guarded(blow))
 			vitals.drain(config.block_cost * stats.block_cost)
 	_show_hit(taken, result)
 	hit_taken.emit(taken, result)
 	if vitals.is_dead():
 		_die()
 		return result
+	if result == "hit" or result == "blocked":
+		set_bonuses.struck(attacker)
 	var answer := {"attacker": attacker, "from": from, "thrown": thrown, "parry": result == "parried"}
 	match result:
 		"hit":
@@ -343,8 +354,9 @@ func receive_hit(amount: float, from: Vector3, enemy_level := 1, attacker: Enemy
 	return result
 
 
-## Damage left after the stone skin and the light barrier (which loses what it soaks up).
+## Damage left after the steel scales, the stone skin and the light barrier (which loses what it soaks up).
 func _guarded(amount: float) -> float:
+	amount = roundf(amount * (1.0 - set_bonuses.scale_cut()))
 	if stone_time > 0.0:
 		amount = roundf(amount * (1.0 - stone_cut))
 	if barrier > 0.0 and amount > 0.0:
@@ -700,6 +712,23 @@ func enemy_fell(enemy: Enemy) -> void:
 ## An enemy's ice crystal broke: for set bonuses.
 func ice_broke(enemy: Enemy) -> void:
 	set_bonuses.ice_broke(enemy)
+
+
+## An enemy got rooted, stunned or blinded, or its attack missed: for set bonuses.
+func enemy_rooted(enemy: Enemy) -> void:
+	set_bonuses.enemy_rooted(enemy)
+
+
+func enemy_stunned(enemy: Enemy) -> void:
+	set_bonuses.enemy_stunned(enemy)
+
+
+func enemy_blinded(enemy: Enemy) -> void:
+	set_bonuses.enemy_blinded(enemy)
+
+
+func enemy_missed(enemy: Enemy) -> void:
+	set_bonuses.enemy_missed(enemy)
 
 
 ## Where effects go in the world.

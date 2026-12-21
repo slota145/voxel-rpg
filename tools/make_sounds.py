@@ -235,6 +235,12 @@ def main():
     save("light_trail", mix(chime([880, 1109, 1319, 1760], 0.07, 0.5, 0.2), whoosh(0.4, 2000, 6000, 0.2, peak=0.5)))
     save("blind", mix(tone(np.linspace(2600, 1200, int(RATE * 0.5)), 0.5) * env(int(RATE * 0.5), 0.01, curve=2) * 0.25,
         highpass(noise(0.2), 4000) * env(int(RATE * 0.2), 0.001, curve=2) * 0.3))
+    # armour set bonuses: a stone plate shattering, angel wings unfolding, a feather of light
+    save("stone_break", mix(thud(0.25, 120, 0.8), lowpass(noise(0.35), 3000) * env(int(RATE * 0.35), 0.001, curve=3) * 1.0,
+        thud(0.08, 420, 0.4)))
+    save("wings", mix(whoosh(0.9, 300, 2600, 0.5, peak=0.35), whoosh(0.9, 300, 2600, 0.4, peak=0.7),
+        chime([523, 784, 1047, 1568, 2093], 0.09, 0.9, 0.2)))
+    save("feather", mix(chime([2093, 2637], 0.03, 0.3, 0.2), whoosh(0.2, 2500, 7000, 0.25, peak=0.3)))
 
 
 if __name__ == "__main__":
