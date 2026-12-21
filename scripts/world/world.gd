@@ -489,9 +489,9 @@ func _on_chest_opened(chest: DungeonChest) -> void:
 	var t := dungeon.site.type
 	var loot: Dictionary
 	if chest.boss:
-		loot = loot_roller.chest(dungeon.level, t.boss_items, t.boss_rarity, t.boss_enchant, loot_rng)
+		loot = loot_roller.chest(dungeon.level, t.boss_items, t.boss_rarity, t.boss_enchant, loot_rng, t.enchant_sets, t.set_share)
 	else:
-		loot = loot_roller.chest(dungeon.level, loot_rng.randi_range(t.chest_items.x, t.chest_items.y), 0, t.chest_enchant, loot_rng)
+		loot = loot_roller.chest(dungeon.level, loot_rng.randi_range(t.chest_items.x, t.chest_items.y), 0, t.chest_enchant, loot_rng, t.enchant_sets, t.set_share)
 	var mats := {LootConfig.material_id("ore", loot_config.tier_of(dungeon.level)): loot_rng.randi_range(2, 4)}
 	var front := chest.global_basis * Vector3(0, 0, -1.0)
 	drop_bag(loot["items"], chest.global_position + front, mats)
@@ -503,7 +503,7 @@ func _on_chest_opened(chest: DungeonChest) -> void:
 
 func _on_mimic_defeated(enemy: Enemy) -> void:
 	var t := dungeon.site.type
-	var loot := loot_roller.chest(dungeon.level, t.mimic_items, t.mimic_rarity, t.mimic_enchant, loot_rng)
+	var loot := loot_roller.chest(dungeon.level, t.mimic_items, t.mimic_rarity, t.mimic_enchant, loot_rng, t.enchant_sets, t.set_share)
 	drop_bag(loot["items"], enemy.global_position)
 	if loot["enchant"]:
 		find_enchant(loot["enchant"])
@@ -892,7 +892,11 @@ func _drop_loot(enemy: Enemy) -> void:
 	var mats := loot_roller.drop_materials(enemy.type, enemy.level, loot_rng)
 	if not items.is_empty() or not mats.is_empty():
 		drop_bag(items, enemy.global_position, mats)
-	var found := loot_roller.drop_enchant(enemy.type, loot_rng)
+	var found: Enchant
+	if dungeon:
+		found = loot_roller.drop_enchant(enemy.type, loot_rng, dungeon.site.type.enchant_sets, dungeon.site.type.set_share)
+	else:
+		found = loot_roller.drop_enchant(enemy.type, loot_rng)
 	if found:
 		find_enchant(found)
 

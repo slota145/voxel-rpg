@@ -2,6 +2,12 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Zestawy enchantów z kopalni
+
+- Połowa enchantów z Kopalni Koboldów (ze skrzyń, mimików, Wodza i koboldów w środku) pochodzi
+  z zestawów **Ziemi, Ognia i Stali**, reszta jest dowolna. Po enchanty tych zestawów warto więc
+  chodzić do kopalni.
+
 ## Kopalnia Koboldów – pierwszy loch
 
 - Na polanach stoją teraz **kopalnie koboldów**: wejście w zboczu wzgórza, szopy, tory z wózkiem, dźwig,

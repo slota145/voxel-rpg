@@ -84,7 +84,7 @@ i rozwój postaci.
   - **Skrzynie:** zwykłe skrzynie w salach (1–2 na loch, łup jak z wrogów, czasem enchant), skrzynia bossa
     (pojawia się po jego pokonaniu: pewny lepszy przedmiot i szansa na enchant) oraz **mimiki** – wyglądają
     jak skrzynia, ale uważny gracz dostrzeże wskazówkę (np. lekko się rusza, wystaje ząbek); gryzą przy
-    otwarciu i dają lepszy łup. [DO USTALENIA: które zestawy enchantów częściej w którym lochu]
+    otwarciu i dają lepszy łup. Połowa enchantów z lochu pochodzi z jego zestawów, reszta jest dowolna; Kopalnia koboldów: Ziemia, Ogień i Stal (pozostałe lochy do ustalenia).
   - **Kopalnia koboldów** (wejście w świecie: budynki kopalni, wózki, kilka koboldów; w środku podziemna mapa).
     - *Kobold z kilofem:* szybki, słaby, chodzi grupkami; zamach kilofem przed siebie.
     - *Kobold z procą:* stoi z tyłu na skrzyniach i rusztowaniach, strzela kamykami.

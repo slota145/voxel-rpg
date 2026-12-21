@@ -157,6 +157,23 @@ func _test_chest_loot() -> void:
 			enchants += 1
 	check(ok, "the boss's chest gives two items, the first at least rare")
 	check(enchants > 50 and enchants < 120, "and an enchant about 40%% of the time (%d of 200)" % enchants)
+	# the mine favours its sets: half of its enchants come from them, the other half from any set
+	var mine: DungeonType = load("res://data/dungeons/kobold_mine.tres")
+	check(mine.enchant_sets == ["earth", "fire", "steel"] and is_equal_approx(mine.set_share, 0.5),
+		"the Kobold Mine favours Earth, Fire and Steel")
+	var in_sets := 0
+	var plain := 0
+	for i in 2000:
+		if roller.pick_enchant(rng, mine.enchant_sets, mine.set_share).set_id in mine.enchant_sets:
+			in_sets += 1
+		if roller.pick_enchant(rng).set_id in mine.enchant_sets:
+			plain += 1
+	var share := 0.0
+	for e: Enchant in loot.enchants:
+		share += float(e.set_id in mine.enchant_sets) / loot.enchants.size()
+	var expected := 0.5 + 0.5 * share
+	check(absf(in_sets / 2000.0 - expected) < 0.05 and absf(plain / 2000.0 - share) < 0.05,
+		"so its enchants are from them more often (%d vs %d of 2000)" % [in_sets, plain])
 
 
 # --- in the world ---

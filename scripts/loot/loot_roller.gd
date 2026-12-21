@@ -69,7 +69,8 @@ func make_custom(base: ItemBase, rarity: ItemRarity, level: int, rng: RandomNumb
 
 ## What a chest gives (GDD 5.3): items of a level, the first one at least of a rarity (an index in the config's
 ## rarities, 0 = any), and maybe an enchant (any one, with a chance): {"items": Array[Item], "enchant": Enchant or null}.
-func chest(level: int, count: int, min_rarity: int, enchant_chance: float, rng: RandomNumberGenerator) -> Dictionary:
+func chest(level: int, count: int, min_rarity: int, enchant_chance: float, rng: RandomNumberGenerator,
+		sets: Array[String] = [], set_share := 0.0) -> Dictionary:
 	var items: Array[Item] = []
 	for k in count:
 		var rarity := _pick_rarity(rng)
@@ -80,8 +81,17 @@ func chest(level: int, count: int, min_rarity: int, enchant_chance: float, rng: 
 		items.append(make(level, rng, rarity))
 	var found: Enchant = null
 	if not config.enchants.is_empty() and rng.randf() < enchant_chance:
-		found = config.enchants[rng.randi() % config.enchants.size()]
+		found = pick_enchant(rng, sets, set_share)
 	return {"items": items, "enchant": found}
+
+
+## Any enchant; with favoured sets, that share of picks comes from them (as in a dungeon).
+func pick_enchant(rng: RandomNumberGenerator, sets: Array[String] = [], set_share := 0.0) -> Enchant:
+	if not sets.is_empty() and rng.randf() < set_share:
+		var pool := config.enchants.filter(func(e: Enchant) -> bool: return e.set_id in sets)
+		if not pool.is_empty():
+			return pool[rng.randi() % pool.size()]
+	return config.enchants[rng.randi() % config.enchants.size()]
 
 
 ## A rarity from an index up, by their weights.
@@ -98,10 +108,10 @@ func _pick_rarity_from(lowest: int, rng: RandomNumberGenerator) -> ItemRarity:
 
 
 ## An enchant left by a defeated enemy (rarely; stronger kinds more often), or null.
-func drop_enchant(type: EnemyType, rng: RandomNumberGenerator) -> Enchant:
+func drop_enchant(type: EnemyType, rng: RandomNumberGenerator, sets: Array[String] = [], set_share := 0.0) -> Enchant:
 	if not type.drops_items or config.enchants.is_empty() or rng.randf() >= config.enchant_drop_chance * type.xp_factor:
 		return null
-	return config.enchants[rng.randi() % config.enchants.size()]
+	return pick_enchant(rng, sets, set_share)
 
 
 func _pick_rarity(rng: RandomNumberGenerator) -> ItemRarity:
