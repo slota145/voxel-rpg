@@ -32,7 +32,7 @@ func _run() -> void:
 	game.character_id = aria.id
 	game.world_id = vale.id
 	game.set_dev_mode(false)
-	if args.size() > 2 and args[2] in ["fight", "loot", "gather", "dev", "enchanter", "enchants", "armor", "dungeon"]:
+	if args.size() > 2 and args[2] in ["fight", "loot", "gather", "dev", "enchanter", "enchants", "armor", "dungeon", "farm"]:
 		game.set_dev_mode(args[2] == "dev")
 		change_scene_to_file(game.WORLD)
 		await _wait_loaded()
@@ -50,6 +50,8 @@ func _run() -> void:
 			await _armor_shots(out, 72)
 		elif args[2] == "dungeon":
 			await _dungeon_shots(out, 90)
+		elif args[2] == "farm":
+			await _farm_shots(out, 110)
 		else:
 			await _loot_shots(out, 34)
 		quit()
@@ -949,12 +951,14 @@ func _armor_shots(out: String, n: int) -> void:
 
 ## A column near `around` with no trees within about 22 columns and flat, dry land within 24.
 ## The nearest dungeon entrance to a column.
-func _nearest_dungeon(gen: TerrainGenerator, around: Vector2i) -> RegionPlaces.DungeonSite:
+func _nearest_dungeon(gen: TerrainGenerator, around: Vector2i, surface := false) -> RegionPlaces.DungeonSite:
 	var best: RegionPlaces.DungeonSite = null
 	var home := gen.regions.region_at(around.x, around.y)
 	for dz in range(-3, 4):
 		for dx in range(-3, 4):
 			for site in gen.places.sites(gen, home + Vector2i(dx, dz)).dungeons:
+				if site.is_surface() != surface:
+					continue
 				if best == null or Vector2(site.yard - around).length() < Vector2(best.yard - around).length():
 					best = site
 	return best
@@ -1043,6 +1047,157 @@ func _freeze_in_windup(enemies: Array[Enemy], fill: float) -> void:
 				waiting.erase(e)
 		if waiting.is_empty():
 			break
+
+
+## The farm taken by bugs: from the lane's end, a field, a worm coming up, a beetle, the Great Worm, the barn
+## bursting, larvae, the ruin with the boss's chest.
+func _farm_shots(out: String, n: int) -> void:
+	var world: Node = current_scene
+	var player: Player = world.get_node("%Player")
+	var gen: TerrainGenerator = world.generator
+	world.spawner.active = false
+	world.spawner.clear_all()
+	world.animals.active = false
+	world.animals.clear_all()
+	player.combat.invulnerable = true
+	var site := _nearest_dungeon(gen, world.player_column(), true)
+	var arm: SpringArm3D = player.get_node("%Arm")
+	var look := func(from: Vector2i, at: Vector2i, pitch: float, length: float) -> void:
+		var to := Vector2(at - from)
+		player.camera_rig.yaw = atan2(-to.x, -to.y)
+		player.camera_rig.pitch = deg_to_rad(pitch)
+		player.visual.rotation.y = player.camera_rig.yaw
+		arm.spring_length = length
+	var stand := site.at(-RegionPlaces.FARM_RADIUS - 4, -6)
+	await _place(player, gen, stand)
+	world.update_shrines()
+	await process_frame
+	var farm: Farm = world.farm
+	for e in farm.enemies():
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+	look.call(stand, site.at(12, 0), -24.0, 16.0)
+	await _save(out + "/%d_farm_overview.png" % n)
+	stand = site.at(-4, -2)
+	await _place(player, gen, stand)
+	look.call(stand, site.at(2, 12), -18.0, 7.0)
+	await _save(out + "/%d_farm_field.png" % (n + 1))
+	# a worm digging up under the player
+	var view := func(target: Vector3, from: Vector3, pitch: float, length: float) -> void:
+		var to := target - from
+		player.frozen = true
+		player.global_position = Vector3(from.x, target.y + 0.1, from.z)
+		player.camera_rig.yaw = atan2(-to.x, -to.z)
+		player.camera_rig.pitch = deg_to_rad(pitch)
+		player.visual.rotation.y = player.camera_rig.yaw
+		arm.spring_length = length
+	var worms := farm.enemies().filter(func(e: Enemy) -> bool: return e is Burrower and not e is GreatWorm)
+	var beetles := farm.enemies().filter(func(e: Enemy) -> bool: return e.type.front_armor > 0.0)
+	if not worms.is_empty():
+		var worm: Burrower = worms[0]
+		var c := Vector2i(floori(worm.global_position.x * 2.0), floori(worm.global_position.z * 2.0))
+		await _place(player, gen, c + Vector2i(5, 5))
+		worm.process_mode = Node.PROCESS_MODE_INHERIT
+		for i in 900:
+			await physics_frame
+			if worm.dig == Burrower.Dig.AIM and worm._dig_t > 0.5:
+				break
+		worm.process_mode = Node.PROCESS_MODE_DISABLED
+		var away := Vector3(1, 0, 0.6).normalized()
+		view.call(worm.global_position, worm.global_position + away * 3.0, -32.0, 5.0)
+		await _save(out + "/%d_worm_aim.png" % (n + 2))
+		player.frozen = false
+		worm.process_mode = Node.PROCESS_MODE_INHERIT
+		for i in 900:
+			await physics_frame
+			if worm.dig == Burrower.Dig.UP and worm._dig_t > 0.4:
+				break
+		worm.process_mode = Node.PROCESS_MODE_DISABLED
+		player.visual.hide()
+		var front := -worm.global_basis.z
+		view.call(worm.global_position + Vector3(0, 1.0, 0), worm.global_position + front * 2.5 + Vector3(0.6, 0, 0), -6.0, 2.5)
+		await _save(out + "/%d_worm_up.png" % (n + 3))
+		player.visual.show()
+		player.frozen = false
+	if not beetles.is_empty():
+		var beetle: Enemy = beetles[0]
+		var c := Vector2i(floori(beetle.global_position.x * 2.0), floori(beetle.global_position.z * 2.0))
+		var front := -beetle.global_basis.z
+		await _place(player, gen, c + Vector2i(roundi(front.x * 10.0), roundi(front.z * 10.0)))
+		beetle.process_mode = Node.PROCESS_MODE_INHERIT
+		await _freeze_in_windup([beetle] as Array[Enemy], 0.7)
+		front = -beetle.global_basis.z
+		var side := front.cross(Vector3.UP)
+		player.visual.hide()
+		view.call(beetle.global_position, beetle.global_position + (front * 1.4 + side).normalized() * 1.5, -14.0, 2.6)
+		await _save(out + "/%d_beetle.png" % (n + 4))
+		player.visual.show()
+		player.frozen = false
+	# a chest in a field
+	if not farm.chests.is_empty():
+		var chest: DungeonChest = farm.chests[0]
+		var cc := chest.info.cell
+		stand = cc + chest.info.facing * 5
+		await _place(player, gen, stand)
+		look.call(stand, cc, -16.0, 5.0)
+		await _save(out + "/%d_farm_chest.png" % (n + 5))
+	# every field cleared: the ground shakes, the Great Worm comes up in the lane
+	for e in farm.enemies():
+		e.process_mode = Node.PROCESS_MODE_INHERIT
+		e.take_hit(1.0e6, true, e.global_position + Vector3(1, 0, 0))
+	stand = site.at(-8, 3)
+	await _place(player, gen, stand)
+	look.call(stand, site.at(9, 0), -14.0, 7.0)
+	for i in 600:
+		await process_frame
+		if farm.boss and (farm.boss as Burrower).dig == Burrower.Dig.AIM and (farm.boss as Burrower)._dig_t > 0.8:
+			break
+	await _save(out + "/%d_boss_coming.png" % (n + 6))
+	var boss := farm.boss as GreatWorm
+	if boss:
+		for i in 600:
+			await physics_frame
+			if boss.dig == Burrower.Dig.UP and boss._dig_t > 0.6:
+				break
+		boss.process_mode = Node.PROCESS_MODE_DISABLED
+		var to_boss := boss.global_position - player.global_position
+		to_boss.y = 0.0
+		view.call(boss.global_position + Vector3(0, 3.0, 0), boss.global_position - to_boss.normalized() * 6.0, -4.0, 6.0)
+		await _save(out + "/%d_great_worm.png" % (n + 7))
+		player.frozen = false
+		boss.process_mode = Node.PROCESS_MODE_INHERIT
+		boss.take_hit(boss.vitals.max_health * 0.55, true, player.global_position)
+		stand = site.at(-2, -14)
+		await _place(player, gen, stand)
+		look.call(stand, site.at(16, 0), -14.0, 10.0)
+		for i in 900:
+			await physics_frame
+			if farm.barn.wrecked:
+				break
+		for i in 12:
+			await physics_frame
+		await _save(out + "/%d_barn_burst.png" % (n + 8))
+		for i in 60:
+			await physics_frame
+		for e in farm.enemies():
+			e.process_mode = Node.PROCESS_MODE_DISABLED
+		var larvae := farm.enemies().filter(func(e: Enemy) -> bool: return e.type.id == "larva")
+		if not larvae.is_empty():
+			var lv: Enemy = larvae[0]
+			player.visual.hide()
+			var lf := -lv.global_basis.z
+			view.call(lv.global_position, lv.global_position + lf * 1.4 + lf.cross(Vector3.UP) * 0.6, -18.0, 1.6)
+			await _save(out + "/%d_larva.png" % (n + 9))
+			player.visual.show()
+			player.frozen = false
+		for e in farm.enemies():
+			e.process_mode = Node.PROCESS_MODE_INHERIT
+			e.take_hit(1.0e6, true, e.global_position + Vector3(1, 0, 0))
+		for i in 150:
+			await physics_frame
+	stand = site.at(-1, -5)
+	await _place(player, gen, stand)
+	look.call(stand, site.at(16, 2), -12.0, 9.0)
+	await _save(out + "/%d_farm_cleared.png" % (n + 10))
 
 
 ## Puts the player on a column (on the highest ground nearby) and waits until the land there is built.

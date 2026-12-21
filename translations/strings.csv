@@ -425,7 +425,15 @@ ENEMY_KOBOLD_MINER,Kobold z kilofem,Kobold miner
 ENEMY_KOBOLD_SLINGER,Kobold z procą,Kobold slinger
 ENEMY_KOBOLD_CHIEF,Wódz z Dynamitem,Dynamite Chief
 ENEMY_MIMIC,Mimik,Mimic
+ENEMY_WORM,Czerw spod ziemi,Burrowing Worm
+ENEMY_BEETLE,Żuk pancerny,Armoured Beetle
+ENEMY_LARVA,Larwa,Larva
+ENEMY_GREAT_WORM,Wielki Czerw spod Stodoły,Great Worm from under the Barn
+ENEMY_ARMOR,Pancerz!,Armour!
 DUNGEON_KOBOLD_MINE,Kopalnia Koboldów,Kobold Mine
+DUNGEON_BUG_FARM,Farma Robali,Bug Farm
+FARM_FIELD_CLEARED,Pole oczyszczone (%d z %d),Field cleared (%d of %d)
+FARM_GROUND_SHAKES,Ziemia pod stodołą drży...,The ground under the barn shakes...
 DUNGEON_LEVEL,Poziom %d,Level %d
 DUNGEON_CLEARED,Loch oczyszczony!,Dungeon cleared!
 DUNGEON_WAY_OUT,Wyjście na powierzchnię,Way out

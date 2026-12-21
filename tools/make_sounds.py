@@ -262,6 +262,21 @@ def main():
     n = int(RATE * 1.0)
     save("dungeon_enter", mix(lowpass(noise(1.0), 400) * env(n, 0.2, curve=1.5) * 1.6, thud(0.5, 60, 0.6), chime([220, 330], 0.25, 0.9, 0.12)))
 
+    # the farm: digging under the ground, a worm bursting up, the barn breaking
+    n = int(RATE * 0.9)
+    rumble = lowpass(noise(0.9), 260) * env(n, 0.15, curve=1.2) * (0.7 + 0.3 * np.sin(np.linspace(0, 40, n))) * 2.4
+    save("burrow", mix(rumble, thud(0.4, 50, 0.5)))
+    n = int(RATE * 0.5)
+    wet = lowpass(noise(0.5), np.linspace(3000, 400, n)) * env(n, 0.003, curve=2.0) * 1.6
+    save("worm_burst", mix(thud(0.3, 75, 0.9), wet, lowpass(tone(np.linspace(260, 120, n), 0.5, "saw"), 900) * env(n, 0.01, curve=2.5) * 0.3))
+    crack = np.zeros(int(RATE * 1.0))
+    for k in range(7):
+        start = int(RATE * (0.03 + 0.09 * k + rng.uniform(0, 0.04)))
+        g = mix(thud(0.12, rng.uniform(140, 320), 0.6 * (1 - k / 9)), highpass(noise(0.08), 1500) * env(int(RATE * 0.08), 0.001, curve=3) * 0.4)
+        g = g[:len(crack) - start]
+        crack[start:start + len(g)] += g
+    save("wood_break", mix(crack, thud(0.6, 55, 0.8)))
+
 
 if __name__ == "__main__":
     main()

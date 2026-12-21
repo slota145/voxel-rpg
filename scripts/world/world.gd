@@ -87,6 +87,8 @@ var _character_dirty := false
 var _spawn_position := Vector3.ZERO
 ## The dungeon the player is in (null on the surface).
 var dungeon: Dungeon
+## The farm near the player (a dungeon on the surface, GDD 5.3), or null.
+var farm: Farm
 ## What the Talk button does now: {"kind": "enchanter" | "enter" | "exit" | "rope" | "chest", ...}.
 var _interaction: Dictionary = {}
 var _outdoor_env: Environment
@@ -320,6 +322,66 @@ func update_shrines() -> void:
 		doors.append(site.door())
 	_minimap.dungeons = doors
 	_update_enchanters(column, sight)
+	_update_farm(column)
+
+
+## Columns: a farm comes to life this close to the player and goes away beyond the second distance.
+const FARM_NEAR := 170.0
+const FARM_FAR := 220.0
+
+
+## Makes the farm the player comes near (its bugs, chests and barn) and frees it when they go away.
+func _update_farm(column: Vector2i) -> void:
+	if dungeon or loading:
+		return
+	if farm:
+		if Vector2(farm.site.yard - column).length() <= FARM_FAR:
+			return
+		_close_farm()
+	for site in generator.places.dungeons_near(generator, column, FARM_NEAR):
+		if site.is_surface():
+			_open_farm(site)
+			return
+
+
+func _open_farm(site: RegionPlaces.DungeonSite) -> void:
+	var state := progress.dungeon_state(site.id, site.type.reset_time)
+	farm = Farm.new()
+	farm.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(farm)
+	farm.setup_farm(site, generator.world_seed, combat_config, _player, generator, state["opened"], state["cleared"])
+	farm.enemy_killed.connect(_on_enemy_killed)
+	farm.chest_opened.connect(_on_chest_opened)
+	farm.mimic_defeated.connect(_on_mimic_defeated)
+	farm.boss_defeated.connect(_on_boss_defeated)
+	farm.field_cleared.connect(_on_field_cleared)
+	farm.boss_appeared.connect(_on_farm_boss)
+
+
+func _close_farm() -> void:
+	if farm == null:
+		return
+	if _hud.boss and _hud.boss.get_parent() == farm:
+		_hud.boss = null
+	farm.queue_free()
+	farm = null
+	_interaction = {}
+
+
+## The dungeon whose loot is given now: the one the player is in, or the farm.
+func _run() -> Dungeon:
+	return dungeon if dungeon else farm
+
+
+func _on_field_cleared(done: int, total: int) -> void:
+	_banner.show_message(tr("FARM_FIELD_CLEARED") % [done, total],
+		tr("FARM_GROUND_SHAKES") if done >= total else farm.site.display_name())
+	Sfx.play(self, "gathered", null, -4.0)
+
+
+func _on_farm_boss(enemy: Enemy) -> void:
+	_hud.boss = enemy
+	_banner.show_message(enemy.title(), farm.site.display_name())
 
 
 ## Shows the enchanters of the villages within sight.
@@ -360,8 +422,8 @@ func use_interaction() -> void:
 		"exit", "rope":
 			leave_dungeon()
 		"chest":
-			if dungeon and is_instance_valid(_interaction["chest"]):
-				dungeon.open_chest(_interaction["chest"])
+			if _run() and is_instance_valid(_interaction["chest"]):
+				_run().open_chest(_interaction["chest"])
 	_interaction = {}
 
 
@@ -370,6 +432,8 @@ func near_dungeon_door() -> RegionPlaces.DungeonSite:
 	var bs := generator.config.block_size
 	var me := _player.global_position
 	for site in generator.places.dungeons_near(generator, player_column(), 60.0):
+		if site.is_surface():
+			continue
 		var door := Vector2((site.door().x + 0.5) * bs, (site.door().y + 0.5) * bs)
 		if door.distance_to(Vector2(me.x, me.z)) <= DOOR_REACH:
 			return site
@@ -380,6 +444,7 @@ func near_dungeon_door() -> RegionPlaces.DungeonSite:
 func enter_dungeon(site: RegionPlaces.DungeonSite) -> void:
 	if dungeon or dead or loading:
 		return
+	_close_farm()
 	_stop_gathering()
 	spawner.active = false
 	spawner.clear_all()
@@ -485,36 +550,58 @@ func _update_dungeon_prompt() -> void:
 		use_interaction()
 
 
+## The prompt on a farm by a chest (true when shown); tells the player when they reach the farm.
+func _update_farm_prompt() -> bool:
+	if not farm.announced and farm.has_player() and not farm.cleared:
+		farm.announced = true
+		_banner.show_message(farm.site.display_name(), tr("DUNGEON_LEVEL") % farm.level)
+	if dead or loading:
+		return false
+	var found := farm.interaction_at(_player.global_position)
+	if found.is_empty():
+		return false
+	_stop_gathering()
+	_interaction = found
+	var chest: DungeonChest = found["chest"]
+	_gather_prompt.show_talk("CHEST_BOSS" if chest.boss else "CHEST", "OPEN")
+	if Input.is_action_just_pressed("interact"):
+		use_interaction()
+	return true
+
+
 func _on_chest_opened(chest: DungeonChest) -> void:
-	var t := dungeon.site.type
+	var run := _run()
+	var t := run.site.type
 	var loot: Dictionary
 	if chest.boss:
-		loot = loot_roller.chest(dungeon.level, t.boss_items, t.boss_rarity, t.boss_enchant, loot_rng, t.enchant_sets, t.set_share)
+		loot = loot_roller.chest(run.level, t.boss_items, t.boss_rarity, t.boss_enchant, loot_rng, t.enchant_sets, t.set_share)
 	else:
-		loot = loot_roller.chest(dungeon.level, loot_rng.randi_range(t.chest_items.x, t.chest_items.y), 0, t.chest_enchant, loot_rng, t.enchant_sets, t.set_share)
-	var mats := {LootConfig.material_id("ore", loot_config.tier_of(dungeon.level)): loot_rng.randi_range(2, 4)}
+		loot = loot_roller.chest(run.level, loot_rng.randi_range(t.chest_items.x, t.chest_items.y), 0, t.chest_enchant, loot_rng, t.enchant_sets, t.set_share)
+	var mats := {LootConfig.material_id(t.chest_material, loot_config.tier_of(run.level)): loot_rng.randi_range(2, 4)}
 	var front := chest.global_basis * Vector3(0, 0, -1.0)
 	drop_bag(loot["items"], chest.global_position + front, mats)
 	if loot["enchant"]:
 		find_enchant(loot["enchant"])
-	progress.mark_chest_opened(dungeon.site.id, chest.info.id)
+	progress.mark_chest_opened(run.site.id, chest.info.id)
 	save_progress()
 
 
 func _on_mimic_defeated(enemy: Enemy) -> void:
-	var t := dungeon.site.type
-	var loot := loot_roller.chest(dungeon.level, t.mimic_items, t.mimic_rarity, t.mimic_enchant, loot_rng, t.enchant_sets, t.set_share)
+	var run := _run()
+	var t := run.site.type
+	var loot := loot_roller.chest(run.level, t.mimic_items, t.mimic_rarity, t.mimic_enchant, loot_rng, t.enchant_sets, t.set_share)
 	drop_bag(loot["items"], enemy.global_position)
 	if loot["enchant"]:
 		find_enchant(loot["enchant"])
-	progress.mark_chest_opened(dungeon.site.id, Dungeon.mimic_chest(enemy))
+	progress.mark_chest_opened(run.site.id, Dungeon.mimic_chest(enemy))
 	save_progress()
 
 
 func _on_boss_defeated(_enemy: Enemy) -> void:
-	progress.mark_dungeon_cleared(dungeon.site.id)
+	var run := _run()
+	progress.mark_dungeon_cleared(run.site.id)
 	_hud.boss = null
-	_banner.show_message(tr("DUNGEON_CLEARED"), dungeon.site.display_name())
+	_banner.show_message(tr("DUNGEON_CLEARED"), run.site.display_name())
 	Sfx.play(self, "level_up", null, -2.0, 0.0)
 	save_progress()
 
@@ -551,6 +638,7 @@ func travel_to(shrine: RegionPlaces.Shrine) -> void:
 ## Puts the player at a column (facing north) and waits for the land there to be built.
 func _place_player(spot: Vector2i, loading_text: String) -> void:
 	_close_dungeon()
+	_close_farm()
 	var bs := generator.config.block_size
 	spawner.active = false
 	spawner.clear_all()
@@ -814,6 +902,8 @@ func update_gathering(delta: float) -> void:
 	if dungeon:
 		_update_dungeon_prompt()
 		return
+	if farm and _update_farm_prompt():
+		return
 	var near: GatherNode = null
 	if not dead and not loading:
 		near = gathering.nearest(_player.global_position, GATHER_REACH)
@@ -893,8 +983,9 @@ func _drop_loot(enemy: Enemy) -> void:
 	if not items.is_empty() or not mats.is_empty():
 		drop_bag(items, enemy.global_position, mats)
 	var found: Enchant
-	if dungeon:
-		found = loot_roller.drop_enchant(enemy.type, loot_rng, dungeon.site.type.enchant_sets, dungeon.site.type.set_share)
+	var run := _run()
+	if run and enemy.get_parent() == run:
+		found = loot_roller.drop_enchant(enemy.type, loot_rng, run.site.type.enchant_sets, run.site.type.set_share)
 	else:
 		found = loot_roller.drop_enchant(enemy.type, loot_rng)
 	if found:

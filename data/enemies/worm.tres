@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_type.gd" id="1_et"]
+
+[resource]
+script = ExtResource("1_et")
+id = "worm"
+name_key = "ENEMY_WORM"
+attack = 2
+health = 30.0
+damage = 10.0
+xp_factor = 1.0
+speed = 0.0
+notice_range = 12.0
+attack_range = 2.4
+hit_radius = 1.9
+windup = 0.7
+recover = 0.8
+cooldown = 1.0
+group = Vector2i(1, 1)
+behaviour = "burrow"
+burrow_speed = 4.5
+burrow_windup = 0.9
+burrow_radius = 1.4
+surface_time = 3.4
+drops = {"leather": Vector2i(1, 1)}
+drops_chance = 0.4
+model = "worm"
+size = 1.0
+color = Color(0.86, 0.6, 0.6, 1)
+alt_color = Color(0.62, 0.4, 0.4, 1)
+detail_color = Color(0.96, 0.92, 0.8, 1)

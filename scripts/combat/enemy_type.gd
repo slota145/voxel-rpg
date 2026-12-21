@@ -47,6 +47,19 @@ enum Attack { LEAP, CHARGE, SLAM, THROW }
 @export var projectile := "spear"
 ## Animals: never attack, run away from the player.
 @export var flees := false
+## Its own way of fighting (EnemyKinds): "" (as above), "chief" (DynamiteChief), "burrow" (Burrower: digs under
+## the ground and bursts up under the player), "great_worm" (GreatWorm, the farm's boss).
+@export var behaviour := ""
+## Share of damage its armour stops when hit from the front (a beetle's shell), 0..1.
+@export_range(0.0, 1.0) var front_armor := 0.0
+
+@export_group("Burrowing")
+## Speed under the ground (m/s), how long the warning circle shows before it bursts up, the circle's radius (m)
+## and how long it stays up before digging in again (s).
+@export var burrow_speed := 5.0
+@export var burrow_windup := 0.9
+@export var burrow_radius := 1.4
+@export var surface_time := 3.2
 
 @export_group("Drops")
 ## Whether it may leave items (LootRoller.drop); animals leave only materials.
@@ -57,7 +70,8 @@ enum Attack { LEAP, CHARGE, SLAM, THROW }
 @export_range(0.0, 1.0) var drops_chance := 1.0
 
 @export_group("Look")
-## Model: gloop, tusker, golem, goblin, hare, kobold, kobold_chief, mimic ("" = by attack, as the first enemies).
+## Model: gloop, tusker, golem, goblin, hare, kobold, kobold_chief, mimic, beetle, larva, worm, great_worm
+## ("" = by attack, as the first enemies).
 @export var model := ""
 ## Size of the body (m); the model is built from boxes in code (EnemyView).
 @export var size := 1.0

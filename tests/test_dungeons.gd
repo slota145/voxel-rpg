@@ -49,7 +49,8 @@ func _test_sites() -> void:
 			else:
 				check(s.dungeons.is_empty(), "no mine in a %s region" % biome.id)
 			for site in s.dungeons:
-				found.append(site)
+				if site.type == mine:
+					found.append(site)
 	check(meadow_regions > 0 and found.size() > 0, "meadow regions have mines (%d of %d)" % [found.size(), meadow_regions])
 	if found.is_empty():
 		return
@@ -204,7 +205,7 @@ func _test_world() -> void:
 	for dz in range(-3, 4):
 		for dx in range(-3, 4):
 			for s in gen.places.sites(gen, home + Vector2i(dx, dz)).dungeons:
-				if site == null or Vector2(s.yard).length() < Vector2(site.yard).length():
+				if s.type == mine and (site == null or Vector2(s.yard).length() < Vector2(site.yard).length()):
 					site = s
 	check(site != null, "a mine near the start")
 	if site == null:

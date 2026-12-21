@@ -95,6 +95,10 @@ i rozwój postaci.
     - *Żuk pancerny:* szarżuje; z przodu twardy pancerz, z boku i z tyłu łatwy do zranienia.
     - Boss *Wielki Czerw spod Stodoły:* zanurza się, wyskakuje pod graczem, zamiata ogonem; w 2. fazie
       rozwala stodołę i wypuszcza larwy.
+    - **Ustalone:** przebieg jak w kopalni, ale na powierzchni: najpierw oczyszczasz 3–4 pola z robali,
+      potem ziemia pod stodołą drży i wyskakuje Wielki Czerw. Skrzynie na polach i w szopie, czasem mimik,
+      po bossie skrzynia bossa. Rozwalona stodoła zostaje ruiną (deski, dziura w ziemi), aż farma się
+      odnowi (ok. 30 minut gry). Połowa enchantów z farmy pochodzi z zestawów Natury, Ziemi i Krwi.
   - **Cmentarz z nekropolią** (cmentarz na powierzchni w świecie, pod nim nekropolia jako osobna mapa).
     - *Szkielet z tarczą:* blokuje ciosy z przodu – trzeba go obejść, przebić mocnym atakiem albo sparować.
     - *Szkielet łucznik:* strzela z daleka, chowa się za nagrobkami.
