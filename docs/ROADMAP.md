@@ -54,8 +54,9 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
   i Widmowy Wir czekają na swoje zestawy (ziemia, iluzja)
 - [x] Enchanty na zbroję, krok 1: zestawy Natura i Stal ze stanami oplątanie i pęknięty pancerz
   (wyzwalacze: przewrót, blok i parowanie, otrzymany cios, niskie zdrowie)
-- [ ] Enchanty na zbroję, krok 2: zestawy Ziemia i Światłość; potem bonusy zestawów zbroi
-  (pomysły na później: Bariera, Ścieżka Pnączy, Ognisty Ślad, Miażdżyciel)
+- [x] Enchanty na zbroję, krok 2: zestawy Ziemia i Światłość
+- [ ] Bonusy zestawów zbroi (Natura, Stal, Ziemia, Światłość)
+  (pomysły na później: Ścieżka Pnączy, Ognisty Ślad, Skalne Kolce, Anielskie Skrzydła, Miażdżyciel)
 - [x] Część 4: bonusy zestawów (3 enchanty z jednego zestawu na jednym przedmiocie dają dodatkowy efekt),
   zestawy w kolekcji
 - [ ] Później: kolejne zestawy po trochu (np. ziemia, woda, natura, powietrze, światłość, ciemność, czas,

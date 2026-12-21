@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Enchant" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/enchant.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "light_barrier"
+name_key = "ENCHANT_LIGHT_BARRIER"
+description_key = "ENCHANT_LIGHT_BARRIER_EFFECT"
+fits = 1
+effect = 23
+trigger = 3
+chance = 0.3
+power = 0.3
+size = 3.5
+color = Color(1, 0.85, 0.4, 1)
+set_id = "light"
+count = 1
+duration = 5.0
+status = "glare"
+status_power = 2.0
+guard = 0.2
+cooldown = 0.0

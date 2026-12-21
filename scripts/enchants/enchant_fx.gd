@@ -27,6 +27,14 @@ const POLLEN := Color(1.0, 0.9, 0.42)
 const STEEL := Color(0.8, 0.84, 0.9)
 const STEEL_GLINT := Color(0.72, 0.88, 1.0)
 const STEEL_DARK := Color(0.32, 0.35, 0.42)
+## Earth: stone, its dark cracks, earth and dust.
+const STONE := Color(0.62, 0.6, 0.58)
+const STONE_DARK := Color(0.38, 0.35, 0.33)
+const EARTH := Color(0.5, 0.36, 0.22)
+const DUST := Color(0.78, 0.7, 0.58)
+## Light: warm gold, its white-hot core.
+const LIGHT := Color(1.0, 0.82, 0.35)
+const LIGHT_CORE := Color(1.0, 0.96, 0.8)
 
 var combat: PlayerCombat
 var enchant: Enchant

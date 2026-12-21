@@ -389,3 +389,18 @@ ENCHANT_STEEL_WHIRL,Stalowy Wir,Steel Whirl
 ENCHANT_STEEL_WHIRL_EFFECT,"przewrót ma %d%% szans otoczyć cię wirującymi ostrzami, które tną wrogów i kruszą ich pancerz",a roll has a %d%% chance to surround you with whirling blades that cut enemies and crack their armour
 ENCHANT_DEFLECT,Odbicie,Deflect
 ENCHANT_DEFLECT_EFFECT,"blok ma %d%% szans odbić cios stalową falą, która odrzuca wrogów przed tobą i kruszy ich pancerz; zablokowana włócznia wraca do rzucającego",a block has a %d%% chance to bounce the blow off as a steel wave that throws back enemies ahead and cracks their armour; a blocked spear flies back at its thrower
+COMBAT_MISS,Pudło!,Miss!
+SET_EARTH,Zestaw: Ziemia,Set: Earth
+SET_LIGHT,Zestaw: Światłość,Set: Light
+ENCHANT_QUAKE,Wstrząs,Quake
+ENCHANT_QUAKE_EFFECT,"przewrót ma %d%% szans skończyć się pęknięciem ziemi: pierścień kamieni wyskakuje wokół ciebie, raniąc i ogłuszając wrogów","a roll has a %d%% chance to end by cracking the ground: a ring of stones bursts up around you, hurting and dazing enemies"
+ENCHANT_STONE_SKIN,Kamienna Skóra,Stone Skin
+ENCHANT_STONE_SKIN_EFFECT,"otrzymany cios ma %d%% szans pokryć cię kamiennymi płytami, które przez kilka sekund zmniejszają obrażenia; odpryski ogłuszają napastnika",a blow you take has a %d%% chance to cover you in stone plates that cut the damage for a few seconds; chips daze the attacker
+ENCHANT_STONE_CIRCLE,Kamienny Krąg,Stone Circle
+ENCHANT_STONE_CIRCLE_EFFECT,"gdy zdrowie spadnie nisko, ma %d%% szans wznieść wokół ciebie krąg kamiennych filarów, który odrzuca i ogłusza wrogów i przez chwilę ich nie wpuszcza (raz na minutę)","when your health falls low, it has a %d%% chance to raise a ring of stone pillars around you that throws enemies out, stuns them and keeps them out for a while (once a minute)"
+ENCHANT_LIGHT_BARRIER,Bariera Światła,Barrier of Light
+ENCHANT_LIGHT_BARRIER_EFFECT,"otrzymany cios ma %d%% szans otoczyć cię kopułą światła, która pochłania obrażenia, a gdy pęka, oślepia wrogów wokół",a blow you take has a %d%% chance to surround you with a dome of light that soaks up damage and dazzles enemies around when it breaks
+ENCHANT_BLINDING_FLASH,Oślepiający Błysk,Blinding Flash
+ENCHANT_BLINDING_FLASH_EFFECT,"blok ma %d%% szans rozbłysnąć światłem, które rani i oślepia wrogów przed tobą (po parowaniu mocniej)",a block has a %d%% chance to flare up with light that hurts and dazzles enemies ahead (more after a parry)
+ENCHANT_LIGHT_TRAIL,Świetlisty Ślad,Trail of Light
+ENCHANT_LIGHT_TRAIL_EFFECT,"przewrót ma %d%% szans zostawić świetlistą kopię ciebie, która po chwili wybucha blaskiem, raniąc i oślepiając wrogów","a roll has a %d%% chance to leave a shining copy of you that soon bursts into light, hurting and dazzling enemies"

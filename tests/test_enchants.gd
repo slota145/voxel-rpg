@@ -22,7 +22,7 @@ func _test_data() -> void:
 	for e in loot.enchants:
 		if e.set_id != "":
 			sets[e.set_id] = sets.get(e.set_id, 0) + 1
-	check(sets == {"storm": 3, "fire": 3, "blood": 3, "ice": 3, "nature": 3, "steel": 3},
+	check(sets == {"storm": 3, "fire": 3, "blood": 3, "ice": 3, "nature": 3, "steel": 3, "earth": 3, "light": 3},
 		"three enchants in each set (%s)" % sets)
 	var ok := true
 	for e in loot.enchants:

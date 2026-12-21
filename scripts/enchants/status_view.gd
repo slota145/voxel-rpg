@@ -6,7 +6,9 @@ extends Node3D
 ## body itself turns blue, see Enemy); frozen – a crystal of ice blocks around the body that pops into place
 ## and bursts into shards when it melts; entanglement – vines wound around the legs, one more with each
 ## stack, and thick roots out of the ground while it is rooted; cracked armour – glowing cracks over the
-## body, one more with each stack, chipping metal bits off.
+## body, one more with each stack, chipping metal bits off; daze – pebbles circling at its feet, one per stack,
+## and stars circling over its head while stunned; glare – golden motes about its head, and a blazing band
+## over its eyes while blinded.
 ## A child of the Enemy, made when it first gets a state.
 
 const ARCS := 3
@@ -35,6 +37,11 @@ var _was_rooted := false
 var _leaves: CPUParticles3D
 var _cracks: Array[MeshInstance3D] = []
 var _shown_cracks := 0
+var _pebbles: Array[MeshInstance3D] = []
+var _stars := Node3D.new()
+var _glare: CPUParticles3D
+var _blindfold: MeshInstance3D
+var _spin := 0.0
 
 
 func setup(enemy_status: EnemyStatus, body_size: float, body_height: float) -> void:
@@ -86,6 +93,7 @@ func setup(enemy_status: EnemyStatus, body_size: float, body_height: float) -> v
 	_build_crystal()
 	_build_vines()
 	_build_cracks()
+	_build_earth_and_light()
 	for i in ARCS:
 		var arc := MeshInstance3D.new()
 		arc.material_override = _arc_material
@@ -114,6 +122,7 @@ func _process(delta: float) -> void:
 	_update_crystal(delta)
 	_update_vines(delta)
 	_update_cracks()
+	_update_earth_and_light(delta)
 	var charge := float(status.shock) / EnemyStatus.MAX_SHOCK
 	_sparks.emitting = status.shock > 0
 	if status.shock > 0:
@@ -343,6 +352,80 @@ func _chips(amount: int) -> void:
 	bits.gravity = Vector3(0, -12.0, 0)
 	add_child(bits)
 	EnchantFx.free_later(bits)
+
+
+func _build_earth_and_light() -> void:
+	var stone := EnchantFx.solid(EnchantFx.STONE)
+	for i in EnemyStatus.STUN_AT:
+		var p := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3.ONE * randf_range(0.1, 0.16) * clampf(_size, 0.8, 1.5)
+		p.mesh = mesh
+		p.material_override = stone
+		p.layers = Enemy.CHARACTER_LAYER
+		p.visible = false
+		add_child(p)
+		_pebbles.append(p)
+	add_child(_stars)
+	_stars.position = Vector3(0, _height + 0.25, 0)
+	_stars.visible = false
+	var gold := EnchantFx.glow(Color(1.0, 0.85, 0.3), 1.7, 0.95)
+	for i in 4:
+		var a := TAU * i / 4.0
+		var star := Node3D.new()
+		star.position = Vector3(cos(a), 0, sin(a)) * (_size * 0.45 + 0.15)
+		_stars.add_child(star)
+		for k in 2:  # two crossed boxes: a little voxel star
+			var b := MeshInstance3D.new()
+			var mesh := BoxMesh.new()
+			mesh.size = Vector3(0.18, 0.06, 0.06)
+			b.mesh = mesh
+			b.material_override = gold
+			b.rotation.z = PI / 4 + k * PI / 2
+			b.layers = Enemy.CHARACTER_LAYER
+			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			star.add_child(b)
+	_glare = EnchantFx.cubes(10, 0.7, 0.06, [Color(EnchantFx.LIGHT_CORE, 0.0), Color(EnchantFx.LIGHT, 1.0),
+		Color(EnchantFx.LIGHT, 0.0)], true, 2.0)
+	_glare.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_glare.emission_sphere_radius = _size * 0.4
+	_glare.position = Vector3(0, _height * 0.8, 0)
+	_glare.spread = 180.0
+	_glare.initial_velocity_min = 0.2
+	_glare.initial_velocity_max = 0.6
+	_glare.gravity = Vector3(0, 0.4, 0)
+	_glare.emitting = false
+	add_child(_glare)
+	_blindfold = MeshInstance3D.new()
+	var band := BoxMesh.new()
+	band.size = Vector3(_size * 0.75, 0.12 * clampf(_size, 0.8, 1.5), _size * 0.75)
+	_blindfold.mesh = band
+	_blindfold.material_override = EnchantFx.glow(EnchantFx.LIGHT_CORE, 1.8, 0.85)
+	_blindfold.position = Vector3(0, _height * 0.82, 0)
+	_blindfold.layers = Enemy.CHARACTER_LAYER
+	_blindfold.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_blindfold.visible = false
+	add_child(_blindfold)
+
+
+func _update_earth_and_light(delta: float) -> void:
+	_spin += delta
+	for i in _pebbles.size():
+		var p := _pebbles[i]
+		p.visible = i < status.daze
+		if p.visible:
+			var a := _spin * 2.2 + TAU * i / _pebbles.size()
+			p.position = Vector3(cos(a) * _size * 0.6, 0.15 + 0.08 * sin(_spin * 5.0 + i), sin(a) * _size * 0.6)
+			p.rotation = Vector3(_spin * 3.0, _spin * 2.0, 0)
+	_stars.visible = status.is_stunned()
+	if _stars.visible:
+		_stars.rotation.y = _spin * 4.0
+		for star: Node3D in _stars.get_children():
+			star.rotation.z = _spin * 6.0
+	_glare.emitting = status.glare > 0 or status.is_blinded()
+	_blindfold.visible = status.is_blinded()
+	if _blindfold.visible:
+		_blindfold.scale = Vector3.ONE * (1.0 + 0.08 * sin(_spin * 14.0))
 
 
 ## Pożoga: the burning flares up at once – a burst of flame tongues and embers and a flash of light

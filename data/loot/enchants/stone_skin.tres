@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Enchant" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/enchant.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "stone_skin"
+name_key = "ENCHANT_STONE_SKIN"
+description_key = "ENCHANT_STONE_SKIN_EFFECT"
+fits = 1
+effect = 21
+trigger = 3
+chance = 0.3
+power = 0.3
+size = 1.0
+color = Color(0.62, 0.6, 0.58, 1)
+set_id = "earth"
+count = 1
+duration = 4.0
+status = "daze"
+status_power = 1.0
+guard = 0.3
+cooldown = 0.0

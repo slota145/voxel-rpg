@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Enchant" format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/enchant.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "stone_circle"
+name_key = "ENCHANT_STONE_CIRCLE"
+description_key = "ENCHANT_STONE_CIRCLE_EFFECT"
+fits = 1
+effect = 22
+trigger = 4
+chance = 1.0
+power = 0.4
+size = 3.2
+color = Color(0.8, 0.58, 0.3, 1)
+set_id = "earth"
+count = 1
+duration = 4.0
+status = "daze"
+status_power = 5.0
+guard = 0.0
+cooldown = 60.0

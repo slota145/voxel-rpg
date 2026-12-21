@@ -10,7 +10,11 @@ extends RefCounted
 ## - entanglement (nature): stacks of vines that slow walking (ENTANGLE_SLOW each); at ROOT_AT the enemy is
 ##   rooted for ROOT_TIME – it can still swing but not walk, charge or leap (steady ones only walk slowly,
 ##   STEADY_ROOTED); then ROOT_GUARD seconds without rooting;
-## - cracked armour (steel): stacks, each CRACK_DAMAGE more damage taken, fading CRACK_TIME after the last.
+## - cracked armour (steel): stacks, each CRACK_DAMAGE more damage taken, fading CRACK_TIME after the last;
+## - daze (earth): stacks; at STUN_AT the enemy is stunned for STUN_TIME (it stands and can't attack; steady
+##   ones only stagger), then STUN_GUARD seconds without stunning;
+## - glare (light): stacks, each MISS_PER_STACK chance its attacks miss; at BLIND_AT it is blinded for
+##   BLIND_TIME (it always misses and stumbles about; steady ones only miss more), then BLIND_GUARD seconds.
 ## Pure logic: Enemy calls tick() and takes the damage it returns, slows by time_scale() and walks by
 ## walk_scale(); StatusView
 ## shows the states.
@@ -44,6 +48,17 @@ const STEADY_ROOTED := 0.4
 const MAX_CRACKS := 10
 const CRACK_DAMAGE := 0.04
 const CRACK_TIME := 6.0
+## Daze (earth): stacks to stun, seconds of the stun, seconds it fades after the last stack, guard after.
+const STUN_AT := 5
+const STUN_TIME := 1.5
+const DAZE_TIME := 4.0
+const STUN_GUARD := 2.0
+## Glare (light): stacks to blind, miss chance per stack, seconds blinded, fade after the last stack, guard.
+const BLIND_AT := 5
+const MISS_PER_STACK := 0.1
+const BLIND_TIME := 2.0
+const GLARE_TIME := 4.0
+const BLIND_GUARD := 2.0
 
 ## Burn and bleed stacks: [damage left, seconds left].
 var burns: Array[Vector2] = []
@@ -61,6 +76,16 @@ var cracks := 0
 var _entangle_left := 0.0
 var _root_guard := 0.0
 var _crack_left := 0.0
+var daze := 0
+## Seconds of stun left (only real stuns: steady enemies stagger instead).
+var stunned := 0.0
+var glare := 0
+## Seconds of blindness left (only real blindness: steady enemies only miss more).
+var blinded := 0.0
+var _daze_left := 0.0
+var _stun_guard := 0.0
+var _glare_left := 0.0
+var _blind_guard := 0.0
 var _shock_left := 0.0
 var _chill_left := 0.0
 var _guard := 0.0
@@ -82,7 +107,48 @@ func is_frozen() -> bool:
 ## Whether any state is on (Enemy only ticks then).
 func active() -> bool:
 	return burning() or bleeding() or shock > 0 or chill > 0 or frozen > 0.0 or _guard > 0.0 \
-		or entangle > 0 or rooted > 0.0 or _root_guard > 0.0 or cracks > 0
+		or entangle > 0 or rooted > 0.0 or _root_guard > 0.0 or cracks > 0 \
+		or daze > 0 or stunned > 0.0 or _stun_guard > 0.0 or glare > 0 or blinded > 0.0 or _blind_guard > 0.0
+
+
+func is_stunned() -> bool:
+	return stunned > 0.0
+
+
+func is_blinded() -> bool:
+	return blinded > 0.0
+
+
+## Daze stacks; returns true when they reach STUN_AT (a steady enemy then only staggers: no stun time).
+func add_daze(stacks: int, can_stun := true) -> bool:
+	if stacks <= 0 or stunned > 0.0:
+		return false
+	daze = mini(STUN_AT, daze + stacks)
+	_daze_left = DAZE_TIME
+	if daze >= STUN_AT and _stun_guard <= 0.0:
+		daze = 0
+		_stun_guard = STUN_GUARD + (STUN_TIME if can_stun else 0.0)
+		if can_stun:
+			stunned = STUN_TIME
+		return true
+	return false
+
+
+## Glare stacks; returns true if the enemy got blinded now (never a steady one).
+func add_glare(stacks: int, can_blind := true) -> bool:
+	if stacks <= 0 or blinded > 0.0:
+		return false
+	glare = mini(BLIND_AT, glare + stacks)
+	_glare_left = GLARE_TIME
+	if glare >= BLIND_AT and _blind_guard <= 0.0 and can_blind:
+		blinded = BLIND_TIME
+		return true
+	return false
+
+
+## Chance that its attack misses (glare stacks; always while blinded).
+func miss_chance() -> float:
+	return 1.0 if blinded > 0.0 else MISS_PER_STACK * glare
 
 
 func is_rooted() -> bool:
@@ -193,6 +259,24 @@ func tick(delta: float) -> Vector2:
 		_entangle_left -= delta
 		if _entangle_left <= 0.0:
 			entangle = 0
+	_stun_guard = maxf(0.0, _stun_guard - delta)
+	if stunned > 0.0:
+		stunned = maxf(0.0, stunned - delta)
+	if daze > 0:
+		_daze_left -= delta
+		if _daze_left <= 0.0:
+			daze = 0
+	_blind_guard = maxf(0.0, _blind_guard - delta)
+	if blinded > 0.0:
+		blinded -= delta
+		if blinded <= 0.0:
+			blinded = 0.0
+			glare = 0
+			_blind_guard = BLIND_GUARD
+	elif glare > 0:
+		_glare_left -= delta
+		if _glare_left <= 0.0:
+			glare = 0
 	if cracks > 0:
 		_crack_left -= delta
 		if _crack_left <= 0.0:
@@ -219,6 +303,12 @@ func clear() -> void:
 	rooted = 0.0
 	_root_guard = 0.0
 	cracks = 0
+	daze = 0
+	stunned = 0.0
+	_stun_guard = 0.0
+	glare = 0
+	blinded = 0.0
+	_blind_guard = 0.0
 
 
 static func _left(stacks: Array[Vector2]) -> float:

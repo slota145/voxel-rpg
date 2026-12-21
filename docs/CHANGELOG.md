@@ -2,6 +2,23 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Enchanty na zbroję (krok 2: Ziemia i Światłość)
+
+- **Ziemia** ogłusza wrogów: każdy stack to kamyk krążący u stóp wroga, a przy pięciu wróg zostaje
+  ogłuszony na 1,5 sekundy (gwiazdki nad głową, nic nie robi). Bardzo wytrzymali wrogowie tylko się zachwieją.
+  - **Wstrząs:** po przewrocie z ziemi wokół ciebie wyrastają kamienne bloki, które odrzucają wrogów.
+  - **Kamienna Skóra:** gdy dostajesz cios, oblekają cię kamienne płyty, które na chwilę zmniejszają
+    obrażenia, a odpryski trafiają napastnika.
+  - **Kamienny Krąg:** gdy zdrowie spada nisko, wokół ciebie wyrastają filary z runami, wyrzucają wrogów
+    na zewnątrz i nie wpuszczają ich do środka (raz na minutę).
+- **Światłość** oślepia wrogów: każdy stack to 10% szansy, że wróg chybi („Pudło!”), a przy pięciu
+  wróg jest oślepiony na 2 sekundy (świecąca opaska na oczach, błąka się i zawsze chybia).
+  - **Bariera Światła:** gdy dostajesz cios, otacza cię złota kopuła, która pochłania obrażenia, a gdy pęknie,
+    wybucha światłem.
+  - **Oślepiający Błysk:** przy bloku z tarczy wystrzeliwuje stożek promieni w stronę atakującego.
+  - **Świetlisty Ślad:** przy przewrocie zostawiasz za sobą złotą kopię, która po chwili wybucha.
+- Bonusy zestawów zbroi pojawią się w osobnym kroku (kolekcja pokazuje je jako „już wkrótce”).
+
 ## Enchanty na zbroję (krok 1: Natura i Stal)
 
 - **Enchanty zbroi** działają teraz naprawdę: odpalają się przy przewrocie, przy bloku i parowaniu,
