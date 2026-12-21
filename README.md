@@ -57,7 +57,9 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
 - `scripts/combat/` – walka: `CombatConfig` (liczby: zdrowie, obrażenia, doświadczenie), `CharacterLevel` (poziom postaci),
   `Vitals` (zdrowie i wytrzymałość), `PlayerCombat` (ciosy, przewrót, blok gracza), `Enemy` i `EnemyType` (wrogowie),
   `EnemyCamps` (gdzie żyją wrogowie i zwierzęta), `Projectile` (rzucony oszczep), `EnemySpawner` (ożywia obozy przy graczu), `Telegraph` (zapowiedź ataku na ziemi),
-  `EnemyStatus` (stany wroga: podpalenie, naelektryzowanie, krwawienie, chłód i zamrożenie), `FloatingText` (liczby obrażeń), `FxBits` (iskry, kurz, rozpad w klocki), `WeaponTrail` (smuga broni)
+  `EnemyStatus` (stany wroga: podpalenie, naelektryzowanie, krwawienie, chłód i zamrożenie), `FloatingText` (liczby obrażeń), `FxBits` (iskry, kurz, rozpad w klocki), `WeaponTrail` (smuga broni),
+  `EnemyKinds` (który skrypt dostaje wróg), `Burrower` (czerw ryjący pod ziemią), `GreatWorm` (boss farmy),
+  `BugModels` (modele żuka i larwy)
 - `scripts/gathering/` – zbieranie: `GatherType` (rodzaj złoża), `GatherSpots` (gdzie są złoża, z ziarna),
   `GatherNode` (wygląd złoża), `GatherSpawner` (złoża przy graczu, zbieranie)
 - `scripts/loot/` – łup: `LootConfig` (wszystko o łupie), `ItemRarity`, `ItemBase` (rodzaje przedmiotów), `Enchant`
@@ -75,7 +77,9 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
   `rock_mail`, `angel_wings`
 - `scripts/dungeons/` – lochy: `DungeonType` (rodzaj lochu: wrogowie, boss, skrzynie, kolory), `DungeonLayout`
   (sale i tunele z ziarna, bez widoku), `DungeonMesher` (siatka skał i ozdób), `Dungeon` (wnętrze lochu w grze),
-  `DungeonChest` (skrzynia i mimik), `DynamiteChief` (boss z fazami), `FallingRock` (spadające skały)
+  `DungeonChest` (skrzynia i mimik), `DynamiteChief` (boss z fazami), `FallingRock` (spadające skały);
+  farma (loch na powierzchni): `FarmLayout` (robale na polach, skrzynie, z ziarna), `Farm` (farma w grze: pola,
+  boss, nagroda), `FarmBarn` (stodoła i jej ruina)
 - `data/terrain/default.tres` – parametry terenu (morze, góry, tarasy, kolory)
 - `data/gathering/*.tres` – rodzaje złóż (biomy wskazują, co w nich rośnie)
 - `data/loot/` – łup: `default.tres` (szanse, plecak, kolory materiałów), `rarities/`, `items/`, `enchants/`, `sets/` (zestawy enchantów), `legends/`

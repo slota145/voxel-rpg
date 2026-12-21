@@ -79,7 +79,7 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
   - [x] Kopalnia koboldów (wejście w świecie, podziemia z sal, koboldy z kilofem i procą, Wódz z Dynamitem),
     skrzynie, skrzynia bossa, mimiki, odnawianie lochu
   - [x] Zestawy lochów: połowa enchantów z lochu z jego zestawów (Kopalnia: Ziemia, Ogień, Stal)
-  - [ ] Farma zajęta przez robale (na powierzchni: czerw, żuk pancerny, Wielki Czerw spod Stodoły)
+  - [x] Farma zajęta przez robale (na powierzchni: czerw, żuk pancerny, Wielki Czerw spod Stodoły)
   - [ ] Cmentarz z nekropolią (szkielety z tarczą i łucznicy, ghule, Kostny Kolos)
 - Surowce wyższych poziomów (żelazo, dąb, zioła leśne…), crafting, handel
 - Udawani gracze, drużyna, wyszukiwarka drużyn

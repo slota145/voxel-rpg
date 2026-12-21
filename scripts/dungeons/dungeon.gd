@@ -108,7 +108,7 @@ func _build() -> void:
 
 ## Puts one enemy of the dungeon on its floor (the boss is a DynamiteChief).
 func spawn_enemy(type: EnemyType, cell: Vector2i) -> Enemy:
-	var enemy: Enemy = DynamiteChief.new() if type == site.type.boss else Enemy.new()
+	var enemy := EnemyKinds.make(type)
 	enemy.dungeon = layout
 	enemy.setup(type, level, config, null, layout.world_at(cell))
 	enemy.target = player
@@ -223,7 +223,7 @@ func open_chest(chest: DungeonChest) -> void:
 		var at := chest.global_position
 		var facing := chest.rotation.y
 		chest.queue_free()
-		var mimic := spawn_enemy(site.type.mimic, layout.cell_at(at))
+		var mimic := spawn_enemy(site.type.mimic, _cell_of(at))
 		mimic.global_position = at
 		mimic.rotation.y = facing
 		mimic.state = Enemy.State.CHASE
@@ -236,6 +236,11 @@ func open_chest(chest: DungeonChest) -> void:
 		return
 	chest.open()
 	chest_opened.emit(chest)
+
+
+## The grid cell (a farm: the column) of a point.
+func _cell_of(at: Vector3) -> Vector2i:
+	return layout.cell_at(at)
 
 
 ## The id of the chest a mimic was.

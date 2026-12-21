@@ -2,6 +2,21 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Farma Robali – drugi loch
+
+- Na polanach pojawiają się **farmy zajęte przez robale**: czerwona stodoła, cztery ogrodzone pola
+  z kapustą i dyniami, szopa, stogi siana, wóz i strachy na wróble. Farma to loch **na powierzchni** –
+  nie trzeba nigdzie wchodzić, po dojściu gra pokazuje jej nazwę i poziom.
+- Nowi wrogowie: **czerw** ryje pod ziemią (widać tylko ruszający się kopczyk i nie da się go wtedy trafić),
+  zaznacza krąg pod tobą i wyskakuje z gryzem; **żuk pancerny** szarżuje, a jego skorupa zatrzymuje
+  większość ciosów od przodu – bij z boku albo od tyłu.
+- Każde pole oczyszczasz osobno („Pole oczyszczone (1 z 4)”). Po ostatnim ziemia się trzęsie i spod stodoły
+  wyłazi boss, **Wielki Czerw spod Stodoły**: ryje, wyskakuje w kręgach i wymiata ogonem dookoła.
+  Przy połowie życia przebija się przez stodołę, która rozpada się w ruinę, i wypuszcza **larwy**.
+- Skrzynie stoją w rogach pól i przy szopie (czasem mimik), po bossie pojawia się skrzynia bossa.
+  Ze skrzyń farmy wypadają zioła, a połowa enchantów pochodzi z zestawów **Natury, Ziemi i Krwi**.
+- Stodoła zostaje ruiną, dopóki farma się nie odnowi (po około 30 minutach gry).
+
 ## Lochy na mapie świata
 
 - Odkryte wejścia do lochów widać teraz na **mapie świata**: czerwona brama z nazwą lochu i jego poziomem.

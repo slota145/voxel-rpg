@@ -21,6 +21,7 @@ steady = true
 group = Vector2i(1, 1)
 projectile = "dynamite"
 drops = {"ore": Vector2i(3, 5)}
+behaviour = "chief"
 model = "kobold_chief"
 size = 1.6
 color = Color(0.78, 0.44, 0.22, 1)

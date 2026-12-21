@@ -121,6 +121,9 @@ static func build(gen: TerrainGenerator, key: Vector3i, with_collision: bool) ->
 	if key.z <= TREE_LEVEL:
 		var trees := TreePlanter.trees_in(gen, Rect2i(origin, Vector2i(chunk_columns(key.z), chunk_columns(key.z))))
 		solid = TreePlanter.add_trees(trees, origin, bs, key.z == 0, verts, normals, colors, indices)
+	if key.z <= 1:
+		var fields := HouseMesher.props_in(gen, Rect2i(origin, Vector2i(chunk_columns(key.z), chunk_columns(key.z))))
+		HouseMesher.add_crops(fields, origin, bs, verts, normals, colors, indices)
 	for p: Array in plants:
 		var base := Vector3((p[1] - origin.x + 0.5) * bs, p[3] * bs, (p[2] - origin.y + 0.5) * bs)
 		Flora.add(p[0], base, p[4], p[1], p[2], flora_biome, verts, normals, colors, indices)

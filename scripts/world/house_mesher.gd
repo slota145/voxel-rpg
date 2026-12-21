@@ -5,7 +5,8 @@ extends RefCounted
 ## longer side, a framed door with a step, windows with frames, shutters and flower boxes, a chimney.
 ## Townhouses have a stone ground floor and an overhanging upper storey; halls are long with a wide door.
 ## Props: a well, a market stall, street lamps, barrels, crates, garden fences; by a mine its timber-framed tunnel,
-## rails, a cart, a crane and a pile of ore. Everything is solid (collides).
+## rails, a cart, a crane and a pile of ore; on a farm fences with a gate, haystacks, a cart, scarecrows and
+## a wheel. Everything is solid (collides) except crops in the fields (add_crops).
 ## Colours with alpha GLOW_ALPHA shine (lamps), see the terrain shader.
 
 const DOOR := Color(0.42, 0.27, 0.16)
@@ -24,6 +25,10 @@ const IRON := Color(0.42, 0.43, 0.47)
 const DARK := Color(0.03, 0.025, 0.02)
 const ORE := Color(0.5, 0.48, 0.47)
 const ORE_GLOW := Color(1.0, 0.55, 0.15, GLOW_ALPHA)
+const HAY := Color(0.86, 0.72, 0.38)
+const SOIL := Color(0.4, 0.28, 0.18)
+const CABBAGE := Color(0.42, 0.68, 0.3)
+const PUMPKIN := Color(0.92, 0.52, 0.16)
 ## How far details stick out of a wall (blocks).
 const RELIEF := 0.15
 
@@ -231,6 +236,10 @@ static func add_props(props: Array[RegionPlaces.Prop], origin: Vector2i, bs: flo
 					box.call(Vector3(x - 1.5 + i, y + 2.3, z - 0.4), Vector3(x - 0.9 + i, y + 2.8, z + 0.2), FLOWERS[i])
 			"mine_entrance", "rails", "cart", "crane", "ore_pile":
 				_mine_prop(box, prop, x, z, float(prop.height))
+			"hay", "farm_cart", "scarecrow", "wheel":
+				_farm_prop(box, prop, x, z, float(prop.height))
+			"field_fence":
+				_field_fence(box, prop, origin)
 			"fence":
 				var rx0 := float(prop.rect.position.x - origin.x)
 				var rz0 := float(prop.rect.position.y - origin.y)
@@ -322,3 +331,125 @@ static func _mine_prop(box: Callable, prop: RegionPlaces.Prop, x: float, z: floa
 			t.call(Vector3(1.2, 0.6, -0.4), Vector3(1.8, 1.2, 0.2), ORE_GLOW)
 			t.call(Vector3(-0.9, 1.5, 0.6), Vector3(-0.4, 2.0, 1.1), ORE_GLOW)
 			t.call(Vector3(0.1, 2.3, -0.2), Vector3(0.5, 2.8, 0.2), ORE_GLOW)
+
+
+## A field's fence: posts and two rails, with a gate gap in the middle of the side facing dir.
+static func _field_fence(box: Callable, prop: RegionPlaces.Prop, origin: Vector2i) -> void:
+	var y := float(prop.height)
+	var x0 := float(prop.rect.position.x - origin.x)
+	var z0 := float(prop.rect.position.y - origin.y)
+	var x1 := x0 + prop.rect.size.x
+	var z1 := z0 + prop.rect.size.y
+	var gate := 2.5
+	# sides as [from, to] along x (at a z) or along z (at an x), each [a, b, fixed, along_x, is_gate]
+	var sides := [[x0, x1, z0, true, prop.dir == Vector2i(0, -1)], [x0, x1, z1, true, prop.dir == Vector2i(0, 1)],
+		[z0, z1, x0, false, prop.dir == Vector2i(-1, 0)], [z0, z1, x1, false, prop.dir == Vector2i(1, 0)]]
+	for side: Array in sides:
+		var a: float = side[0]
+		var b: float = side[1]
+		var fixed: float = side[2]
+		var along_x: bool = side[3]
+		var pieces: Array[Vector2] = [Vector2(a, b)]
+		if side[4]:
+			var mid := (a + b) * 0.5
+			pieces = [Vector2(a, mid - gate), Vector2(mid + gate, b)]
+		for piece in pieces:
+			var k := piece.x
+			while k <= piece.y + 0.01:
+				var c := Vector3(k, y, fixed) if along_x else Vector3(fixed, y, k)
+				box.call(c - Vector3(0.18, 0, 0.18), c + Vector3(0.18, 2.2, 0.18), WOOD.darkened(0.1))
+				k += 2.0
+			for rail: float in [0.8, 1.6]:
+				if along_x:
+					box.call(Vector3(piece.x, y + rail, fixed - 0.08), Vector3(piece.y, y + rail + 0.22, fixed + 0.08), WOOD.lightened(0.08))
+				else:
+					box.call(Vector3(fixed - 0.08, y + rail, piece.x), Vector3(fixed + 0.08, y + rail + 0.22, piece.y), WOOD.lightened(0.08))
+
+
+## The things of a farm (turned by dir, standing on the ground).
+static func _farm_prop(box: Callable, prop: RegionPlaces.Prop, x: float, z: float, g: float) -> void:
+	var t := func(a: Vector3, b: Vector3, color: Color, bottom := false) -> void:
+		_turned(box, x, z, prop.dir, a + Vector3(0, g, 0), b + Vector3(0, g, 0), color, bottom)
+	match prop.kind:
+		"hay":
+			# a stack of bales tied with darker string
+			for bale: Vector3 in [Vector3(-1.1, 0, 0), Vector3(1.1, 0, 0), Vector3(0, 1.4, 0)]:
+				t.call(bale + Vector3(-1.05, 0, -0.8), bale + Vector3(1.05, 1.4, 0.8), HAY)
+				for k: float in [-0.5, 0.5]:
+					t.call(bale + Vector3(k - 0.08, -0.02, -0.84), bale + Vector3(k + 0.08, 1.42, 0.84), HAY.darkened(0.25))
+				t.call(bale + Vector3(-1.0, 1.4, -0.7), bale + Vector3(-0.4, 1.5, -0.2), HAY.lightened(0.15))
+		"farm_cart":
+			t.call(Vector3(-1.3, 1.0, -2.2), Vector3(1.3, 1.3, 2.2), WOOD)
+			for k: float in [-1.0, 1.0]:
+				t.call(Vector3(k * 1.3 - 0.12, 1.3, -2.2), Vector3(k * 1.3 + 0.12, 2.3, 2.2), WOOD.darkened(0.12))
+				# a big wheel: a square ring with spokes
+				t.call(Vector3(k * 1.55 - 0.12, 0, -0.9), Vector3(k * 1.55 + 0.12, 0.3, 0.9), TIMBER)
+				t.call(Vector3(k * 1.55 - 0.12, 1.5, -0.9), Vector3(k * 1.55 + 0.12, 1.8, 0.9), TIMBER)
+				t.call(Vector3(k * 1.55 - 0.12, 0, -0.9), Vector3(k * 1.55 + 0.12, 1.8, -0.6), TIMBER)
+				t.call(Vector3(k * 1.55 - 0.12, 0, 0.6), Vector3(k * 1.55 + 0.12, 1.8, 0.9), TIMBER)
+				t.call(Vector3(k * 1.55 - 0.1, 0.8, -0.6), Vector3(k * 1.55 + 0.1, 1.0, 0.6), WOOD)
+				t.call(Vector3(k * 1.55 - 0.1, 0.3, -0.1), Vector3(k * 1.55 + 0.1, 1.5, 0.1), WOOD)
+			t.call(Vector3(-0.15, 1.0, -4.2), Vector3(0.15, 1.2, -2.2), WOOD.darkened(0.1))
+			t.call(Vector3(-1.0, 1.3, -1.6), Vector3(1.0, 2.0, 0.4), HAY)
+		"scarecrow":
+			t.call(Vector3(-0.15, 0, -0.15), Vector3(0.15, 5.2, 0.15), WOOD.darkened(0.15))
+			t.call(Vector3(-1.8, 3.6, -0.12), Vector3(1.8, 3.85, 0.12), WOOD.darkened(0.15))
+			t.call(Vector3(-0.8, 2.4, -0.45), Vector3(0.8, 4.0, 0.45), Color(0.62, 0.28, 0.22))  # shirt
+			t.call(Vector3(-0.3, 2.9, -0.5), Vector3(0.2, 3.4, -0.45), Color(0.4, 0.5, 0.7))  # a patch
+			t.call(Vector3(-1.7, 3.4, -0.3), Vector3(-1.2, 4.0, 0.3), Color(0.62, 0.28, 0.22).darkened(0.1))
+			t.call(Vector3(1.2, 3.4, -0.3), Vector3(1.7, 4.0, 0.3), Color(0.62, 0.28, 0.22).darkened(0.1))
+			for k: float in [-1.0, 1.0]:
+				t.call(Vector3(k * 2.1 - 0.3, 3.3, -0.2), Vector3(k * 2.1 + 0.3, 3.7, 0.2), HAY)
+			t.call(Vector3(-0.55, 4.0, -0.55), Vector3(0.55, 5.1, 0.55), Color(0.78, 0.66, 0.46))  # burlap head
+			t.call(Vector3(-0.35, 4.6, -0.6), Vector3(-0.15, 4.8, -0.55), DARK)
+			t.call(Vector3(0.15, 4.6, -0.6), Vector3(0.35, 4.8, -0.55), DARK)
+			t.call(Vector3(-0.3, 4.25, -0.6), Vector3(0.3, 4.35, -0.55), DARK)
+			t.call(Vector3(-1.0, 5.1, -1.0), Vector3(1.0, 5.3, 1.0), HAY.darkened(0.1), true)
+			t.call(Vector3(-0.5, 5.3, -0.5), Vector3(0.5, 5.9, 0.5), HAY.darkened(0.1))
+		"wheel":
+			# leaning on the barn's side
+			t.call(Vector3(-0.12, 0, -0.9), Vector3(0.12, 0.3, 0.9), TIMBER)
+			t.call(Vector3(-0.12, 1.5, -0.9), Vector3(0.12, 1.8, 0.9), TIMBER)
+			t.call(Vector3(-0.12, 0, -0.9), Vector3(0.12, 1.8, -0.6), TIMBER)
+			t.call(Vector3(-0.12, 0, 0.6), Vector3(0.12, 1.8, 0.9), TIMBER)
+			t.call(Vector3(-0.1, 0.3, -0.1), Vector3(0.1, 1.5, 0.1), WOOD)
+			t.call(Vector3(-0.1, 0.8, -0.6), Vector3(0.1, 1.0, 0.6), WOOD)
+
+
+## Crops in a farm's fields: rows of cabbages, pumpkins and carrot tops (not solid: added after the solid part),
+## with holes and heaps of dug-up earth where worms got at them.
+static func add_crops(props: Array[RegionPlaces.Prop], origin: Vector2i, bs: float,
+		verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array) -> void:
+	var box := func(a: Vector3, b: Vector3, color: Color) -> void:
+		TreePlanter.add_box(verts, normals, colors, indices, a * bs, b * bs, color, false)
+	for prop in props:
+		if prop.kind != "crops":
+			continue
+		var y := float(prop.height)
+		var r := prop.rect
+		for cz in range(r.position.y + 1, r.end.y - 1):
+			for cx in range(r.position.x + 1, r.end.x - 1):
+				if cx % 2 != 0:
+					continue  # crops grow on every other row (the darker furrows), see TerrainGenerator.top_color
+				var h := (cx * 73856093) ^ (cz * 19349663)
+				h = absi(h) % 1000
+				if (cz + (cx >> 1)) % 2 != 0:
+					continue
+				var x := float(cx - origin.x) + 0.5
+				var z := float(cz - origin.y) + 0.5
+				var kind := h % 10
+				if kind < 2:
+					# dug up by worms: a heap of earth
+					box.call(Vector3(x - 0.45, y, z - 0.45), Vector3(x + 0.45, y + 0.3, z + 0.45), SOIL)
+					box.call(Vector3(x - 0.25, y + 0.3, z - 0.2), Vector3(x + 0.2, y + 0.45, z + 0.25), SOIL.darkened(0.1))
+				elif kind < 5:
+					box.call(Vector3(x - 0.42, y, z - 0.42), Vector3(x + 0.42, y + 0.62, z + 0.42), CABBAGE)
+					box.call(Vector3(x - 0.25, y + 0.62, z - 0.25), Vector3(x + 0.25, y + 0.75, z + 0.25), CABBAGE.lightened(0.25))
+				elif kind < 7:
+					box.call(Vector3(x - 0.45, y, z - 0.4), Vector3(x + 0.45, y + 0.7, z + 0.4), PUMPKIN)
+					box.call(Vector3(x - 0.06, y, z - 0.42), Vector3(x + 0.06, y + 0.72, z + 0.42), PUMPKIN.darkened(0.15))
+					box.call(Vector3(x - 0.08, y + 0.7, z - 0.08), Vector3(x + 0.08, y + 0.92, z + 0.08), CABBAGE.darkened(0.3))
+				else:
+					for k: float in [-0.18, 0.18]:
+						box.call(Vector3(x + k - 0.06, y, z - 0.06), Vector3(x + k + 0.06, y + 0.55, z + 0.06), CABBAGE.darkened(0.15))
+					box.call(Vector3(x - 0.1, y, z - 0.1), Vector3(x + 0.1, y + 0.12, z + 0.1), PUMPKIN.lightened(0.1))

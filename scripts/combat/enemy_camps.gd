@@ -48,7 +48,7 @@ func camps_near(column: Vector2i, distance: float) -> Array[Camp]:
 			if camp and Vector2(camp.column - column).length() <= distance:
 				result.append(camp)
 	if not animals:
-		for site in generator.places.dungeons_near(generator, column, distance + RegionPlaces.MINE_YARD):
+		for site in generator.places.dungeons_near(generator, column, distance + RegionPlaces.FARM_RADIUS):
 			var guard := guards_of(site)
 			if guard and Vector2(guard.column - column).length() <= distance:
 				result.append(guard)
@@ -125,6 +125,6 @@ func _away_from_places(column: Vector2i) -> bool:
 			if p.distance_to(Vector2(shrine.column)) < config.safe_from_shrines:
 				return false
 		for site in s.dungeons:
-			if p.distance_to(Vector2(site.yard)) < RegionPlaces.MINE_YARD + config.safe_from_shrines:
+			if p.distance_to(Vector2(site.yard)) < site.radius() + config.safe_from_shrines:
 				return false
 	return true

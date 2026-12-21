@@ -8,6 +8,9 @@ extends Resource
 @export var id := ""
 ## Translation key of its name.
 @export var name_key := ""
+## On the surface, built into the world (the farm: fields, then the boss); otherwise under ground, a separate map
+## behind an entrance (the mine).
+@export var surface := false
 
 @export_group("Enemies")
 ## Who lives in the rooms (taken in turns, the first one most often).
@@ -20,6 +23,8 @@ extends Resource
 @export var boss: EnemyType
 ## A chest that bites (GDD 5.3): looks almost like the others.
 @export var mimic: EnemyType
+## Small fry the boss lets out (the farm's larvae).
+@export var minions: Array[EnemyType] = []
 
 @export_group("Rooms")
 ## Rooms between the entrance hall and the boss's room (min, max).
@@ -35,6 +40,8 @@ extends Resource
 ## Items in a room chest (min, max), a mimic and the boss's chest.
 @export var chest_items := Vector2i(1, 2)
 @export var mimic_items := 2
+## Material family a chest also gives (2-4 of the dungeon's tier).
+@export var chest_material := "ore"
 @export var boss_items := 2
 ## Lowest rarity (index in the loot config's rarities) of the best item of a mimic and of the boss's chest.
 @export var mimic_rarity := 1

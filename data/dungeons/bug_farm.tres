@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DungeonType" format=3]
+
+[ext_resource type="Script" path="res://scripts/dungeons/dungeon_type.gd" id="1_dt"]
+[ext_resource type="Script" path="res://scripts/combat/enemy_type.gd" id="2_et"]
+[ext_resource type="Resource" path="res://data/enemies/worm.tres" id="3_wo"]
+[ext_resource type="Resource" path="res://data/enemies/armored_beetle.tres" id="4_be"]
+[ext_resource type="Resource" path="res://data/enemies/great_worm.tres" id="5_gw"]
+[ext_resource type="Resource" path="res://data/enemies/mimic.tres" id="6_mm"]
+[ext_resource type="Resource" path="res://data/enemies/larva.tres" id="7_la"]
+
+[resource]
+script = ExtResource("1_dt")
+id = "bug_farm"
+name_key = "DUNGEON_BUG_FARM"
+surface = true
+enemies = Array[ExtResource("2_et")]([ExtResource("3_wo"), ExtResource("4_be"), ExtResource("3_wo")])
+minions = Array[ExtResource("2_et")]([ExtResource("7_la")])
+room_enemies = Vector2i(2, 3)
+boss = ExtResource("5_gw")
+mimic = ExtResource("6_mm")
+rooms = Vector2i(4, 4)
+chest_material = "herb"
+enchant_sets = Array[String](["nature", "earth", "blood"])
+set_share = 0.5

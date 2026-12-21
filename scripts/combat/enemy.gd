@@ -131,6 +131,13 @@ func title() -> String:
 func take_hit(amount: float, heavy: bool, from: Vector3, crit := false) -> void:
 	if is_dead():
 		return
+	if type.front_armor > 0.0 and _from_front(from):
+		amount *= 1.0 - type.front_armor
+		FxBits.sparks(get_parent(), global_position + Vector3(0, type.size * 0.6, 0) - global_basis.z * radius(),
+			Color(0.85, 0.85, 0.8), 8, 0.8)
+		Sfx.play(self, "block", global_position + Vector3(0, 0.6, 0), -6.0, 0.1)
+		FloatingText.spawn(get_parent(), global_position + Vector3(0, type.size + 1.5, 0), tr("ENEMY_ARMOR"),
+			Color(0.75, 0.78, 0.85), 0.8)
 	var taken := vitals.damage(amount * status.damage_taken())
 	_flash = FLASH_TIME
 	var toward := from - global_position
@@ -162,6 +169,13 @@ func take_hit(amount: float, heavy: bool, from: Vector3, crit := false) -> void:
 		stagger()
 	elif state == State.IDLE or state == State.RETURN:
 		_set_state(State.CHASE)
+
+
+## True when a blow from a point lands on its front (where a shell stops most of it).
+func _from_front(from: Vector3) -> bool:
+	var to := from - global_position
+	to.y = 0.0
+	return to.length() > 0.01 and (-global_basis.z).dot(to.normalized()) > 0.4
 
 
 ## A burn stack doing `damage` over `time` (EnemyStatus.BURN_TIME; shorter with Pożoga – the flames flare up).
@@ -683,6 +697,10 @@ func _build_model() -> void:
 			_build_kobold(body, alt, detail)
 		"mimic":
 			_build_mimic(body, alt, detail)
+		"beetle":
+			BugModels.beetle(self, body, alt, detail)
+		"larva":
+			BugModels.larva(self, body, alt, detail)
 		"golem":
 			var b := _part("body", Vector3(s * 0.95, s * 0.85, s * 0.7), Vector3(0, s * 0.85, 0), body)
 			_part("moss", Vector3(s * 0.7, s * 0.14, s * 0.5), Vector3(0, s * 0.48, 0), _material(Color(0.36, 0.58, 0.3)), b)
@@ -905,6 +923,10 @@ func _model_height() -> float:
 			return type.size * 1.35
 		"mimic":
 			return type.size * 0.9
+		"beetle":
+			return type.size * 1.05
+		"larva":
+			return type.size * 0.6
 	return type.size * 0.95
 
 
@@ -1011,6 +1033,12 @@ func _animate(delta: float, speed: float) -> void:
 				var hop := absf(sin(_time * 8.0))
 				lift = hop * 0.3 * s
 				squash = 0.92 + hop * 0.12
+		"beetle":
+			BugModels.animate_beetle(self, w, speed)
+		"larva":
+			var hop := BugModels.animate_larva(self, w, speed)
+			lift = hop.x
+			squash = hop.y
 		"hare":
 			if speed > 0.3:
 				var hop := absf(sin(_time * (11.0 if state == State.FLEE else 7.0)))
