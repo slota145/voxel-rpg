@@ -449,3 +449,12 @@ CLIMB_BUTTON_PC,Wspinaj się (E),Climb (E)
 CLIMB_BUTTON_TOUCH,Wspinaj się,Climb
 OPEN_BUTTON_PC,Otwórz (E),Open (E)
 OPEN_BUTTON_TOUCH,Otwórz,Open
+DUNGEON_NECROPOLIS,Cmentarz z Nekropolią,Graveyard Necropolis
+ENEMY_SKELETON_SHIELD,Szkielet z tarczą,Shield Skeleton
+ENEMY_SKELETON_ARCHER,Szkielet łucznik,Skeleton Archer
+ENEMY_GHOUL,Ghul,Ghoul
+ENEMY_BONE_COLOSSUS,Kostny Kolos,Bone Colossus
+ENEMY_BONE_SHARD,Odłamek Kolosa,Colossus Shard
+ENEMY_BLOCKED,Blok!,Blocked!
+ENEMY_GUARD_BROKEN,Tarcza wytrącona!,Guard broken!
+ENEMY_STUNNED,Ogłuszony!,Stunned!

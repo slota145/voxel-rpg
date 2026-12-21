@@ -48,7 +48,8 @@ enum Attack { LEAP, CHARGE, SLAM, THROW }
 ## Animals: never attack, run away from the player.
 @export var flees := false
 ## Its own way of fighting (EnemyKinds): "" (as above), "chief" (DynamiteChief), "burrow" (Burrower: digs under
-## the ground and bursts up under the player), "great_worm" (GreatWorm, the farm's boss).
+## the ground and bursts up under the player), "great_worm" (GreatWorm, the farm's boss), "shield" (ShieldSkeleton:
+## a shield in front), "ghoul" (Ghoul: waits in a grave), "colossus" (BoneColossus, the necropolis' boss).
 @export var behaviour := ""
 ## Share of damage its armour stops when hit from the front (a beetle's shell), 0..1.
 @export_range(0.0, 1.0) var front_armor := 0.0
@@ -70,7 +71,8 @@ enum Attack { LEAP, CHARGE, SLAM, THROW }
 @export_range(0.0, 1.0) var drops_chance := 1.0
 
 @export_group("Look")
-## Model: gloop, tusker, golem, goblin, hare, kobold, kobold_chief, mimic, beetle, larva, worm, great_worm
+## Model: gloop, tusker, golem, goblin, hare, kobold, kobold_chief, mimic, beetle, larva, worm, great_worm, skeleton,
+## ghoul, colossus
 ## ("" = by attack, as the first enemies).
 @export var model := ""
 ## Size of the body (m); the model is built from boxes in code (EnemyView).

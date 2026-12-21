@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_type.gd" id="1_et"]
+
+[resource]
+script = ExtResource("1_et")
+id = "bone_shard"
+name_key = "ENEMY_BONE_SHARD"
+attack = 1
+health = 22.0
+damage = 8.0
+xp_factor = 0.5
+speed = 3.6
+attack_range = 2.6
+hit_radius = 0.6
+charge_length = 2.2
+charge_speed = 9.0
+windup = 0.6
+recover = 0.6
+cooldown = 1.0
+drops_items = false
+drops_chance = 0.0
+model = "skeleton"
+size = 0.85
+color = Color(0.82, 0.78, 0.68, 1)
+alt_color = Color(0.35, 0.3, 0.26, 1)
+detail_color = Color(0.45, 0.85, 1, 1)

@@ -2,7 +2,8 @@ class_name Projectile
 extends Node3D
 ## A thrown spear (EnemyType.Attack.THROW): flies along the warned line and hurts the player once if it
 ## passes close enough. Blocking or a parry stops it like a blow; a roll or a step aside avoids it.
-## Kobold slingers shoot pebbles instead (EnemyType.projectile "stone"), which spin as they fly.
+## Kobold slingers shoot pebbles instead (EnemyType.projectile "stone"), which spin as they fly; skeleton archers
+## shoot arrows ("arrow").
 
 var direction := Vector3.FORWARD
 var length := 10.0
@@ -14,7 +15,7 @@ var target: Player
 ## Who threw it (armour enchants answer them: Odbicie sends the spear back).
 var thrower: Enemy
 
-## What it looks like: "spear" or "stone".
+## What it looks like: "spear", "stone" or "arrow" (a skeleton archer's).
 var look := "spear"
 var _from := Vector3.ZERO
 var _done := false
@@ -47,6 +48,18 @@ func _build() -> void:
 		var stone := StandardMaterial3D.new()
 		stone.albedo_color = Color(0.55, 0.53, 0.5)
 		_box(Vector3(0.18, 0.16, 0.18), Vector3.ZERO, stone)
+		return
+	if look == "arrow":
+		var shaft := StandardMaterial3D.new()
+		shaft.albedo_color = Color(0.55, 0.42, 0.28)
+		var tip := StandardMaterial3D.new()
+		tip.albedo_color = Color(0.6, 0.62, 0.66)
+		var feather := StandardMaterial3D.new()
+		feather.albedo_color = Color(0.85, 0.85, 0.82)
+		_box(Vector3(0.04, 0.04, 0.95), Vector3.ZERO, shaft)
+		_box(Vector3(0.08, 0.05, 0.14), Vector3(0, 0, -0.52), tip)
+		_box(Vector3(0.14, 0.02, 0.18), Vector3(0, 0, 0.4), feather)
+		_box(Vector3(0.02, 0.14, 0.18), Vector3(0, 0, 0.4), feather)
 		return
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.5, 0.35, 0.2)

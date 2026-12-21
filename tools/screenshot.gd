@@ -32,7 +32,7 @@ func _run() -> void:
 	game.character_id = aria.id
 	game.world_id = vale.id
 	game.set_dev_mode(false)
-	if args.size() > 2 and args[2] in ["fight", "loot", "gather", "dev", "enchanter", "enchants", "armor", "dungeon", "farm"]:
+	if args.size() > 2 and args[2] in ["fight", "loot", "gather", "dev", "enchanter", "enchants", "armor", "dungeon", "farm", "necropolis"]:
 		game.set_dev_mode(args[2] == "dev")
 		change_scene_to_file(game.WORLD)
 		await _wait_loaded()
@@ -52,6 +52,8 @@ func _run() -> void:
 			await _dungeon_shots(out, 90)
 		elif args[2] == "farm":
 			await _farm_shots(out, 110)
+		elif args[2] == "necropolis":
+			await _necropolis_shots(out, 130)
 		else:
 			await _loot_shots(out, 34)
 		quit()
@@ -951,13 +953,15 @@ func _armor_shots(out: String, n: int) -> void:
 
 ## A column near `around` with no trees within about 22 columns and flat, dry land within 24.
 ## The nearest dungeon entrance to a column.
-func _nearest_dungeon(gen: TerrainGenerator, around: Vector2i, surface := false) -> RegionPlaces.DungeonSite:
+## kind: "mine", "farm" or "graveyard".
+func _nearest_dungeon(gen: TerrainGenerator, around: Vector2i, kind := "mine") -> RegionPlaces.DungeonSite:
 	var best: RegionPlaces.DungeonSite = null
 	var home := gen.regions.region_at(around.x, around.y)
 	for dz in range(-3, 4):
 		for dx in range(-3, 4):
 			for site in gen.places.sites(gen, home + Vector2i(dx, dz)).dungeons:
-				if site.is_surface() != surface:
+				var its := "farm" if site.is_surface() else ("graveyard" if site.is_graveyard() else "mine")
+				if its != kind:
 					continue
 				if best == null or Vector2(site.yard - around).length() < Vector2(best.yard - around).length():
 					best = site
@@ -1060,7 +1064,7 @@ func _farm_shots(out: String, n: int) -> void:
 	world.animals.active = false
 	world.animals.clear_all()
 	player.combat.invulnerable = true
-	var site := _nearest_dungeon(gen, world.player_column(), true)
+	var site := _nearest_dungeon(gen, world.player_column(), "farm")
 	var arm: SpringArm3D = player.get_node("%Arm")
 	var look := func(from: Vector2i, at: Vector2i, pitch: float, length: float) -> void:
 		var to := Vector2(at - from)
@@ -1198,6 +1202,150 @@ func _farm_shots(out: String, n: int) -> void:
 	await _place(player, gen, stand)
 	look.call(stand, site.at(2, 0), -12.0, 10.0)
 	await _save(out + "/%d_farm_cleared.png" % (n + 10))
+
+
+## The graveyard and its necropolis: the graveyard from above, the crypt, a ghoul clawing up from a grave, the shield
+## skeleton and an archer, the necropolis' hall and a room, the Bone Colossus, fallen apart, and its chest.
+func _necropolis_shots(out: String, n: int) -> void:
+	var world: Node = current_scene
+	var player: Player = world.get_node("%Player")
+	var gen: TerrainGenerator = world.generator
+	world.spawner.active = false
+	world.spawner.clear_all()
+	world.animals.active = false
+	world.animals.clear_all()
+	player.combat.invulnerable = true
+	var site := _nearest_dungeon(gen, world.player_column(), "graveyard")
+	var arm: SpringArm3D = player.get_node("%Arm")
+	var look := func(from: Vector2i, at: Vector2i, pitch: float, length: float) -> void:
+		var to := Vector2(at - from)
+		player.camera_rig.yaw = atan2(-to.x, -to.y)
+		player.camera_rig.pitch = deg_to_rad(pitch)
+		player.visual.rotation.y = player.camera_rig.yaw
+		arm.spring_length = length
+	var view := func(target: Vector3, from: Vector3, pitch: float, length: float) -> void:
+		var to := target - from
+		player.frozen = true
+		player.global_position = Vector3(from.x, target.y + 0.1, from.z)
+		player.camera_rig.yaw = atan2(-to.x, -to.z)
+		player.camera_rig.pitch = deg_to_rad(pitch)
+		player.visual.rotation.y = player.camera_rig.yaw
+		arm.spring_length = length
+	var stand := site.at(-30, -14)
+	await _place(player, gen, stand)
+	look.call(stand, site.at(0, 0), -26.0, 22.0)
+	await _save(out + "/%d_graveyard.png" % n)
+	stand = site.at(-4, 5)
+	await _place(player, gen, stand)
+	look.call(stand, site.at(RegionPlaces.CRYPT_FRONT + 3, 0), -8.0, 7.0)
+	await _save(out + "/%d_crypt.png" % (n + 1))
+	# the guards: a ghoul clawing its way up
+	var camp: EnemyCamps.Camp = world.spawner.camps.guards_of(site)
+	world.spawner._spawn_camp(camp)
+	var guards: Array = world.spawner._camps[camp.cell]
+	for e: Enemy in guards:
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+	var ghouls := guards.filter(func(e: Enemy) -> bool: return e is Ghoul)
+	if not ghouls.is_empty():
+		var g: Ghoul = ghouls[0]
+		g.process_mode = Node.PROCESS_MODE_INHERIT
+		player.visual.hide()
+		g.rise()
+		for i in 34:
+			await physics_frame
+		g.process_mode = Node.PROCESS_MODE_DISABLED
+		var lane := Vector3((site.yard.x + 0.5) * gen.config.block_size, 0, g.global_position.z)
+		var away := (lane - g.global_position) * Vector3(1, 0, 1)
+		if absf(site.dir.x) > 0:
+			lane = Vector3(g.global_position.x, 0, (site.yard.y + 0.5) * gen.config.block_size)
+			away = (lane - g.global_position) * Vector3(1, 0, 1)
+		view.call(g.global_position + Vector3(0, 0.6, 0), g.global_position + away.normalized() * 2.2, -8.0, 2.0)
+		await _save(out + "/%d_ghoul_rising.png" % (n + 2))
+		player.visual.show()
+		player.frozen = false
+	world.spawner.clear_all()
+	# a shield skeleton and an archer
+	var shield_type: EnemyType = load("res://data/enemies/skeleton_shield.tres")
+	var archer_type: EnemyType = load("res://data/enemies/skeleton_archer.tres")
+	var bs := gen.config.block_size
+	var at := site.at(-10, 0)
+	var sk: Enemy = world.spawner.spawn_enemy(shield_type, site.level, Vector3((at.x + 0.5) * bs, 0, (at.y + 0.5) * bs))
+	var ar_at := site.at(-6, -3)
+	var ar: Enemy = world.spawner.spawn_enemy(archer_type, site.level, Vector3((ar_at.x + 0.5) * bs, 0, (ar_at.y + 0.5) * bs))
+	var toward := Vector3(-site.dir.x, 0, -site.dir.y)
+	sk.rotation.y = atan2(-toward.x, -toward.z)
+	ar.rotation.y = sk.rotation.y
+	sk.process_mode = Node.PROCESS_MODE_DISABLED
+	ar.process_mode = Node.PROCESS_MODE_DISABLED
+	player.visual.hide()
+	var side := Vector3(-site.dir.y, 0, site.dir.x)
+	view.call(sk.global_position + Vector3(0, 0.7, 0), sk.global_position + toward * 2.6 + side * 1.0, -6.0, 2.6)
+	await _save(out + "/%d_shield_skeleton.png" % (n + 3))
+	player.visual.show()
+	player.frozen = false
+	sk.queue_free()
+	ar.queue_free()
+	# down into the necropolis
+	player.global_position = Vector3((site.door().x + 0.5) * bs, site.height * bs + 0.1, (site.door().y + 0.5) * bs)
+	arm.spring_length = 4.5
+	world.enter_dungeon(site)
+	var d: Dungeon = world.dungeon
+	var l := d.layout
+	for e in d.enemies():
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+	player.camera_rig.pitch = deg_to_rad(-10.0)
+	await _save(out + "/%d_necropolis_hall.png" % (n + 4))
+	var room := l.rooms[1]
+	var inward := Vector2(room.rect.get_center() - room.entry).normalized()
+	player.global_position = l.world_at(room.entry + Vector2i(inward * 3.0))
+	player.camera_rig.yaw = atan2(-inward.x, -inward.y)
+	player.visual.rotation.y = player.camera_rig.yaw
+	player.camera_rig.pitch = deg_to_rad(-12.0)
+	for e in d.enemies():
+		if l.room_of(e.global_position) == 1 and not e is Ghoul:
+			e.process_mode = Node.PROCESS_MODE_INHERIT
+	for i in 50:
+		await physics_frame
+	for e in d.enemies():
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+	await _save(out + "/%d_necropolis_room.png" % (n + 5))
+	# the Colossus
+	var boss_room := l.rooms[l.rooms.size() - 1]
+	var boss := d.boss as BoneColossus
+	inward = Vector2(boss_room.rect.get_center() - boss_room.entry).normalized()
+	player.global_position = l.world_at(boss_room.entry + Vector2i(inward * 10.0))
+	player.camera_rig.yaw = atan2(-inward.x, -inward.y)
+	player.visual.rotation.y = player.camera_rig.yaw
+	player.camera_rig.pitch = deg_to_rad(-16.0)
+	arm.spring_length = 9.0
+	boss.process_mode = Node.PROCESS_MODE_INHERIT
+	for i in 600:
+		await physics_frame
+		if boss.state == Enemy.State.WINDUP and boss._t > boss.type.windup * 0.6:
+			break
+	boss.process_mode = Node.PROCESS_MODE_DISABLED
+	await _save(out + "/%d_colossus.png" % (n + 6))
+	boss.process_mode = Node.PROCESS_MODE_INHERIT
+	boss.take_hit(boss.vitals.max_health * 0.55, true, player.global_position)
+	for i in 40:
+		await physics_frame
+	for e in d.enemies():
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+	var to_boss := boss.global_position - player.global_position
+	to_boss.y = 0.0
+	player.global_position = boss.global_position - to_boss.normalized() * 9.0
+	player.camera_rig.yaw = atan2(-to_boss.x, -to_boss.z)
+	player.camera_rig.pitch = deg_to_rad(-20.0)
+	await _save(out + "/%d_colossus_split.png" % (n + 7))
+	boss.process_mode = Node.PROCESS_MODE_INHERIT
+	boss._reform_t = 0.01
+	for i in 20:
+		await physics_frame
+	boss.take_hit(99999.0, true, player.global_position)
+	for i in 150:
+		await physics_frame
+	await _save(out + "/%d_necropolis_cleared.png" % (n + 8))
+	world.leave_dungeon()
 
 
 ## Puts the player on a column (on the highest ground nearby) and waits until the land there is built.

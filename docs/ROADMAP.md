@@ -80,7 +80,7 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
     skrzynie, skrzynia bossa, mimiki, odnawianie lochu
   - [x] Zestawy lochów: połowa enchantów z lochu z jego zestawów (Kopalnia: Ziemia, Ogień, Stal)
   - [x] Farma zajęta przez robale (na powierzchni: czerw, żuk pancerny, Wielki Czerw spod Stodoły)
-  - [ ] Cmentarz z nekropolią (szkielety z tarczą i łucznicy, ghule, Kostny Kolos)
+  - [x] Cmentarz z nekropolią (szkielety z tarczą i łucznicy, ghule, Kostny Kolos)
 - Surowce wyższych poziomów (żelazo, dąb, zioła leśne…), crafting, handel
 - Udawani gracze, drużyna, wyszukiwarka drużyn
 - Wierzchowce naziemne, potem latające

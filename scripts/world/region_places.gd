@@ -30,6 +30,18 @@ const FARM_YARD := Rect2i(-11, -10, 22, 21)
 const FARM_BARN := Rect2i(-5, -8, 12, 17)
 ## The shed stands beside the grid, its door towards the farm.
 const FARM_SHED := Rect2i(-3, 36, 7, 7)
+## A graveyard over a necropolis: flat ground this far (columns) around its centre; its wall (Rect2i(forward from,
+## across from, forward size, across size), the gate in the near side); the crypt over the stairs down (its front
+## this far forward, half as wide across, this deep); rows of graves (forward) and their places across; the path
+## from the gate to the crypt (half width).
+const GRAVEYARD_RADIUS := 24
+const GRAVEYARD_WALL := Rect2i(-18, -17, 33, 35)
+const CRYPT_FRONT := 6
+const CRYPT_HALF := 6
+const CRYPT_DEPTH := 9
+const GRAVE_ROWS: Array[int] = [-13, -8, -3, 2]
+const GRAVE_COLUMNS: Array[int] = [-14, -10, -6, 6, 10, 14]
+const GRAVEYARD_PATH := 2.5
 ## Dungeon entrances keep this far (columns) from villages and shrines.
 const DUNGEON_SPACING := 90
 
@@ -70,6 +82,9 @@ class House:
 
 ## Something small standing in a village: "well", "lamp", "barrel", "crate", "stall", "fence" (around rect);
 ## by a mine: "mine_entrance", "rails", "cart", "crane", "ore_pile" (turned by dir: the way into the hill).
+## by a farm: "field_fence" (around rect, a gate towards dir), "crops", "hay", "farm_cart", "scarecrow", "wheel";
+## by a graveyard: "graveyard_wall" (around rect, the gate towards dir), "crypt", "grave" (rect.position.x: the
+## headstone's shape), "dead_tree", "grave_lamp".
 class Prop:
 	extends RefCounted
 	var kind: String
@@ -99,13 +114,27 @@ class DungeonSite:
 	## A farm's fields and barn (columns; empty for a mine).
 	var fields: Array[Rect2i] = []
 	var barn := Rect2i()
+	## A graveyard's graves (the middle of each mound) and its guards: where each stands and which of the
+	## type's guards it is (ghouls wait in graves, archers stand behind headstones).
+	var graves: Array[Vector2i] = []
+	var guard_spots: Array[Vector2i] = []
+	var guard_kinds: Array[int] = []
 
 	func is_surface() -> bool:
 		return type.surface
 
+	## A graveyard with a crypt over the necropolis (otherwise a mine's yard and hill, or a farm).
+	func is_graveyard() -> bool:
+		return not type.surface and type.style == "crypt"
+
+	func is_mine() -> bool:
+		return not type.surface and not is_graveyard()
+
 	## Flat ground this far (columns) around the yard.
 	func radius() -> int:
-		return FARM_RADIUS if is_surface() else MINE_YARD
+		if is_surface():
+			return FARM_RADIUS
+		return GRAVEYARD_RADIUS if is_graveyard() else MINE_YARD
 
 	## A column given forward (along dir) and across (to the side) from the yard's centre.
 	func at(forward: int, across: int) -> Vector2i:
@@ -126,10 +155,12 @@ class DungeonSite:
 		return yard + dir * MINE_FACE
 
 	## The yard column in front of the tunnel (where the player stands to go in, and comes out);
-	## on a farm the lane in front of the barn (where its boss comes up).
+	## on a farm the yard in front of the barn (where its boss comes up); in a graveyard in front of the crypt.
 	func door() -> Vector2i:
 		if is_surface():
 			return at(FARM_BARN.position.x - 4, 0)
+		if is_graveyard():
+			return at(CRYPT_FRONT - 2, 0)
 		return face() - dir
 
 	func display_name() -> String:
@@ -259,10 +290,10 @@ func flatten(gen: TerrainGenerator, region: Vector2i, x: int, z: int, raw: float
 		if d < config.shrine_pad + blend * 0.5:
 			return lerpf(shrine.height, raw, smoothstep(config.shrine_pad, config.shrine_pad + blend * 0.5, d))
 	for site in s.dungeons:
-		if site.is_surface():
+		if not site.is_mine():
 			var d := p.distance_to(Vector2(site.yard))
-			if d < FARM_RADIUS + blend:
-				raw = lerpf(site.height, raw, smoothstep(FARM_RADIUS, FARM_RADIUS + blend, d))
+			if d < site.radius() + blend:
+				raw = lerpf(site.height, raw, smoothstep(site.radius(), site.radius() + blend, d))
 		else:
 			raw = mine_height(site, p, raw, blend)
 	return raw
@@ -324,6 +355,15 @@ func ground_at(gen: TerrainGenerator, region: Vector2i, x: int, z: int) -> Strin
 			if FARM_GRID.has_point(local):
 				return "path"
 			continue
+		if site.is_graveyard():
+			if rel.length() >= GRAVEYARD_RADIUS:
+				continue
+			var across := absf(rel.dot(Vector2(-d.y, d.x)))
+			if forward >= CRYPT_FRONT - 4 and forward < CRYPT_FRONT + CRYPT_DEPTH + 1 and across < CRYPT_HALF + 2:
+				return "yard"
+			if across < GRAVEYARD_PATH and forward >= GRAVEYARD_WALL.position.x - 3 and forward < CRYPT_FRONT:
+				return "path"
+			continue
 		if forward < MINE_FACE and rel.length() < MINE_YARD - 1:
 			return "yard"
 		if forward >= MINE_FACE and forward < MINE_FACE + 2 and absf(rel.dot(Vector2(-d.y, d.x))) < HILL_HALF:
@@ -346,7 +386,7 @@ func keeps_clear(gen: TerrainGenerator, region: Vector2i, column: Vector2i) -> b
 		var forward := rel.dot(d)
 		if rel.length() < site.radius() + 6:
 			return true
-		if site.is_surface():
+		if not site.is_mine():
 			continue
 		if forward > MINE_FACE - 4 and forward < MINE_FACE + 5 and absf(rel.dot(Vector2(-d.y, d.x))) < HILL_HALF + 8:
 			return true
@@ -558,7 +598,7 @@ func _place_dungeon(gen: TerrainGenerator, s: Sites, type: DungeonType) -> bool:
 	var angle := TAU * float(regions.hash_of(r.x, r.y, 141) % 1000) / 1000.0
 	var away := float(regions.config.region_size) * (0.14 + float(regions.hash_of(r.x, r.y, 142) % 16) / 100.0)
 	var aim := Vector2i(regions.center_of(r)) + Vector2i(Vector2.from_angle(angle) * away)
-	var reach := (FARM_RADIUS + 4) if type.surface else (MINE_YARD + 8)
+	var reach := (FARM_RADIUS + 4) if type.surface else (GRAVEYARD_RADIUS + 4 if type.style == "crypt" else MINE_YARD + 8)
 	var tolerance := 5 if type.surface else 3
 	for ring in range(0, 400, 24):
 		var steps := maxi(1, ring / 12)
@@ -590,8 +630,10 @@ func _place_dungeon(gen: TerrainGenerator, s: Sites, type: DungeonType) -> bool:
 			var region_info := regions.region(r)
 			site.level = clampi(regions.level_at(c.x, c.y), region_info.level_min, region_info.level_max)
 			s.dungeons.append(site)
-			if type.surface:
+			if site.is_surface():
 				_build_farm(s, site)
+			elif site.is_graveyard():
+				_build_graveyard(s, site)
 			else:
 				_build_mine(s, site)
 			return true
@@ -672,6 +714,62 @@ func _build_farm(s: Sites, site: DungeonSite) -> void:
 		prop.height = site.height - (1 if t[0] == "crate" or t[0] == "barrel" else 0)
 		prop.dir = site.dir
 		s.props.append(prop)
+
+
+## A graveyard: a low stone wall with iron railings and a gate, rows of graves (mounds with headstones) on both sides
+## of a path to the crypt (its door over the stairs down into the necropolis), dead trees and lanterns. Ghouls wait
+## in some of the graves and archers stand behind headstones (guard_spots).
+func _build_graveyard(s: Sites, site: DungeonSite) -> void:
+	var wall := Prop.new()
+	wall.kind = "graveyard_wall"
+	wall.rect = site.rect(GRAVEYARD_WALL)
+	wall.column = wall.rect.position
+	wall.height = site.height
+	wall.dir = -site.dir  # the gate
+	s.props.append(wall)
+	var crypt := Prop.new()
+	crypt.kind = "crypt"
+	crypt.column = site.at(CRYPT_FRONT, 0)
+	crypt.height = site.height
+	crypt.dir = site.dir
+	s.props.append(crypt)
+	for f in GRAVE_ROWS:
+		for a in GRAVE_COLUMNS:
+			var grave := Prop.new()
+			grave.kind = "grave"
+			grave.column = site.at(f, a)
+			grave.height = site.height
+			grave.dir = site.dir
+			# the headstone's shape: 0 rounded, 1 a cross, 2 a tall pointed one, 3 a broken one
+			grave.rect = Rect2i(TerrainGenerator.hash_of(grave.column.x, grave.column.y) % 4, 0, 0, 0)
+			s.props.append(grave)
+			site.graves.append(grave.column)
+	for t: Array in [["dead_tree", -16, -15], ["dead_tree", 12, 14], ["dead_tree", -16, 15], ["grave_lamp", -19, -3],
+			["grave_lamp", -19, 3], ["grave_lamp", CRYPT_FRONT - 1, -4], ["grave_lamp", CRYPT_FRONT - 1, 4]]:
+		var prop := Prop.new()
+		prop.kind = t[0]
+		prop.column = site.at(t[1], t[2])
+		prop.height = site.height
+		prop.dir = site.dir
+		s.props.append(prop)
+	# guards: ghouls in graves along the path, archers behind headstones further in
+	var h := TerrainGenerator.hash_of(site.yard.x, site.yard.y)
+	var ghouls := 0
+	var archers := 0
+	for i in site.graves.size():
+		var g := (i * 7 + h) % site.graves.size()
+		var f: int = GRAVE_ROWS[g / GRAVE_COLUMNS.size()]
+		var a: int = GRAVE_COLUMNS[g % GRAVE_COLUMNS.size()]
+		if f >= 0 and archers < 2:
+			site.guard_spots.append(site.at(f + 3, a))
+			site.guard_kinds.append(1)
+			archers += 1
+		elif f < 0 and ghouls < 4 and absi(a) < 12:
+			site.guard_spots.append(site.graves[g])
+			site.guard_kinds.append(0)
+			ghouls += 1
+		if ghouls >= 4 and archers >= 2:
+			break
 
 
 ## The dungeon entrances within a distance (columns) of a column.

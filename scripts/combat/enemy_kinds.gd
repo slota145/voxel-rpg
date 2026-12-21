@@ -11,4 +11,10 @@ static func make(type: EnemyType) -> Enemy:
 			return Burrower.new()
 		"great_worm":
 			return GreatWorm.new()
+		"shield":
+			return ShieldSkeleton.new()
+		"ghoul":
+			return Ghoul.new()
+		"colossus":
+			return BoneColossus.new()
 	return Enemy.new()

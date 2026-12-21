@@ -9,7 +9,7 @@ extends Resource
 ## Translation key of its name.
 @export var name_key := ""
 ## On the surface, built into the world (the farm: fields, then the boss); otherwise under ground, a separate map
-## behind an entrance (the mine).
+## behind an entrance (the mine; the necropolis under a graveyard).
 @export var surface := false
 
 @export_group("Enemies")
@@ -55,9 +55,16 @@ extends Resource
 @export_range(0.0, 1.0) var set_share := 0.5
 
 @export_group("Look")
+## How the inside is built and looks (DungeonLayout, DungeonMesher): "mine" (ragged rock, timber, rails, lanterns,
+## glowing ore) or "crypt" (straight stone walls, pillars, tombs, burial niches, candles, stone arches); on the
+## surface "crypt" also means a walled graveyard with a crypt over the stairs down (RegionPlaces).
+@export var style := "mine"
 @export var rock_color := Color(0.46, 0.45, 0.47)
 @export var rock_alt_color := Color(0.38, 0.37, 0.4)
 @export var floor_color := Color(0.46, 0.38, 0.3)
 @export var timber_color := Color(0.45, 0.3, 0.17)
-## Glowing veins and crystals in the walls.
+## Raised floor (stacks of crates in a mine, stone platforms in a crypt) and the lights' colour.
+@export var platform_color := Color(0.62, 0.45, 0.27)
+@export var light_color := Color(1.0, 0.72, 0.42)
+## Glowing veins and crystals in the walls (a crypt: runes in the burial niches).
 @export var vein_colors: PackedColorArray = [Color(1.0, 0.55, 0.15), Color(0.3, 0.9, 1.0)]

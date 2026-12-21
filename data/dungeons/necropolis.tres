@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="DungeonType" format=3]
+
+[ext_resource type="Script" path="res://scripts/dungeons/dungeon_type.gd" id="1_dt"]
+[ext_resource type="Script" path="res://scripts/combat/enemy_type.gd" id="2_et"]
+[ext_resource type="Resource" path="res://data/enemies/skeleton_shield.tres" id="3_sh"]
+[ext_resource type="Resource" path="res://data/enemies/skeleton_archer.tres" id="4_ar"]
+[ext_resource type="Resource" path="res://data/enemies/ghoul.tres" id="5_gh"]
+[ext_resource type="Resource" path="res://data/enemies/bone_colossus.tres" id="6_bc"]
+[ext_resource type="Resource" path="res://data/enemies/mimic.tres" id="7_mm"]
+[ext_resource type="Resource" path="res://data/enemies/bone_shard.tres" id="8_bs"]
+
+[resource]
+script = ExtResource("1_dt")
+id = "necropolis"
+name_key = "DUNGEON_NECROPOLIS"
+enemies = Array[ExtResource("2_et")]([ExtResource("3_sh"), ExtResource("3_sh"), ExtResource("4_ar"), ExtResource("5_gh")])
+guards = Array[ExtResource("2_et")]([ExtResource("5_gh"), ExtResource("4_ar")])
+guard_count = 6
+boss = ExtResource("6_bc")
+mimic = ExtResource("7_mm")
+minions = Array[ExtResource("2_et")]([ExtResource("8_bs")])
+chest_material = "cloth"
+enchant_sets = Array[String](["light", "ice", "blood", "storm"])
+set_share = 0.5
+style = "crypt"
+rock_color = Color(0.62, 0.61, 0.64, 1)
+rock_alt_color = Color(0.52, 0.51, 0.55, 1)
+floor_color = Color(0.55, 0.53, 0.52, 1)
+timber_color = Color(0.3, 0.24, 0.2, 1)
+platform_color = Color(0.5, 0.49, 0.52, 1)
+light_color = Color(1, 0.86, 0.66, 1)
+vein_colors = PackedColorArray(0.45, 1, 0.75, 1, 0.45, 0.8, 1, 1)

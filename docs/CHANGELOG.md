@@ -2,6 +2,22 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Cmentarz z Nekropolią – trzeci loch
+
+- Na polanach stoją teraz **cmentarze**: niski kamienny mur z żelaznymi sztachetami i bramą, rzędy grobów
+  z nagrobkami, martwe drzewa, zielone latarnie i krypta na końcu ścieżki.
+- Cmentarza pilnują **ghule**, które czekają niewidoczne w grobach i wygrzebują się, gdy przechodzisz obok
+  (wcześniej nie da się ich trafić), oraz **szkielety łucznicy** strzelające strzałami zza nagrobków.
+- Przy krypcie przycisk **„Wejdź”** prowadzi schodami w dół do **nekropolii**: kamienne sale z filarami,
+  sarkofagami, niszami z czaszkami, kośćmi i świecznikami, połączone korytarzami z łukami.
+- Nowy wróg: **szkielet z tarczą**. Tarcza zatrzymuje zwykłe ciosy od przodu. Mocny atak wytrąca ją na chwilę,
+  sparowanie jego ciosu go ogłusza, a z boku i od tyłu jest bezbronny.
+- Na końcu czeka **Kostny Kolos**: olbrzym z kości z ciężkim uderzeniem dookoła. Przy połowie życia rozpada się
+  na stos kości i 4 szkielety. Po około 10 sekundach ocalałe szkielety wracają do niego, a on odzyskuje życie
+  za każdy z nich, więc warto rozbić jak najwięcej.
+- Skrzynie w salach (czasem mimik) i skrzynia bossa dają tkaniny, a połowa enchantów z cmentarza pochodzi
+  z zestawów **Światłości, Lodu, Krwi i Burzy**. Nekropolia odnawia się po około 30 minutach gry.
+
 ## Większa farma
 
 - Farma Robali jest teraz dużo większa: **8 dużych pól dookoła stodoły** (stodoła stoi w środku), między

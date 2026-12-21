@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/dungeons/dungeon_type.gd" id="s_dungeon_type"]
 [ext_resource type="Resource" path="res://data/dungeons/kobold_mine.tres" id="d_mine"]
 [ext_resource type="Resource" path="res://data/dungeons/bug_farm.tres" id="d_farm"]
+[ext_resource type="Resource" path="res://data/dungeons/necropolis.tres" id="d_necro"]
 
 [resource]
 script = ExtResource("1_fpjyh")
@@ -32,4 +33,4 @@ enemies = Array[ExtResource("s_enemy_type")]([ExtResource("e_gloop"), ExtResourc
 animals = Array[ExtResource("s_enemy_type")]([ExtResource("e_hare")])
 gather = Array[ExtResource("s_gather_type")]([ExtResource("g_sunbell"), ExtResource("g_sunbell"), ExtResource("g_birch"), ExtResource("g_copper")])
 gather_chance = 0.14
-dungeons = Array[ExtResource("s_dungeon_type")]([ExtResource("d_mine"), ExtResource("d_farm")])
+dungeons = Array[ExtResource("s_dungeon_type")]([ExtResource("d_mine"), ExtResource("d_farm"), ExtResource("d_necro")])
