@@ -69,6 +69,12 @@ var endless_stamina := false
 var gather_action := ""
 ## Bonuses of the worn enchant sets (a child node).
 var set_bonuses := SetBonuses.new()
+## Guards from armour enchants: Kamienna Skóra cuts the damage taken (stone_cut, for stone_time seconds);
+## Bariera Światła soaks up `barrier` damage (for barrier_time seconds).
+var stone_cut := 0.0
+var stone_time := 0.0
+var barrier := 0.0
+var barrier_time := 0.0
 
 var _player: Player
 var _t := 0.0
@@ -123,6 +129,9 @@ func revive() -> void:
 	vitals.heal_full()
 	state = State.READY
 	combo = 0
+	stone_time = 0.0
+	barrier = 0.0
+	barrier_time = 0.0
 	_t = 0.0
 	_player.visual.set_action("", 0.0)
 
@@ -154,6 +163,10 @@ func step(delta: float, move_dir: Vector3) -> void:
 		vitals.stamina = vitals.max_stamina
 	stamina_short += delta
 	_t += delta
+	stone_time = maxf(0.0, stone_time - delta)
+	barrier_time = maxf(0.0, barrier_time - delta)
+	if barrier_time <= 0.0:
+		barrier = 0.0
 	var input := _player.input
 	var light := input.attack
 	var heavy := input.heavy
@@ -310,9 +323,9 @@ func receive_hit(amount: float, from: Vector3, enemy_level := 1, attacker: Enemy
 		amount = 0.0
 	match result:
 		"hit":
-			taken = vitals.damage(amount)
+			taken = vitals.damage(_guarded(amount))
 		"blocked":
-			taken = vitals.damage(roundf(amount * stats.block_damage))
+			taken = vitals.damage(_guarded(roundf(amount * stats.block_damage)))
 			vitals.drain(config.block_cost * stats.block_cost)
 	_show_hit(taken, result)
 	hit_taken.emit(taken, result)
@@ -328,6 +341,29 @@ func receive_hit(amount: float, from: Vector3, enemy_level := 1, attacker: Enemy
 	if result != "dodged" and vitals.health < vitals.max_health * LOW_HEALTH:
 		_trigger_enchants(Enchant.Trigger.LOW_HEALTH, attacker, answer)
 	return result
+
+
+## Damage left after the stone skin and the light barrier (which loses what it soaks up).
+func _guarded(amount: float) -> float:
+	if stone_time > 0.0:
+		amount = roundf(amount * (1.0 - stone_cut))
+	if barrier > 0.0 and amount > 0.0:
+		var soaked := minf(barrier, amount)
+		barrier -= soaked
+		amount -= soaked
+	return amount
+
+
+## Kamienna Skóra: blows hurt `cut` less for `time` seconds (the stronger one wins).
+func add_stone_skin(cut: float, time: float) -> void:
+	stone_cut = maxf(cut, stone_cut if stone_time > 0.0 else 0.0)
+	stone_time = maxf(stone_time, time)
+
+
+## Bariera Światła: soaks up `amount` damage for `time` seconds (the stronger one wins).
+func add_barrier(amount: float, time: float) -> void:
+	barrier = maxf(barrier, amount)
+	barrier_time = maxf(barrier_time, time)
 
 
 func _show_hit(taken: float, result: String) -> void:
@@ -484,6 +520,12 @@ const FX_SCRIPTS := {
 	Enchant.Effect.RIPOSTE: preload("res://scripts/enchants/riposte.gd"),
 	Enchant.Effect.STEEL_WHIRL: preload("res://scripts/enchants/steel_whirl.gd"),
 	Enchant.Effect.DEFLECT: preload("res://scripts/enchants/deflect.gd"),
+	Enchant.Effect.QUAKE: preload("res://scripts/enchants/quake.gd"),
+	Enchant.Effect.STONE_SKIN: preload("res://scripts/enchants/stone_skin.gd"),
+	Enchant.Effect.STONE_CIRCLE: preload("res://scripts/enchants/stone_circle.gd"),
+	Enchant.Effect.LIGHT_BARRIER: preload("res://scripts/enchants/light_barrier.gd"),
+	Enchant.Effect.BLINDING_FLASH: preload("res://scripts/enchants/blinding_flash.gd"),
+	Enchant.Effect.LIGHT_TRAIL: preload("res://scripts/enchants/light_trail.gd"),
 }
 ## Sound of each effect (Sfx).
 const FX_SOUNDS := {
@@ -493,7 +535,10 @@ const FX_SOUNDS := {
 	Enchant.Effect.ICE_SPIKES: "ice_spikes", Enchant.Effect.CRYSTAL_WAVE: "crystal_wave", Enchant.Effect.BLIZZARD: "blizzard",
 	Enchant.Effect.THORNS: "thorns", Enchant.Effect.SECOND_WIND: "second_wind", Enchant.Effect.BLOOM: "bloom",
 	Enchant.Effect.RIPOSTE: "riposte", Enchant.Effect.STEEL_WHIRL: "steel_whirl", Enchant.Effect.DEFLECT: "deflect",
-}
+	Enchant.Effect.QUAKE: "", Enchant.Effect.STONE_SKIN: "stone_skin", Enchant.Effect.STONE_CIRCLE: "stone_circle",
+	Enchant.Effect.LIGHT_BARRIER: "light_barrier", Enchant.Effect.BLINDING_FLASH: "blinding_flash",
+	Enchant.Effect.LIGHT_TRAIL: "light_trail",
+}  # QUAKE: its own sound, when the roll ends
 
 
 ## An enchant's effect (entry: PlayerStats.enchants entry; target: the enemy the blow hit or who struck the
@@ -514,7 +559,8 @@ func _enchant(e: Enchant, entry: Dictionary, target: Enemy = null, answer := {})
 	if FX_SCRIPTS.has(e.effect):
 		EnchantFx.start(FX_SCRIPTS[e.effect], _effects(), self, e, power, part, target, _player.global_position, facing_dir(),
 			answer)
-		Sfx.play(_player, FX_SOUNDS[e.effect], null, -3.0, 0.08)
+		if FX_SOUNDS[e.effect] != "":
+			Sfx.play(_player, FX_SOUNDS[e.effect], null, -3.0, 0.08)
 		enchant_triggered.emit(e)
 		return
 	var forward := facing_dir()
@@ -564,6 +610,10 @@ func apply_status(enemy: Enemy, e: Enchant, level_part := 1.0, more := 1.0) -> v
 			enemy.add_entangle(maxi(1, roundi(e.status_power * more)))
 		"crack":
 			enemy.add_crack(maxi(1, roundi(e.status_power * more)))
+		"daze":
+			enemy.add_daze(maxi(1, roundi(e.status_power * more)))
+		"glare":
+			enemy.add_glare(maxi(1, roundi(e.status_power * more)))
 
 
 ## How much a part of a weapon hit does to an enemy (no critical hits): for effects that hurt without a blow.

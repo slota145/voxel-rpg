@@ -18,9 +18,14 @@ extends Resource
 ## player and tie enemies around in vines; BLOOM: a great flower opens around the player, pushing enemies
 ## away and rooting them; RIPOSTE: a ghostly steel blade strikes back at the attacker; STEEL_WHIRL: blades
 ## whirl around the rolling player; DEFLECT: the blow bounces off as a steel wave ahead (a thrown spear flies
-## back).
+## back); QUAKE: stone blocks burst out of the ground around the player as the roll ends; STONE_SKIN: stone
+## plates cover the player, cutting the damage taken; STONE_CIRCLE: a ring of stone pillars rises around the
+## player, pushing enemies out and keeping them out; LIGHT_BARRIER: a dome of light soaks up damage and
+## flashes when it breaks; BLINDING_FLASH: the shield flashes light ahead; LIGHT_TRAIL: a shining copy of the
+## player is left behind and bursts into light.
 enum Effect { SHOCKWAVE, LIGHTNING, PHANTOM_AXE, STORM_RING, SKY_BOLT, IGNITE, PHOENIX, FIRE_TORNADO, REND, LEECH,
-	BLOOD_ERUPTION, ICE_SPIKES, CRYSTAL_WAVE, BLIZZARD, THORNS, SECOND_WIND, BLOOM, RIPOSTE, STEEL_WHIRL, DEFLECT }
+	BLOOD_ERUPTION, ICE_SPIKES, CRYSTAL_WAVE, BLIZZARD, THORNS, SECOND_WIND, BLOOM, RIPOSTE, STEEL_WHIRL, DEFLECT,
+	QUAKE, STONE_SKIN, STONE_CIRCLE, LIGHT_BARRIER, BLINDING_FLASH, LIGHT_TRAIL }
 ## What it may go into: weapons (effects on a hit) or armour (shields too); jewellery takes both.
 enum Fits { WEAPON, ARMOR }
 ## When it may happen: a hit on an enemy (weapons), a roll, a block or parry, a blow taken, health falling low.
@@ -48,13 +53,17 @@ const ROMAN := ["", "I", "II", "III", "IV", "V"]
 ## How many (chain jumps) and how long it lasts (s; tornado, burning ground).
 @export var count := 1
 @export var duration := 0.0
-## The state it leaves on enemies (EnemyStatus): "shock", "chill", "entangle" or "crack" (status_power stacks),
+## The state it leaves on enemies (EnemyStatus): "shock", "chill", "entangle", "crack", "daze" or "glare"
+## (status_power stacks),
 ## "burn" or "bleed"
 ## (doing status_power of a weapon hit over EnemyStatus.BURN_TIME / BLEED_TIME); "" = none.
 @export var status := ""
 @export var status_power := 0.0
 ## Part of the damage it does that heals the player (Pijawka; twice as much from bleeding enemies).
 @export var heal := 0.0
+## How much it shields the player: Kamienna Skóra – part of the damage cut; Bariera Światła – part of full
+## health soaked up (both at level V; lower levels POWER_AT).
+@export var guard := 0.0
 ## Seconds before it can happen again (at least PlayerCombat.ENCHANT_GAP; Drugi Oddech: a long wait).
 @export var cooldown := 0.0
 

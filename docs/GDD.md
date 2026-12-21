@@ -198,6 +198,24 @@ i rozwój postaci.
         przetacza.
       - *Odbicie* (przy bloku i parowaniu): cios odbija się stalową falą uderzeniową w stożku przed postacią;
         zablokowana włócznia wraca do rzucającego.
+    - **Ziemia** – stan: *ogłuszenie* (stacki wstrząsu, znikają 4 s po ostatnim). Przy 5 stackach wróg jest
+      ogłuszony na 1,5 s: przerywa atak i stoi, nad głową krążą gwiazdki; potem 2 s odporności. Silni wrogowie
+      tylko się chwieją (krótko przerywają atak).
+      - *Wstrząs* (przy przewrocie): gdy przewrót się kończy, ziemia pęka, a pierścień kamiennych bloków
+        wyskakuje wokół postaci, raniąc i ogłuszając.
+      - *Kamienna Skóra* (przy otrzymaniu ciosu): ciało pokrywają kamienne płyty, które przez 4 s zmniejszają
+        obrażenia (na V o 30%); odpryski ogłuszają napastnika.
+      - *Kamienny Krąg* (przy niskim zdrowiu, raz na 60 s): wokół postaci wyrasta krąg kamiennych filarów,
+        który odpycha wrogów na zewnątrz, ogłusza ich i przez chwilę nie wpuszcza do środka.
+    - **Światłość** – stan: *oślepienie* (stacki blasku, znikają 4 s po ostatnim; każdy daje wrogowi 10% szans
+      na chybienie). Przy 5 stackach wróg jest oślepiony na 2 s: zawsze chybia i błądzi; potem 2 s odporności.
+      Silni wrogowie tylko częściej chybiają.
+      - *Bariera Światła* (przy otrzymaniu ciosu): kopuła ze złotych płytek światła pochłania obrażenia przez
+        5 s (na V do 20% zdrowia); gdy pęka albo gaśnie, rozbłyska, oślepiając wrogów wokół.
+      - *Oślepiający Błysk* (przy bloku i parowaniu): tarcza rozbłyska światłem w stożku przed postacią, raniąc
+        i oślepiając wrogów.
+      - *Świetlisty Ślad* (przy przewrocie): w miejscu startu zostaje świetlista kopia postaci, która po chwili
+        wybucha blaskiem, raniąc i oślepiając wrogów.
 - **Łup na ziemi** (ustalone): świecący worek w kolorze rzadkości, podniesienie przez podejście.
 - **Wygląd** (ustalone): wszystko, co postać nosi, widać na niej (bryłki), kolor według materiału i poziomu.
 - **Legendy z unikalnymi efektami** (pierwsze trzy, pomysł autora; nazwy to propozycje):

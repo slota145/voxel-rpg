@@ -218,6 +218,23 @@ def main():
     whirr = whoosh(0.8, 900, 3500, 0.5, peak=0.5) * (0.6 + 0.4 * np.sin(np.linspace(0, 2 * np.pi * 14, n)))
     save("steel_whirl", mix(whirr, metal(0.5, 2100, 0.2)))
     save("deflect", mix(metal(0.7, 900, 0.6), thud(0.2, 110, 0.7), whoosh(0.35, 600, 2500, 0.4, peak=0.15)))
+    # earth: the ground cracking, stone plates, pillars rising, a stunned enemy
+    n = int(RATE * 0.9)
+    rumble = lowpass(noise(0.9), 220) * env(n, 0.01, curve=1.6) * 3.0
+    save("quake", mix(thud(0.5, 55, 1.0), rumble, lowpass(noise(0.3), 2500) * env(int(RATE * 0.3), 0.002, curve=3) * 0.8))
+    n = int(RATE * 0.4)
+    grind = lowpass(noise(0.4), 1200) * env(n, 0.005, curve=2.5) * 1.2
+    save("stone_skin", mix(grind, thud(0.15, 180, 0.6), thud(0.12, 240, 0.4)))
+    n = int(RATE * 1.4)
+    rise = lowpass(noise(1.4), np.linspace(150, 500, n)) * env(n, 0.15, curve=1.3) * 3.0
+    save("stone_circle", mix(rise, thud(0.6, 45, 1.0), chime([196, 294], 0.1, 0.8, 0.15)))
+    save("stun", mix(chime([1568, 1319, 1568, 1319], 0.08, 0.25, 0.22), thud(0.1, 200, 0.3)))
+    # light: a dome of light, a blinding flash, a shining copy, an enemy going blind
+    save("light_barrier", mix(chime([659, 988, 1319, 1976], 0.05, 0.9, 0.25), whoosh(0.5, 1500, 5000, 0.25, peak=0.3)))
+    save("blinding_flash", mix(chime([1319, 1760, 2637], 0.02, 0.6, 0.3), highpass(noise(0.3), 3000) * env(int(RATE * 0.3), 0.002, curve=2) * 0.6))
+    save("light_trail", mix(chime([880, 1109, 1319, 1760], 0.07, 0.5, 0.2), whoosh(0.4, 2000, 6000, 0.2, peak=0.5)))
+    save("blind", mix(tone(np.linspace(2600, 1200, int(RATE * 0.5)), 0.5) * env(int(RATE * 0.5), 0.01, curve=2) * 0.25,
+        highpass(noise(0.2), 4000) * env(int(RATE * 0.2), 0.001, curve=2) * 0.3))
 
 
 if __name__ == "__main__":

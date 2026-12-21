@@ -68,7 +68,8 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
 - `scripts/enchants/` – efekty enchantów z zestawów: `EnchantFx` (wspólna baza: trafienia, świecące materiały, cząsteczki),
   po jednym skrypcie na enchant (`chain_lightning`, `storm_ring`, `sky_bolt`, `ignite`, `phoenix`, `fire_tornado`,
   `rend`, `leech`, `blood_eruption`, `ice_spikes`, `crystal_wave`, `blizzard`; zbroja: `thorns`, `second_wind`,
-  `bloom`, `riposte`, `steel_whirl`, `deflect`),
+  `bloom`, `riposte`, `steel_whirl`, `deflect`, `quake`, `stone_skin`, `stone_circle`, `light_barrier`,
+  `blinding_flash`, `light_trail`),
   `BurningGround` (płonąca ziemia po Feniksie), `StatusView` (wygląd stanów na wrogu), `SetBonuses` (bonusy
   zestawów i co je budzi) z efektami `storm_eye`, `blood_vortex`, `ice_burst`
 - `data/terrain/default.tres` – parametry terenu (morze, góry, tarasy, kolory)

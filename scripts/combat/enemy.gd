@@ -84,7 +84,8 @@ func setup(enemy_type: EnemyType, enemy_level: int, combat_config: CombatConfig,
 	position = at
 	_wander = at
 	collision_layer = 4  # enemies
-	collision_mask = 1 | 4  # terrain and each other; the player is pushed out softly (PlayerCombat)
+	# terrain, each other and walls of enchants (Kamienny Krąg); the player is pushed out softly (PlayerCombat)
+	collision_mask = 1 | 4 | 16  # (16: stone_circle.gd BARRIER_LAYER)
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = radius()
@@ -225,6 +226,35 @@ func add_crack(stacks: int) -> void:
 	_show_status()
 
 
+## Stacks of daze (Ziemia); enough of them stun it (steady ones only stagger). Returns true if it got stunned
+## (or staggered).
+func add_daze(stacks: int) -> bool:
+	if is_dead():
+		return false
+	var stunned := status.add_daze(stacks, not type.steady)
+	_show_status()
+	if stunned:
+		Sfx.play(self, "stun", global_position + Vector3(0, type.size + 0.5, 0), -4.0, 0.1)
+		if not type.flees:
+			stagger()  # the attack breaks off; a stun keeps it staggering (see STAGGER)
+	return stunned
+
+
+## Stacks of glare (Światłość): its attacks may miss; enough of them blind it (not steady ones). Returns true if
+## it got blinded.
+func add_glare(stacks: int) -> bool:
+	if is_dead():
+		return false
+	var blind := status.add_glare(stacks, not type.steady)
+	_show_status()
+	if blind:
+		Sfx.play(self, "blind", global_position + Vector3(0, type.size + 0.5, 0), -5.0, 0.1)
+		if state == State.WINDUP:
+			_clear_telegraph()
+			_set_state(State.CHASE)
+	return blind
+
+
 ## Held in place (frozen solid or rooted): pushes and knockback don't move it.
 func is_held() -> bool:
 	return (status.is_frozen() and status.solid) or (status.is_rooted() and status.held)
@@ -317,7 +347,11 @@ func _physics_process(delta: float) -> void:
 			if player_ok and player_dist < type.notice_range:
 				_set_state(State.CHASE)
 		State.CHASE:
-			if not player_ok:
+			if status.is_blinded():  # stumbles about, can't find the player
+				var id := float(get_instance_id() % 13)
+				want = Vector3(cos(_time * 1.3 + id), 0, sin(_time * 0.9 + id * 2.0)).normalized() * speed * 0.4
+				_face(want, dt)
+			elif not player_ok:
 				_set_state(State.RETURN)
 			elif home_dist > LEASH:
 				_set_state(State.RETURN)
@@ -341,7 +375,7 @@ func _physics_process(delta: float) -> void:
 				_cooldown = type.cooldown
 				_set_state(State.CHASE)
 		State.STAGGER:
-			if _t >= STAGGER_TIME:
+			if _t >= STAGGER_TIME and not status.is_stunned():
 				_cooldown = type.cooldown * 0.5
 				_set_state(State.CHASE)
 		State.RETURN:
@@ -407,6 +441,8 @@ func _start_strike() -> void:
 	elif type.attack == EnemyType.Attack.THROW:
 		var amount := config.enemy_hit(type, level, target.combat.level) if target else 0.0
 		Sfx.play(self, "throw", global_position + Vector3(0, 1.0, 0), -4.0)
+		if randf() < status.miss_chance():  # dazzled: the spear flies wide
+			_strike_dir = _strike_dir.rotated(Vector3.UP, randf_range(0.45, 0.8) * (1.0 if randf() < 0.5 else -1.0))
 		Projectile.spawn(get_parent(), global_position + Vector3(0, type.size * 0.9, 0), _strike_dir, throw_length(),
 			type.projectile_speed, type.hit_radius, amount, level, target, self)
 		_finish_strike()
@@ -486,6 +522,9 @@ func _hit_player_within(center: Vector3, reach: float) -> void:
 
 func _hit_player() -> void:
 	if target.frozen:
+		return
+	if randf() < status.miss_chance():  # dazzled by light
+		FloatingText.spawn(get_parent(), target.global_position + Vector3(0, 2.2, 0), tr("COMBAT_MISS"), Color(1.0, 0.92, 0.6), 0.9)
 		return
 	var result := target.combat.receive_hit(config.enemy_hit(type, level, target.combat.level), global_position, level, self)
 	if result == "parried":
@@ -775,6 +814,10 @@ func _status_look() -> Color:
 		return Color(0.55, 0.82, 1.0, 0.6)
 	if status.chill > 0:
 		return Color(0.3, 0.55, 1.0, 0.1 * status.chill)
+	if status.is_blinded():
+		return Color(1.0, 0.85, 0.4, 0.5)
+	if status.glare > 0:
+		return Color(1.0, 0.85, 0.4, 0.07 * status.glare)
 	return Color(0, 0, 0, 0)
 
 

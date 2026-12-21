@@ -1,16 +1,22 @@
 extends "res://tests/test_base.gd"
-## Armour enchants (GDD 8): Natura and Stal – their states (entanglement and rooting, cracked armour), the
+## Armour enchants (GDD 8): Natura, Stal, Ziemia and Światłość – their states (entanglement and rooting,
+## cracked armour, daze and stun, glare and blindness), the guards (stone skin, light barrier), the
 ## triggers (a roll, a block or parry, a blow taken, low health) and, in the world scene, each effect: whom it
 ## hurts, what it leaves, and that it cleans up after itself.
 
 const NATURE := ["thorns", "second_wind", "bloom"]
 const STEEL := ["riposte", "steel_whirl", "deflect"]
+const EARTH := ["quake", "stone_skin", "stone_circle"]
+const LIGHT := ["light_barrier", "blinding_flash", "light_trail"]
+## Set -> [its enchants, the state they leave].
+const SETS := {"nature": [NATURE, "entangle"], "steel": [STEEL, "crack"], "earth": [EARTH, "daze"], "light": [LIGHT, "glare"]}
 
 var loot: LootConfig = load("res://data/loot/default.tres")
 var combat_config: CombatConfig = load("res://data/combat/default.tres")
 var world: Node
 var player: Player
 var _still: EnemyType
+var _home := Vector3.ZERO
 
 
 func run() -> void:
@@ -22,20 +28,17 @@ func run() -> void:
 
 func _test_data() -> void:
 	var ok := true
-	for id in NATURE + STEEL:
-		var e := loot.enchant(id)
-		ok = ok and e != null and e.fits == Enchant.Fits.ARMOR and e.trigger != Enchant.Trigger.HIT \
-			and e.status == ("entangle" if id in NATURE else "crack") \
-			and e.set_id == ("nature" if id in NATURE else "steel") and tr(e.name_key) != e.name_key
-	check(ok, "Natura and Stal enchants fit armour, have their triggers and states, and names")
 	var triggers := {}
-	for id in NATURE + STEEL:
-		triggers[loot.enchant(id).trigger] = true
+	for set_id: String in SETS:
+		for id: String in SETS[set_id][0]:
+			var e := loot.enchant(id)
+			ok = ok and e != null and e.fits == Enchant.Fits.ARMOR and e.trigger != Enchant.Trigger.HIT \
+				and e.status == SETS[set_id][1] and e.set_id == set_id and tr(e.name_key) != e.name_key
+			triggers[e.trigger] = true
+		var es := loot.enchant_set(set_id)
+		ok = ok and es != null and not es.has_bonus() and tr(es.name_key) != es.name_key
+	check(ok, "armour set enchants fit armour, have their triggers, states and names; the sets exist (bonuses later)")
 	check(triggers.size() == 4, "they use all four armour triggers")
-	var nature := loot.enchant_set("nature")
-	var steel := loot.enchant_set("steel")
-	check(nature and steel and not nature.has_bonus() and not steel.has_bonus()
-		and tr(nature.name_key) != nature.name_key, "both sets exist, their bonuses come later")
 
 
 func _test_status() -> void:
@@ -62,6 +65,25 @@ func _test_status() -> void:
 	check(s.cracks == EnemyStatus.MAX_CRACKS, "up to %d cracks" % EnemyStatus.MAX_CRACKS)
 	s.tick(EnemyStatus.CRACK_TIME + 0.1)
 	check(s.cracks == 0 and s.damage_taken() == 1.0, "cracks fade a while after the last one")
+	# daze: at STUN_AT stunned for a while, then a guard; steady ones are never stunned
+	s.clear()
+	check(not s.add_daze(EnemyStatus.STUN_AT - 1) and not s.is_stunned(), "a little daze does not stun")
+	check(s.add_daze(1) and s.is_stunned(), "enough daze stuns")
+	s.tick(EnemyStatus.STUN_TIME + 0.05)
+	check(not s.is_stunned() and not s.add_daze(EnemyStatus.STUN_AT), "the stun wears off and can't come back at once")
+	s.clear()
+	check(s.add_daze(EnemyStatus.STUN_AT, false) and not s.is_stunned(), "a steady enemy only staggers")
+	# glare: each stack a chance to miss; at BLIND_AT blind (always misses); steady ones only miss more
+	s.clear()
+	s.add_glare(2)
+	check(is_equal_approx(s.miss_chance(), 2 * EnemyStatus.MISS_PER_STACK), "glare makes attacks miss (%.2f)" % s.miss_chance())
+	check(s.add_glare(EnemyStatus.BLIND_AT) and s.is_blinded() and s.miss_chance() == 1.0, "enough glare blinds")
+	s.tick(EnemyStatus.BLIND_TIME + 0.05)
+	check(not s.is_blinded() and s.glare == 0, "the blindness passes")
+	s.clear()
+	check(not s.add_glare(EnemyStatus.BLIND_AT, false) and s.miss_chance() > 0.4, "a steady enemy only misses more")
+	s.tick(EnemyStatus.GLARE_TIME + 0.1)
+	check(s.glare == 0, "glare fades a while after the last stack")
 
 
 func _test_stats() -> void:
@@ -110,9 +132,10 @@ func _test_world() -> void:
 	player.visual.rotation.y = 0.0  # facing north (-z)
 	await physics(2)
 	var combat := player.combat
+	_home = player.global_position
 
 	# weapon hits never set off armour enchants
-	_wear(NATURE + STEEL)
+	_wear(NATURE + STEEL + EARTH + LIGHT)
 	combat._trigger_enchants(Enchant.Trigger.HIT, _enemy(_spot(Vector3(0, 0, -2))))
 	await physics(2)
 	check(_effects_left() == 0, "a weapon hit does not set off armour enchants")
@@ -199,6 +222,119 @@ func _test_world() -> void:
 	combat.vitals.heal_full()
 	_clear()
 
+	# Wstrząs: when the roll ends, stones burst around and daze
+	_wear(["quake"])
+	var ring: Array[Enemy] = [_enemy(_spot(Vector3(0, 0, -4.5))), _enemy(_spot(Vector3(1.8, 0, -3.2)))]
+	combat._start_dodge(Vector3.ZERO)  # rolls north, ends next to them
+	await physics(10)
+	check(_effects_left("quake") == 1 and ring.all(_untouched), "Wstrząs waits for the roll to end")
+	await physics(35)
+	check(ring.all(func(e: Enemy) -> bool: return e.vitals.health < e.vitals.max_health and e.status.daze > 0),
+		"then stones hurt and daze the enemies around")
+	_clear()
+
+	# Kamienna Skóra: plates cut the damage taken for a while, chips daze the attacker
+	player.combat.invulnerable = false
+	_wear(["stone_skin"])
+	var hitter := _enemy(_spot(Vector3(0, 0, -2.0)))
+	combat.vitals.heal_full()
+	combat.receive_hit(20.0, hitter.global_position, 1, hitter)
+	await physics(5)
+	check(combat.stone_time > 0.0 and combat.stone_cut > 0.25, "Kamienna Skóra covers you in stone")
+	check(hitter.status.daze > 0 and hitter.vitals.health < hitter.vitals.max_health, "and its chips daze the attacker")
+	_wear([])
+	var hp := combat.vitals.health
+	combat.receive_hit(20.0, hitter.global_position, 1, hitter)
+	var cut := hp - combat.vitals.health
+	combat.stone_time = 0.0
+	hp = combat.vitals.health
+	combat.receive_hit(20.0, hitter.global_position, 1, hitter)
+	check(cut < hp - combat.vitals.health, "blows hurt less meanwhile (%d vs %d)" % [cut, hp - combat.vitals.health])
+	await physics(40)
+	check(_effects_left("stone_skin") == 0, "and the plates crumble when it ends")
+	combat.vitals.heal_full()
+	_clear()
+
+	# Bariera Światła: soaks up damage, and when it breaks dazzles the enemies around
+	_wear(["light_barrier"])
+	hitter = _enemy(_spot(Vector3(0, 0, -2.0)))
+	combat.receive_hit(1.0, hitter.global_position, 1, hitter)
+	await physics(15)
+	check(combat.barrier > 0.0, "Bariera Światła closes around you (%d)" % combat.barrier)
+	_wear([])
+	hp = combat.vitals.health
+	combat.receive_hit(5.0, hitter.global_position, 1, hitter)
+	check(combat.vitals.health == hp, "it soaks up blows")
+	combat.receive_hit(1000.0, hitter.global_position, 1, hitter)
+	combat.vitals.heal_full()
+	await physics(10)
+	check(combat.barrier == 0.0 and hitter.status.glare > 0, "a strong blow breaks it, and it dazzles the enemies around")
+	player.combat.invulnerable = true
+	await physics(30)
+	_clear()
+
+	# Oślepiający Błysk: a block dazzles the enemies ahead; after a parry they go blind
+	_wear(["blinding_flash"])
+	var front := _enemy(_spot(Vector3(0, 0, -3.0)))
+	var back := _enemy(_spot(Vector3(0, 0, 3.0)))
+	await _block(front, false)
+	check(front.status.glare == 3 and back.status.glare == 0, "Oślepiający Błysk dazzles the enemies ahead, not behind")
+	_clear()
+	front = _enemy(_spot(Vector3(0, 0, -3.0)))
+	await _block(front, true)
+	check(front.status.is_blinded(), "after a parry it blinds them")
+	_clear()
+
+	# Świetlisty Ślad: a shining copy stays where the roll started and bursts
+	_wear(["light_trail"])
+	var start := player.global_position
+	var waiting := _enemy(start + Vector3(-1.8, 0, 1.0))
+	combat._start_dodge(Vector3.ZERO)
+	await physics(10)
+	check(waiting.status.glare == 0 and _effects_left("light_trail") == 1, "Świetlisty Ślad waits a moment")
+	await physics(40)
+	check(waiting.status.glare > 0 and waiting.vitals.health < waiting.vitals.max_health, "then bursts into light")
+	_clear()
+
+	# Kamienny Krąg: health falls low – enemies are thrown out of a ring of pillars and stunned
+	_wear(["stone_circle"])
+	player.global_position = _home  # (back on the open ground where the test began: no terrace in the way)
+	await physics(5)
+	var inside := _enemy(_spot(Vector3(0, 0, -1.6)))
+	combat.vitals.health = combat.vitals.max_health * 0.2
+	combat.receive_hit(1.0, inside.global_position, 1, inside)
+	await physics(50)
+	check(_flat_distance(inside) > 3.4, "Kamienny Krąg throws enemies out of the ring (%.1f m)" % _flat_distance(inside))
+	check(inside.status.is_stunned(), "and stuns them")
+	combat.vitals.heal_full()
+	await physics(20)
+	var walker: Enemy = world.spawner.spawn_enemy(load("res://data/enemies/goblin.tres"), 1, _spot(Vector3(0, 0, -6.0)))
+	walker.target = player
+	walker.vitals.max_health = 5000.0
+	walker.vitals.heal_full()
+	await physics(120)
+	check(_flat_distance(walker) > 3.0, "and the pillars keep enemies out (%.1f m)" % _flat_distance(walker))
+	_clear()
+
+	# a stunned enemy doesn't attack; a blind one misses
+	var stunned: Enemy = world.spawner.spawn_enemy(load("res://data/enemies/goblin.tres"), 1, _spot(Vector3(0, 0, -1.5)))
+	stunned.target = player
+	stunned.add_daze(EnemyStatus.STUN_AT)
+	check(stunned.state == Enemy.State.STAGGER and stunned.status.is_stunned(), "a stunned enemy staggers")
+	await physics(60)
+	check(stunned.state == Enemy.State.STAGGER, "for the whole stun")
+	_clear()
+	player.combat.invulnerable = false
+	combat.vitals.heal_full()
+	var blind: Enemy = world.spawner.spawn_enemy(load("res://data/enemies/goblin.tres"), 1, _spot(Vector3(0, 0, -1.5)))
+	blind.target = player
+	blind.status.blinded = 100.0
+	for i in 5:
+		blind._hit_player()
+	check(combat.vitals.health == combat.vitals.max_health, "a blind enemy always misses")
+	player.combat.invulnerable = true
+	_clear()
+
 	# a rooted enemy does not walk
 	var goblin: Enemy = world.spawner.spawn_enemy(load("res://data/enemies/goblin.tres"), 1, _spot(Vector3(0, 0, -7.0)))
 	goblin.target = player
@@ -238,6 +374,10 @@ func _block(enemy: Enemy, parry: bool) -> void:
 	check(result == ("parried" if parry else "blocked"), "the blow is %s" % result)
 	combat._set_state(PlayerCombat.State.READY)
 	await physics(2)
+
+
+func _untouched(e: Enemy) -> bool:
+	return e.vitals.health == e.vitals.max_health
 
 
 func _cut(e: Enemy) -> bool:

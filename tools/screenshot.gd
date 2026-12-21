@@ -778,10 +778,17 @@ func _armor_shots(out: String, n: int) -> void:
 		["riposte", "block", [Vector3(0, 0, -2.6)], 0.21, 1.0, -0.2, 6.0],
 		["steel_whirl", "roll", [Vector3(1.8, 0, -1.0), Vector3(-1.6, 0, -2.0)], 0.22, 0.6, -0.35, 6.0],
 		["deflect", "block", [Vector3(0, 0, -3.0), Vector3(1.4, 0, -4.4), Vector3(-1.2, 0, -4.8)], 0.14, 1.5, -0.35, 7.5],
+		["quake", "roll", [Vector3(1.6, 0, -4.6), Vector3(-1.8, 0, -3.8)], 0.62, 0.6, -0.4, 7.5],
+		["stone_skin", "struck", [Vector3(0, 0, -2.2)], 0.3, 0.9, -0.2, 4.5],
+		["stone_circle", "", [Vector3(0, 0, -1.8), Vector3(1.4, 0, 1.2)], 0.7, 0.6, -0.5, 9.0],
+		["light_barrier", "struck", [Vector3(0, 0, -2.4)], 0.4, 0.8, -0.2, 5.0],
+		["blinding_flash", "block", [Vector3(0, 0, -3.0), Vector3(1.6, 0, -4.4), Vector3(-1.6, 0, -4.2)], 0.1, 1.2, -0.25, 7.0],
+		["light_trail", "roll", [Vector3(-1.6, 0, 1.0), Vector3(1.8, 0, 0.6)], 0.4, 0.8, -0.3, 7.5],
 	]
 	var k := 0
 	for shot: Array in shots:
 		var e := loot.enchant(shot[0])
+		player.global_position = here  # (rolls move the player away)
 		var foes: Array[Enemy] = []
 		for i in (shot[2] as Array).size():
 			var foe := spawner.spawn_enemy(goblin if i % 2 == 0 else still, 3, here + (shot[2] as Array)[i])
@@ -815,6 +822,7 @@ func _armor_shots(out: String, n: int) -> void:
 			fx.queue_free()
 		await create_timer(0.3).timeout
 	# states: vines (a few stacks), rooted, cracked armour
+	player.global_position = here
 	var spots := [Vector3(-1.8, 0, -3.0), Vector3(0.4, 0, -3.6), Vector3(2.4, 0, -3.0)]
 	var foes: Array[Enemy] = []
 	for i in spots.size():
@@ -834,6 +842,26 @@ func _armor_shots(out: String, n: int) -> void:
 	await create_timer(0.5).timeout
 	paused = true
 	await _save(out + "/%d_armor_states.png" % (n + k))
+	paused = false
+	k += 1
+	spawner.clear_all()
+	# earth and light: dazed (pebbles), stunned (stars), dazzled (motes), blinded (a band of light)
+	foes.clear()
+	spots = [Vector3(-2.4, 0, -3.0), Vector3(-0.8, 0, -3.6), Vector3(0.8, 0, -3.6), Vector3(2.4, 0, -3.0)]
+	for i in spots.size():
+		var foe := spawner.spawn_enemy(goblin, 3, here + spots[i])
+		foe.vitals.max_health = 100000.0
+		foe.vitals.heal_full()
+		foe.target = player
+		foes.append(foe)
+	await create_timer(0.6).timeout
+	foes[0].add_daze(3)
+	foes[1].add_daze(EnemyStatus.STUN_AT)
+	foes[2].add_glare(3)
+	foes[3].add_glare(EnemyStatus.BLIND_AT)
+	await create_timer(0.5).timeout
+	paused = true
+	await _save(out + "/%d_armor_states_2.png" % (n + k))
 	paused = false
 	spawner.clear_all()
 
