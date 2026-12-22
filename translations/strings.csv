@@ -458,3 +458,32 @@ ENEMY_BONE_SHARD,Odłamek Kolosa,Colossus Shard
 ENEMY_BLOCKED,Blok!,Blocked!
 ENEMY_GUARD_BROKEN,Tarcza wytrącona!,Guard broken!
 ENEMY_STUNNED,Ogłuszony!,Stunned!
+SEA_HARBOR,Przystań,Harbour
+SEA_SHIP,Okręt,Ship
+SEA_SHORE,Brzeg,Shore
+SEA_HOW_PC,W/S – żagle · A/D – ster · patrz w bok i strzelaj,W/S – sails · A/D – rudder · look aside and fire
+SEA_HOW_TOUCH,Gałka: żagle i ster · patrz w bok i strzelaj,Stick: sails and rudder · look aside and fire
+SEA_SUNK,Okręt zatonął!,Your ship went down!
+SEA_SUNK_SUB,"Dopłyń do brzegu. Za minutę okręt będzie czekał w swojej przystani","Swim ashore. In a minute the ship will wait at its harbour"
+SEA_SHIP_BACK_IN,Okręt wróci za %d s,The ship will be back in %d s
+SEA_KRAKEN_WAKES,Z głębin wynurzają się macki!,Tentacles rise from the deep!
+SEA_KRAKEN_DEAD,Kraken pokonany!,Kraken defeated!
+BOARD_BUTTON_PC,Na pokład (E),Board (E)
+BOARD_BUTTON_TOUCH,Na pokład,Board
+DOCK_BUTTON_PC,Zacumuj (E),Moor (E)
+DOCK_BUTTON_TOUCH,Zacumuj,Moor
+LAND_BUTTON_PC,Zejdź na ląd (E),Go ashore (E)
+LAND_BUTTON_TOUCH,Zejdź na ląd,Go ashore
+SHIP_HULL,Kadłub,Hull
+SHIP_SAILS,Żagle,Sails
+SHIP_PORT,Lewa burta,Port
+SHIP_STARBOARD,Prawa burta,Starboard
+ENEMY_PIRATE_SHIP,Okręt piratów,Pirate ship
+ENEMY_SHARK,Rekin,Shark
+ENEMY_SEA_SERPENT,Wąż morski,Sea serpent
+ENEMY_KRAKEN,Kraken,Kraken
+ENEMY_KRAKEN_ARM,Macka krakena,Kraken's tentacle
+DEV_WORLD_HARBOR,Przystań (najbliższa),Harbour (nearest)
+DEV_WORLD_NO_HARBOR,Brak przystani w pobliżu,No harbour nearby
+DEV_SEA_SUMMON,Przywołaj przed okrętem:,Summon ahead of the ship:
+DEV_SEA_NOT_SAILING,Najpierw wypłyń okrętem na głęboką wodę,First sail a ship out to deep water

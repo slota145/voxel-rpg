@@ -25,6 +25,12 @@ var _fov := 75.0
 const SHOULDER_OFFSET := 0.85
 const SHOULDER_LIFT := 0.1
 var _side := 0.0
+## View from further away and higher (on a ship; set_view): wanted and shown arm length and lift (m).
+const ARM_LENGTH := 4.5
+var _want_length := ARM_LENGTH
+var _want_lift := 0.0
+var _lift := 0.0
+var _moving_view := false
 var _game: Node  # the Game autoload (looked up by path: scripts used in tests can't name it)
 
 @onready var _player: Player = get_parent()
@@ -56,6 +62,15 @@ func _process(delta: float) -> void:
 	if _side > 0.0:
 		var k := smoothstep(0.0, 1.0, _side)
 		global_position += Basis(Vector3.UP, yaw) * Vector3(SHOULDER_OFFSET * k, SHOULDER_LIFT * k, 0)
+	if _moving_view:
+		var ease_in := 1.0 - exp(-delta * 4.0)
+		_arm.spring_length = lerpf(_arm.spring_length, _want_length, ease_in)
+		_lift = lerpf(_lift, _want_lift, ease_in)
+		if absf(_arm.spring_length - _want_length) < 0.02 and absf(_lift - _want_lift) < 0.02:
+			_arm.spring_length = _want_length
+			_lift = _want_lift
+			_moving_view = false
+	global_position.y += _lift
 	_shake_t += delta
 	trauma = maxf(0.0, trauma - delta * 2.2)
 	var k := trauma * trauma
@@ -65,6 +80,13 @@ func _process(delta: float) -> void:
 	global_position += _punch_dir * 0.3 * _punch
 	_camera.v_offset -= 0.06 * _punch
 	_camera.fov = _fov * (1.0 - 0.06 * _punch)
+
+
+## Looks from this far (m) and this much higher; with no values: the usual view.
+func set_view(length := ARM_LENGTH, lift := 0.0) -> void:
+	_want_length = length
+	_want_lift = lift
+	_moving_view = true
 
 
 ## Shakes the camera (0..1: a light hit .. a big slam).

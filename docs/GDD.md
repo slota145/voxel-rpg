@@ -315,6 +315,24 @@ i rozwój postaci.
 - **Naziemne** wcześniej, **latające** później (zasięg widzenia na telefonie mniejszy).
 - **[DO USTALENIA]** Skąd się biorą: oswajanie w biomie, drop z bossów, zakup w stolicy?
 
+### 11.1 Okręt i morze
+
+**Ustalone z autorem:**
+
+- **Skąd:** przystanie na wybrzeżach (pomost i zacumowany okręt), za darmo, od pierwszego poziomu, widoczne na mapie.
+- **Armaty:** burta w stronę kamery – patrzysz w bok, widać łuk lotu kul, przycisk ataku odpala całą burtę, potem ładowanie.
+- **Przeciwnicy:** statki piratów (krążą, strzelają burtą, zostawiają pływający łup), Kraken (rzadki boss na głębokiej
+  wodzie: macki biją w pokład, między nimi pokazuje się głowa do ostrzelania), mniejsze potwory (rekiny, węże morskie).
+- **Zatopienie:** okręt tonie, gracz dopływa wpław, po minucie okręt czeka naprawiony w swojej przystani. Nic nie przepada.
+
+**Dobrane przy robieniu (do zmiany po graniu):**
+
+- Kadłub 220 i 18 obrażeń na kulę na 1. poziomie, rosną z poziomem postaci; 3 armaty na burtę, ładowanie 2,6 s.
+- Kadłub naprawia się sam (2% na sekundę po 10 s spokoju). Na pokładzie gracz stoi za sterem i nie obrywa.
+- Poziomy wrogów na morzu biorą się z regionów, które ciągną się pod wodą.
+- Kraken: 4 macki po 80 życia, głowa 440; głowa zostaje dłużej, gdy odcięto wszystkie macki. Wraca po 20 minutach gry.
+- Położenie okrętu nie jest zapisywane: po wczytaniu gry każdy okręt stoi w swojej przystani.
+
 ## 12. Meta i interfejs (od startu)
 
 - **Menu główne:** graj, opcje, „Co nowego”, „Plan prac”, wyjście.

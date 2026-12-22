@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_type.gd" id="1_et"]
+
+[resource]
+script = ExtResource("1_et")
+id = "shark"
+name_key = "ENEMY_SHARK"
+health = 55.0
+damage = 10.0
+xp_factor = 1.0
+speed = 8.0
+notice_range = 42.0
+attack_range = 20.0
+hit_radius = 0.9
+charge_length = 17.0
+charge_speed = 17.0
+windup = 0.9
+recover = 1.6
+cooldown = 3.4
+keep_away = 12.0
+group = Vector2i(2, 3)
+behaviour = "beast"
+drops = {"leather": Vector2i(1, 2)}
+drops_chance = 0.6
+model = "shark"
+size = 1.25
+color = Color(0.36, 0.47, 0.58, 1)
+alt_color = Color(0.88, 0.92, 0.94, 1)
+detail_color = Color(0.08, 0.08, 0.1, 1)

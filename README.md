@@ -24,7 +24,7 @@ zaimportuje nowe pliki przy otwarciu projektu.
 | Co | Jak |
 |---|---|
 | Testy (bez okna) | `tests/run_tests.sh` (Linux) albo `powershell -File tests/run_tests.ps1 -Godot <Godot_..._console.exe>` |
-| Zrzuty ekranów menu | `tools/screenshot.sh [folder] [pl\|en] [fight\|loot\|gather\|dev\|enchanter\|enchants\|armor]` (Linux, także w chmurze; `fight` – tylko walka, `loot` – tylko łup, `gather` – zbieranie, `dev` – menu deweloperskie, `enchanter` – zaklinacz, `enchants` – efekty enchantów, `armor` – efekty enchantów zbroi) |
+| Zrzuty ekranów menu | `tools/screenshot.sh [folder] [pl\|en] [fight\|loot\|gather\|dev\|enchanter\|enchants\|armor\|dungeon\|farm\|necropolis\|sea]` (Linux, także w chmurze; `fight` – tylko walka, `loot` – tylko łup, `gather` – zbieranie, `dev` – menu deweloperskie, `enchanter` – zaklinacz, `enchants` – efekty enchantów, `armor` – efekty enchantów zbroi, `dungeon`, `farm`, `necropolis` – lochy, `sea` – okręt i morze) |
 | Pozy ataków (siatka: zamach, zawieszenie, w połowie, uderzenie, po uderzeniu – dla każdej broni i wariantu; `back` – widok zza pleców; `stance` – postawy z bronią w spoczynku i w marszu) | `godot --path . -s res://tools/pose_shots.gd -- build/poses [broń\|all] [back\|stance]` (pod `xvfb-run`, jak zrzuty) |
 | Dźwięki | `python3 tools/make_sounds.py` → `assets/sounds/` |
 | Ikony przycisków dotykowych | `python3 tools/make_touch_icons.py` (Pillow) |
@@ -84,6 +84,10 @@ Na PC sterowanie dotykiem można sprawdzić myszą: uruchom grę z argumentem `-
 - `data/terrain/default.tres` – parametry terenu (morze, góry, tarasy, kolory)
 - `data/gathering/*.tres` – rodzaje złóż (biomy wskazują, co w nich rośnie)
 - `data/loot/` – łup: `default.tres` (szanse, plecak, kolory materiałów), `rarities/`, `items/`, `enchants/`, `sets/` (zestawy enchantów), `legends/`
+- `scripts/sea/` – morze: `Sea` (przystanie, okręt gracza, wejście na pokład i na ląd), `Harbors` (gdzie stoją przystanie,
+  z ziarna), `HarborView`, `ShipDrive` (pływanie i mielizny), `ShipModel`, `PlayerShip` (ster, celowanie, burty), `Cannonball`,
+  `SeaCamps` i `SeaSpawner` (wrogowie morza), `SeaFoe` (wspólna baza), `PirateShip`, `SeaBeast` (rekin, wąż), `Kraken`
+  i `KrakenArm`, `SeaModels`, `WaterMark` (ostrzeżenia na wodzie); `data/sea/*.tres` – liczby okrętu i wrogów
 - `data/dungeons/*.tres` – rodzaje lochów (biomy wskazują, które w nich stoją)
 - `data/combat/default.tres` – liczby walki, `data/enemies/*.tres` – wrogowie (biomy wskazują, kto w nich żyje)
 - `data/regions/default.tres` – regiony (rozmiar, przedziały poziomów, klimat, sylaby nazw, wioski i kapliczki),

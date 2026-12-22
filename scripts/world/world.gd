@@ -21,6 +21,9 @@ extends Node3D
 ## lighting. Chests give loot, a mimic bites, the boss leaves a chest and a rope up. What was cleared and opened
 ## comes back after a while of play (WorldProgress.dungeon_state).
 
+## Sea (GDD 11.1): harbours on the coasts, the player's ship and the enemies of the sea are the Sea node's; the button
+## (E) goes on board, moors and lands.
+
 ## Sky colour at the horizon: distant terrain fades into it.
 const HORIZON_COLOR := Color(0.68, 0.86, 1.0)
 ## Columns around the player that get discovered (120 columns = 60 m).
@@ -37,6 +40,8 @@ const DEATH_PANEL_DELAY := 1.4
 ## Walking this close (metres) to a loot bag picks it up; bags farther than LOOT_FORGET are removed.
 const LOOT_PICKUP_DISTANCE := 1.6
 const LOOT_FORGET := 160.0
+## From the ship's deck loot on the water is picked up from this far (m).
+const LOOT_SHIP_DISTANCE := 8.0
 const MATERIAL_TEXT := Color(0.75, 0.95, 0.6)
 ## Gathering spots this close (m) can be gathered.
 const GATHER_REACH := 1.9
@@ -94,6 +99,9 @@ var _interaction: Dictionary = {}
 var _outdoor_env: Environment
 var _dungeon_env: Environment
 var _critters: Node3D
+## Harbours, the ship, sea enemies.
+var sea := Sea.new()
+var _ship_hud := ShipHud.new()
 
 @onready var _env: WorldEnvironment = %Environment
 @onready var _sun: DirectionalLight3D = %Sun
@@ -162,6 +170,21 @@ func _ready() -> void:
 	animals.setup(generator, combat_config, _player, spawn, true)
 	animals.active = false
 	animals.enemy_killed.connect(_on_enemy_killed)
+	sea.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(sea)
+	sea.setup(generator, combat_config, _player)
+	sea.boarded.connect(_on_ship_boarded)
+	sea.left.connect(_on_ship_left)
+	sea.sank.connect(_on_ship_sank)
+	sea.foe_killed.connect(_on_foe_killed)
+	sea.boss_changed.connect(func(kraken: Kraken) -> void:
+		_hud.sea_boss = kraken
+		if kraken:
+			_banner.show_message(kraken.title(), tr("SEA_KRAKEN_WAKES")))
+	_ship_hud.position = Vector2(24, 176)
+	_ship_hud.size = Vector2(330, 90)
+	_hud.get_parent().add_child(_ship_hud)
+	_hud.get_parent().move_child(_ship_hud, _hud.get_index() + 1)
 	_terrain.generator = generator
 	_terrain.target = _player
 	_water.position.y = _player.water_height()
@@ -192,6 +215,7 @@ func _ready() -> void:
 	_map.generator = generator
 	_map.exploration = exploration
 	_map.progress = progress
+	_map.harbors = sea.harbors
 	_map.travel_requested.connect(travel_to)
 	_map.target = _player
 	_map.closed.connect(_on_map_closed)
@@ -321,6 +345,11 @@ func update_shrines() -> void:
 	for site in generator.places.dungeons_near(generator, column, sight):
 		doors.append(site.door())
 	_minimap.dungeons = doors
+	sea.update_harbors(column, minf(sight, 500.0))
+	var piers: Array[Vector2i] = []
+	for view: HarborView in sea.views.values():
+		piers.append(view.harbor.column())
+	_minimap.harbors = piers
 	_update_enchanters(column, sight)
 	_update_farm(column)
 
@@ -424,6 +453,8 @@ func use_interaction() -> void:
 		"chest":
 			if _run() and is_instance_valid(_interaction["chest"]):
 				_run().open_chest(_interaction["chest"])
+		"sea":
+			sea.use(_interaction["what"])
 	_interaction = {}
 
 
@@ -444,6 +475,7 @@ func near_dungeon_door() -> RegionPlaces.DungeonSite:
 func enter_dungeon(site: RegionPlaces.DungeonSite) -> void:
 	if dungeon or dead or loading:
 		return
+	sea.abandon()
 	_close_farm()
 	_stop_gathering()
 	spawner.active = false
@@ -511,6 +543,8 @@ func _set_underground(under: bool) -> void:
 	gathering.visible = not under
 	_critters.visible = not under
 	_shrines_root.visible = not under
+	sea.set_active(not under)
+	sea.spawner.active = not under and not enemies_off
 	_env.environment = _dungeon_env if under else _outdoor_env
 
 
@@ -639,6 +673,7 @@ func travel_to(shrine: RegionPlaces.Shrine) -> void:
 func _place_player(spot: Vector2i, loading_text: String) -> void:
 	_close_dungeon()
 	_close_farm()
+	sea.abandon()
 	var bs := generator.config.block_size
 	spawner.active = false
 	spawner.clear_all()
@@ -660,16 +695,72 @@ func _place_player(spot: Vector2i, loading_text: String) -> void:
 # --- fighting ---
 
 func _on_enemy_killed(enemy: Enemy) -> void:
-	var xp := combat_config.kill_xp(enemy.type, enemy.level, level.level)
-	FloatingText.spawn(self, enemy.global_position + Vector3(0, enemy.type.size + 1.6, 0), tr("COMBAT_XP") % xp, PlayerHud.XP, 0.9)
+	_gain_xp(enemy.type, enemy.level, enemy.global_position + Vector3(0, enemy.type.size + 1.6, 0), _drop_loot.bind(enemy))
+
+
+## Experience for a defeated enemy, then its loot (drop), then the new level if there is one.
+func _gain_xp(type: EnemyType, enemy_level: int, at: Vector3, drop: Callable, text_size := 0.9) -> void:
+	var xp := combat_config.kill_xp(type, enemy_level, level.level)
+	FloatingText.spawn(self, at, tr("COMBAT_XP") % xp, PlayerHud.XP, text_size)
 	var gained := level.add_xp(xp)
 	_character_dirty = true
-	_drop_loot(enemy)
+	drop.call()
 	if gained > 0:
 		_player.combat.set_level(level.level, inventory)
 		_banner.show_message(tr("LEVEL_UP"), tr("LEVEL_UP_SUB") % level.level)
 		Sfx.play(self, "level_up", null, -1.0, 0.0)
 		save_progress()
+
+
+## An enemy of the sea went down: experience, and its loot floats on the water. The kraken leaves a boss's treasure.
+func _on_foe_killed(foe: SeaFoe) -> void:
+	_gain_xp(foe.type, foe.level, foe.global_position + Vector3(0, 5.0, 0), _drop_sea_loot.bind(foe), 1.9)
+
+
+func _drop_sea_loot(foe: SeaFoe) -> void:
+	var at := Vector3(foe.global_position.x, foe.water, foe.global_position.z)
+	var mats := loot_roller.drop_materials(foe.type, foe.level, loot_rng)
+	var items: Array[Item] = []
+	var found: Enchant
+	if foe is Kraken:
+		var loot := loot_roller.chest(foe.level, KRAKEN_ITEMS, KRAKEN_RARITY, 1.0, loot_rng)
+		items = loot["items"]
+		found = loot["enchant"]
+		_hud.sea_boss = null
+		_banner.show_message(tr("SEA_KRAKEN_DEAD"), foe.title())
+		Sfx.play(self, "level_up", null, -2.0, 0.0)
+	else:
+		items = loot_roller.drop(foe.type, foe.level, loot_rng)
+		found = loot_roller.drop_enchant(foe.type, loot_rng)
+	if not items.is_empty() or not mats.is_empty():
+		drop_bag(items, at, mats).scale = Vector3.ONE * 2.2
+	if found:
+		find_enchant(found)
+
+
+## The kraken's treasure: items, the lowest rarity of the best one (index in LootConfig.rarities).
+const KRAKEN_ITEMS := 3
+const KRAKEN_RARITY := 2
+
+
+func _on_ship_boarded() -> void:
+	_stop_gathering()
+	_ship_hud.ship = sea.ship
+	_touch.release_all()
+	_touch.set_sailing(true)
+	_banner.show_message(tr("SEA_SHIP"), tr("SEA_HOW_TOUCH" if Game.touch_controls() else "SEA_HOW_PC"))
+
+
+func _on_ship_left() -> void:
+	_ship_hud.ship = null
+	_hud.sea_boss = null
+	_touch.release_all()
+	_touch.set_sailing(false)
+
+
+func _on_ship_sank() -> void:
+	_on_ship_left()
+	_banner.show_message(tr("SEA_SUNK"), tr("SEA_SUNK_SUB"))
 
 
 func _on_player_died() -> void:
@@ -902,6 +993,8 @@ func update_gathering(delta: float) -> void:
 	if dungeon:
 		_update_dungeon_prompt()
 		return
+	if _update_sea_prompt():
+		return
 	if farm and _update_farm_prompt():
 		return
 	var near: GatherNode = null
@@ -950,6 +1043,28 @@ func update_gathering(delta: float) -> void:
 		show_materials(gained)
 		Sfx.play(self, "gathered", null, -4.0)
 		_stop_gathering()
+
+
+## The prompt by the sea: going on board, mooring, landing (true when the button is the sea's now).
+func _update_sea_prompt() -> bool:
+	if dead or loading:
+		return false
+	var what := sea.interaction()
+	if what.is_empty():
+		if sea.sailing():
+			_interaction = {}
+			_gather_prompt.show_for(null)
+		return sea.sailing()
+	_stop_gathering()
+	if str(what["kind"]) == "wait":
+		_interaction = {}
+		_gather_prompt.show_note(tr("SEA_SHIP_BACK_IN") % int(what["seconds"]))
+		return true
+	_interaction = {"kind": "sea", "what": what}
+	_gather_prompt.show_talk(what["key"], what["action"])
+	if Input.is_action_just_pressed("interact"):
+		use_interaction()
+	return true
 
 
 func _stop_gathering() -> void:
@@ -1034,7 +1149,7 @@ func update_loot() -> void:
 		var d := bag.global_position.distance_to(me)
 		if d > LOOT_FORGET:
 			bag.queue_free()
-		elif d <= LOOT_PICKUP_DISTANCE and absf(bag.global_position.y - me.y) < 2.0:
+		elif d <= (LOOT_SHIP_DISTANCE if sea.sailing() else LOOT_PICKUP_DISTANCE) and absf(bag.global_position.y - me.y) < (4.0 if sea.sailing() else 2.0):
 			_pick_up(bag)
 
 

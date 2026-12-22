@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_type.gd" id="1_et"]
+
+[resource]
+script = ExtResource("1_et")
+id = "kraken_arm"
+name_key = "ENEMY_KRAKEN_ARM"
+health = 80.0
+damage = 17.0
+xp_factor = 0.0
+windup = 1.4
+cooldown = 3.6
+steady = true
+drops_items = false
+behaviour = "kraken_arm"
+model = "kraken_arm"
+size = 1.0
+color = Color(0.6, 0.23, 0.4, 1)
+alt_color = Color(0.97, 0.72, 0.66, 1)

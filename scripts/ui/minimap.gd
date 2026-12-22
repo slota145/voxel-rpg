@@ -24,6 +24,8 @@ var target: Player
 var shrines: Array[RegionPlaces.Shrine] = []
 ## Dungeon entrances nearby (columns; drawn as dark red squares with crossed picks).
 var dungeons: Array[Vector2i] = []
+## Harbours nearby (columns; drawn as blue discs with an anchor), and the ship at anchor (null: none).
+var harbors: Array[Vector2i] = []
 
 var _textures: Dictionary = {}  # tile -> ImageTexture
 var _tasks: Dictionary = {}  # tile -> WorkerThreadPool task id
@@ -194,6 +196,16 @@ func _draw_overlay() -> void:
 		_overlay.draw_rect(Rect2(p - Vector2(8, 8), Vector2(16, 16)), FRAME, false, 2.0)
 		_overlay.draw_line(p + Vector2(-5, -5), p + Vector2(5, 5), Color(0.95, 0.85, 0.6), 2.0)
 		_overlay.draw_line(p + Vector2(5, -5), p + Vector2(-5, 5), Color(0.95, 0.85, 0.6), 2.0)
+	for column in harbors:
+		var p := _to_screen(Vector2(column) + Vector2(0.5, 0.5))
+		if not Rect2(Vector2.ZERO, size).grow(-8).has_point(p):
+			continue
+		_overlay.draw_circle(p, 10.0, FRAME)
+		_overlay.draw_circle(p, 8.5, Color(0.2, 0.5, 0.75))
+		var white := Color(0.97, 0.97, 0.92)
+		_overlay.draw_line(p + Vector2(0, -5), p + Vector2(0, 5), white, 2.0)
+		_overlay.draw_line(p + Vector2(-3, -2.5), p + Vector2(3, -2.5), white, 2.0)
+		_overlay.draw_arc(p + Vector2(0, 0.5), 4.5, 0.3, PI - 0.3, 8, white, 2.0)
 	for shrine in shrines:
 		var p := _to_screen(Vector2(shrine.column) + Vector2(0.5, 0.5))
 		if not Rect2(Vector2.ZERO, size).grow(-4).has_point(p):

@@ -72,6 +72,24 @@ def block(d, s, c):
     d.rectangle([(c - 3) * s, (top + 9) * s, (c + 3) * s, (bottom - 14) * s], fill=WHITE)
 
 
+def cannon(d, s, c):
+    # a barrel pointing up right on a wheel, with a ball
+    a = math.radians(-32)
+    ux, uy = math.cos(a), math.sin(a)
+    px, py = -uy, ux
+
+    def pt(u, p):
+        return ((c - 8 + ux * u + px * p) * s, (c + 2 + uy * u + py * p) * s)
+
+    d.polygon([pt(-26, -15), pt(28, -11), pt(28, 11), pt(-26, 15)], fill=WHITE)
+    d.polygon([pt(28, -15), pt(36, -15), pt(36, 15), pt(28, 15)], fill=WHITE)
+    for r, color in ((19, (0, 0, 0, 0)), (16, WHITE), (6, (0, 0, 0, 0))):
+        x, y = c - 12, c + 20
+        d.ellipse([(x - r) * s, (y - r) * s, (x + r) * s, (y + r) * s], fill=color)
+    x, y, r = c + 40, c - 34, 7
+    d.ellipse([(x - r) * s, (y - r) * s, (x + r) * s, (y + r) * s], fill=WHITE)
+
+
 def make(name, draw_icon, size):
     for suffix, bg in (("", BG), ("_pressed", BG_PRESSED)):
         img = Image.new("RGBA", (size * SS, size * SS), (0, 0, 0, 0))
@@ -95,3 +113,4 @@ make("attack", attack, 200)
 make("heavy", heavy, 140)
 make("dodge", dodge, 140)
 make("block", block, 140)
+make("cannon", cannon, 200)

@@ -150,6 +150,7 @@ func summon(type: EnemyType, level: int, count: int) -> Array[Enemy]:
 func remove_enemies() -> void:
 	world.spawner.clear_all()
 	world.animals.clear_all()
+	world.sea.spawner.clear_all()
 
 
 ## Stops (or lets again) enemy camps and animals from appearing; switching off also clears them.
@@ -160,6 +161,7 @@ func set_enemies_off(on: bool) -> void:
 	if not world.loading:
 		world.spawner.active = not on
 		world.animals.active = not on
+		world.sea.spawner.active = not on
 
 
 # --- materials ---
@@ -234,6 +236,34 @@ func teleport_to_enchanter() -> bool:
 	var towards := Vector2(sites.capital - best).normalized()
 	world.teleport(best + Vector2i((towards * 5.0).round()))
 	return true
+
+
+## Takes the player onto the pier of the nearest harbour; false when there is none around.
+func teleport_to_harbor() -> bool:
+	var harbor := world.sea.harbors.nearest(world.player_column(), DISCOVER_RADIUS)
+	if harbor == null:
+		return false
+	world.teleport(harbor.shore)
+	return true
+
+
+## Kinds of sea enemies.
+func sea_types() -> Array[EnemyType]:
+	var camps := world.sea.spawner.camps
+	return [camps.pirate, camps.shark, camps.serpent, camps.kraken]
+
+
+## Puts a sea enemy ahead of the player's ship; false when they are not sailing or there is no deep water.
+func summon_at_sea(type: EnemyType, level: int) -> bool:
+	if not world.sea.sailing():
+		return false
+	var ship := world.sea.ship
+	for turn: float in [0.0, 0.7, -0.7, 1.5, -1.5, PI]:
+		var at := ship.global_position + ShipDrive.bow(ship).rotated(Vector3.UP, turn) * 36.0
+		if ShipDrive.sea_depth(world.generator, at) >= 2.0:
+			world.sea.spawner.spawn(type, clampi(level, 1, MAX_LEVEL), at)
+			return true
+	return false
 
 
 ## Closes the menus and opens the enchanter's bag right where the player stands.

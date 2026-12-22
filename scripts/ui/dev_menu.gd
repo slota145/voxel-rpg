@@ -242,6 +242,13 @@ func _build_world(page: VBoxContainer) -> void:
 		_button(places, BIOME_KEYS.get(id, id), teleport_to_biome.bind(id))
 	_button(places, "DEV_WORLD_START", teleport_to_start)
 	_button(places, "DEV_WORLD_ENCHANTER", teleport_to_enchanter)
+	_button(places, "DEV_WORLD_HARBOR", teleport_to_harbor)
+	var sea_label := Label.new()
+	sea_label.text = "DEV_SEA_SUMMON"
+	page.add_child(sea_label)
+	var foes := _flow(page)
+	for type in tools.sea_types():
+		_button(foes, type.name_key, summon_at_sea.bind(type))
 
 
 # --- opening ---
@@ -436,6 +443,19 @@ func teleport_to_start() -> void:
 func teleport_to_enchanter() -> void:
 	if not tools.teleport_to_enchanter():
 		_say(tr("DEV_WORLD_NO_ENCHANTER"), BAD)
+
+
+func teleport_to_harbor() -> void:
+	if not tools.teleport_to_harbor():
+		_say(tr("DEV_WORLD_NO_HARBOR"), BAD)
+
+
+## A sea enemy at the character's level in front of the ship.
+func summon_at_sea(type: EnemyType) -> void:
+	if tools.summon_at_sea(type, tools.world.level.level):
+		_say(tr("DEV_ENEMY_SUMMONED") % [1, tr(type.name_key)], GOOD)
+	else:
+		_say(tr("DEV_SEA_NOT_SAILING"), BAD)
 
 
 func open_enchanter() -> void:

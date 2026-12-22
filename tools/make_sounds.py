@@ -290,5 +290,20 @@ def main():
     save("ghoul", mix(growl * 0.8, lowpass(noise(0.7), 1200) * env(n, 0.03, curve=1.8) * 0.5))
 
 
+    # the sea: a cannon's boom, a splash, the ship's creaking wood, the kraken's call
+    n = int(RATE * 1.0)
+    boom = lowpass(noise(1.0), np.linspace(3800, 160, n)) * env(n, 0.001, curve=3.2) * 3.2
+    save("cannon", mix(thud(0.6, 52, 1.0), boom))
+    n = int(RATE * 0.7)
+    spray = highpass(lowpass(noise(0.7), np.linspace(5200, 900, n)), 350) * env(n, 0.02, curve=2.4) * 1.7
+    save("splash", mix(spray, thud(0.2, 90, 0.35)))
+    n = int(RATE * 0.9)
+    creak = lowpass(tone(np.linspace(88, 132, n) + 14 * np.sin(np.linspace(0, 30, n)), 0.9, "square"), 850)
+    save("ship_creak", mix(creak * env(n, 0.25, curve=1.3) * (0.55 + 0.45 * np.sin(np.linspace(0, 85, n))) * 0.6))
+    n = int(RATE * 1.8)
+    call = lowpass(tone(np.linspace(92, 46, n) + 6 * np.sin(np.linspace(0, 55, n)), 1.8, "saw"), 620) * env(n, 0.25, curve=1.2)
+    save("kraken", mix(call, lowpass(noise(1.8), 320) * env(n, 0.3, curve=1.3) * 1.5))
+
+
 if __name__ == "__main__":
     main()
