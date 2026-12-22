@@ -81,6 +81,7 @@ Zrobione punkty odhaczamy `[x]`. Kolejność dalszych etapów może się zmieni�
   - [x] Zestawy lochów: połowa enchantów z lochu z jego zestawów (Kopalnia: Ziemia, Ogień, Stal)
   - [x] Farma zajęta przez robale (na powierzchni: czerw, żuk pancerny, Wielki Czerw spod Stodoły)
   - [x] Cmentarz z nekropolią (szkielety z tarczą i łucznicy, ghule, Kostny Kolos)
+- [x] Okręt i morze (GDD 11.1): przystanie, pływanie, burty armat, piraci, rekiny, węże morskie, Kraken
 - Surowce wyższych poziomów (żelazo, dąb, zioła leśne…), crafting, handel
 - Udawani gracze, drużyna, wyszukiwarka drużyn
 - Wierzchowce naziemne, potem latające

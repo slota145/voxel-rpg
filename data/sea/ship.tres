@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="ShipConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/sea/ship_config.gd" id="1_sc"]
+
+[resource]
+script = ExtResource("1_sc")
+hull = 220.0
+ball_damage = 18.0

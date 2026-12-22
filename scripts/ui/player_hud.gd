@@ -19,6 +19,8 @@ var combat: PlayerCombat
 var level: CharacterLevel
 ## The boss of the dungeon the player is in (its bar shows while it fights).
 var boss: Enemy
+## The kraken the player's ship fights (its bar shows while it is awake).
+var sea_boss: Kraken
 
 var _shown_health := 1.0  # health share drawn behind the bar, catching up after a hit
 
@@ -74,7 +76,9 @@ func _draw() -> void:
 	_bar_back(xp)
 	_bar_fill(xp, level.xp / float(level.xp_to_next()), XP)
 	if boss_shown():
-		_draw_boss(font)
+		_draw_boss(font, boss.title(), boss.vitals)
+	elif sea_boss_shown():
+		_draw_boss(font, sea_boss.title(), sea_boss.vitals)
 
 
 ## The boss's bar shows while it is alive and has noticed the player.
@@ -83,13 +87,16 @@ func boss_shown() -> bool:
 		and boss.state != Enemy.State.RETURN
 
 
-func _draw_boss(font: Font) -> void:
+func sea_boss_shown() -> bool:
+	return is_instance_valid(sea_boss) and not sea_boss.is_dead() and sea_boss.awake()
+
+
+func _draw_boss(font: Font, text: String, vitals: Vitals) -> void:
 	var screen := get_viewport_rect().size
 	var w := minf(560.0, screen.x * 0.5)
 	var bar := Rect2(screen.x * 0.5 - w * 0.5 - global_position.x, 150 - global_position.y, w, 20)
 	_bar_back(bar)
-	_bar_fill(bar, boss.vitals.health / boss.vitals.max_health, HEALTH)
-	var text := boss.title()
+	_bar_fill(bar, vitals.health / vitals.max_health, HEALTH)
 	var fs := 24
 	var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var at := Vector2(bar.position.x + (w - tw) * 0.5, bar.position.y - 8)

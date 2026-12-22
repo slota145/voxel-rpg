@@ -82,7 +82,19 @@ func show_talk(name_key: String, what := "TALK") -> void:
 		show()
 
 
+## Only a line of text (already translated), nothing to press.
+func show_note(text: String) -> void:
+	_set_talking(true)
+	button.hide()
+	holding = false
+	progress = 0.0
+	_name.text = text
+	if not visible:
+		show()
+
+
 func _set_talking(value: bool) -> void:
+	button.show()
 	talking = value
 	if talking:
 		button.text = action + ("_BUTTON_TOUCH" if _touch else "_BUTTON_PC")

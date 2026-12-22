@@ -7,7 +7,7 @@ z przedziałami poziomów, lochy, łup z rzadkościami i legendami, udawani grac
 **Wizja: `docs/GDD.md`** (przeczytaj przed implementacją gameplayu; punkty [DO USTALENIA] rozstrzyga autor).
 **Plan: `docs/ROADMAP.md`.**
 
-Stan: M0–M5 (szkielet, teren i postać, regiony i biomy, walka, łup, pierwsze surowce) gotowe, do tego tryb deweloperski i szlif (animacje, wioski, drogi, światło, dźwięki). Następny etap: do ustalenia z autorem (ROADMAP „Dalej”).
+Stan: M0–M5 (szkielet, teren i postać, regiony i biomy, walka, łup, pierwsze surowce) gotowe, do tego okręt i morze, tryb deweloperski i szlif (animacje, wioski, drogi, światło, dźwięki). Następny etap: do ustalenia z autorem (ROADMAP „Dalej”).
 Jak uruchomić testy, buildy i zrzuty ekranu oraz struktura folderów: `README.md`.
 
 ## Współpraca

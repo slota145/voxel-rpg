@@ -56,6 +56,14 @@ func _place(button: TouchScreenButton, from_corner: Vector2, radius: float) -> v
 	button.position = size - from_corner - Vector2(radius, radius)
 
 
+## On a ship only the attack button stays (it fires the guns, with its own picture).
+func set_sailing(on: bool) -> void:
+	for button: TouchScreenButton in [_heavy, _dodge, _block, _jump]:
+		button.visible = not on
+	_attack.texture_normal = preload("res://assets/ui/touch_cannon.png") if on else preload("res://assets/ui/touch_attack.png")
+	_attack.texture_pressed = preload("res://assets/ui/touch_cannon_pressed.png") if on else preload("res://assets/ui/touch_attack_pressed.png")
+
+
 func buttons() -> Array[TouchScreenButton]:
 	return [_attack, _heavy, _dodge, _block, _jump]
 
@@ -99,7 +107,7 @@ func _input(event: InputEvent) -> void:
 
 func _touch_started(index: int, pos: Vector2) -> void:
 	for button in buttons():
-		if _button_rect(button).has_point(pos):
+		if button.visible and _button_rect(button).has_point(pos):
 			return
 	for b in blockers:
 		if b.is_visible_in_tree() and b.get_global_rect().has_point(pos):

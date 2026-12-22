@@ -64,6 +64,9 @@ var _list: PanelContainer
 var _list_rows: VBoxContainer
 var _shrine_material := StandardMaterial3D.new()
 var _dungeons: Array = []  # [DungeonSite, Node3D]
+## Harbours on the coasts (set by World), and their markers.
+var harbors: Harbors
+var _harbor_markers: Array = []  # [Harbor, Node3D]
 
 
 func _ready() -> void:
@@ -222,6 +225,9 @@ func open() -> void:
 	for pair: Array in _dungeons:
 		pair[1].queue_free()
 	_dungeons.clear()
+	for pair: Array in _harbor_markers:
+		pair[1].queue_free()
+	_harbor_markers.clear()
 	_tap_start.clear()
 	select(null)
 	_list.hide()
@@ -287,6 +293,7 @@ func _show_model() -> void:
 	_add_region_labels(_result.get("regions", {}))
 	_add_shrine_markers()
 	_add_dungeon_markers(_result.get("regions", {}))
+	_add_harbor_markers()
 	var pos := _player_map_position()
 	_marker.position = pos + Vector3(0, 2.6, 0)
 	# the prism's tip points up (+Y); lay it flat so the tip points where the player faces
@@ -638,6 +645,54 @@ func _add_dungeon_markers(regions: Dictionary) -> void:
 			gate.add_child(label)
 			_viewport.add_child(gate)
 			_dungeons.append([site, gate])
+
+
+## A little ship of blocks with a name over each harbour on discovered land.
+func _add_harbor_markers() -> void:
+	if harbors == null:
+		return
+	var middle := Vector2i((Vector2(_first_cell) + Vector2.ONE * MAP_CELLS * 0.5) * ExplorationMap.CELL)
+	for h in harbors.near(middle, MAP_CELLS * ExplorationMap.CELL * 0.75):
+		if not exploration.is_discovered(ExplorationMap.cell_of(h.shore)):
+			continue
+		var spot := _map_position(h.column(), generator.config.sea_level)
+		if spot.x < 0 or spot.z < 0 or spot.x > MAP_CELLS or spot.z > MAP_CELLS:
+			continue
+		var b := BoxMeshBuilder.new()
+		b.box(Vector3(1.0, 0.6, 2.2), Vector3(0, 0.3, 0), Color(0.6, 0.38, 0.22))
+		b.box(Vector3(0.6, 0.6, 0.6), Vector3(0, 0.36, -1.3), Color(0.6, 0.38, 0.22))
+		b.box(Vector3(0.16, 2.4, 0.16), Vector3(0, 1.6, 0), Color(0.45, 0.3, 0.2))
+		b.box(Vector3(1.7, 1.4, 0.16), Vector3(0, 1.9, -0.15), Color(0.98, 0.95, 0.85))
+		var node := Node3D.new()
+		var model := b.instance()
+		model.layers = 1
+		node.add_child(model)
+		node.position = spot + Vector3(0, 0.6, 0)
+		node.scale = Vector3.ONE * 1.4
+		node.rotation.y = h.heading() + 0.5
+		var label := Label3D.new()
+		label.text = tr("SEA_HARBOR")
+		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.fixed_size = true
+		label.pixel_size = 0.0009
+		label.font_size = 24
+		label.outline_size = 8
+		label.modulate = Color(0.75, 0.92, 1.0)
+		label.outline_modulate = Color(BACKGROUND, 0.9)
+		label.no_depth_test = true
+		label.position = Vector3(0, 3.4, 0)
+		node.add_child(label)
+		_viewport.add_child(node)
+		_harbor_markers.append([h, node])
+
+
+## Harbours shown on the map (for tests): their ids.
+func harbor_markers() -> Array[String]:
+	var ids: Array[String] = []
+	for pair: Array in _harbor_markers:
+		ids.append(pair[0].id)
+	return ids
 
 
 ## Dungeon entrances shown on the map (for tests): their ids.

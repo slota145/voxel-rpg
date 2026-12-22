@@ -32,7 +32,7 @@ func _run() -> void:
 	game.character_id = aria.id
 	game.world_id = vale.id
 	game.set_dev_mode(false)
-	if args.size() > 2 and args[2] in ["fight", "loot", "gather", "dev", "enchanter", "enchants", "armor", "dungeon", "farm", "necropolis"]:
+	if args.size() > 2 and args[2] in ["fight", "loot", "gather", "dev", "enchanter", "enchants", "armor", "dungeon", "farm", "necropolis", "sea"]:
 		game.set_dev_mode(args[2] == "dev")
 		change_scene_to_file(game.WORLD)
 		await _wait_loaded()
@@ -54,6 +54,8 @@ func _run() -> void:
 			await _farm_shots(out, 110)
 		elif args[2] == "necropolis":
 			await _necropolis_shots(out, 130)
+		elif args[2] == "sea":
+			await _sea_shots(out, 140)
 		else:
 			await _loot_shots(out, 34)
 		quit()
@@ -1346,6 +1348,141 @@ func _necropolis_shots(out: String, n: int) -> void:
 		await physics_frame
 	await _save(out + "/%d_necropolis_cleared.png" % (n + 8))
 	world.leave_dungeon()
+
+
+## The harbour, the ship under sail, a broadside at a pirate, a shark and a serpent, the kraken, the touch buttons.
+func _sea_shots(out: String, n: int) -> void:
+	var world: Node = current_scene
+	var player: Player = world.get_node("%Player")
+	var gen: TerrainGenerator = world.generator
+	var sea: Sea = world.sea
+	world.spawner.active = false
+	world.spawner.clear_all()
+	sea.spawner.active = false
+	sea.spawner.clear_all()
+	player.combat.invulnerable = true
+	var harbor := sea.harbors.nearest(world.player_column(), 1600.0)
+	var arm: SpringArm3D = player.get_node("%Arm")
+	await _place(player, gen, harbor.shore - harbor.dir * 4)
+	world.update_shrines()
+	player.camera_rig.yaw = harbor.heading() - 0.45
+	player.camera_rig.pitch = deg_to_rad(-14.0)
+	arm.spring_length = 9.0
+	await _save(out + "/%d_harbor.png" % n)
+	var view: HarborView = sea.views[harbor.id]
+	player.global_position = view.landing()
+	for i in 20:
+		await physics_frame
+	arm.spring_length = 4.5
+	player.camera_rig.yaw = harbor.heading() - 0.9
+	await _save(out + "/%d_board.png" % (n + 1))
+	world.use_interaction()
+	var ship := sea.ship
+	ship.sail = 1.0
+	for i in 200:
+		await physics_frame
+	player.camera_rig.pitch = deg_to_rad(-16.0)
+	await _save(out + "/%d_sailing.png" % (n + 2))
+	world.get_node("%RegionBanner").hide()
+	player.camera_rig.yaw = ship.rotation.y + 2.3
+	player.camera_rig.pitch = deg_to_rad(-12.0)
+	await _save(out + "/%d_ship_front.png" % (n + 3))
+	# a pirate at the starboard side
+	ship.sail = 0.35
+	var pirate: PirateShip = sea.spawner.spawn(sea.spawner.camps.pirate, 3, ship.global_position + ShipDrive.starboard(ship) * 26.0 + ShipDrive.bow(ship) * 6.0)
+	pirate.rotation.y = ship.rotation.y + 0.25
+	pirate._turn = -1.0
+	player.camera_rig.yaw = ship.rotation.y - PI * 0.5
+	player.camera_rig.pitch = deg_to_rad(-14.0)
+	for i in 40:
+		await physics_frame
+	await _save(out + "/%d_aim.png" % (n + 4))
+	ship.fire()
+	for i in 26:
+		await physics_frame
+	await _save(out + "/%d_broadside.png" % (n + 5))
+	for i in 400:
+		await physics_frame
+		player.camera_rig.yaw = atan2(-(pirate.global_position.x - ship.global_position.x), -(pirate.global_position.z - ship.global_position.z))
+		if get_nodes_in_group(SeaFoe.GROUP).size() > 0 and sea.spawner.get_children().any(func(c: Node) -> bool: return c is WaterMark):
+			break
+	for i in 20:
+		await physics_frame
+	await _save(out + "/%d_pirate_fires.png" % (n + 6))
+	pirate.take_hit(99999.0, pirate.global_position + Vector3(0, 1, 0))
+	for i in 110:
+		await physics_frame
+	await _save(out + "/%d_pirate_sinks.png" % (n + 7))
+	for i in 160:
+		await physics_frame
+	# beasts beside the ship, seen close
+	ship.sail = 0.0
+	for k in 2:
+		var type := sea.spawner.camps.shark if k == 0 else sea.spawner.camps.serpent
+		var beast: SeaBeast = sea.spawner.spawn(type, 3, ship.global_position + ShipDrive.starboard(ship) * 13.0)
+		beast._wait = 100.0
+		for i in 90:
+			await physics_frame
+		beast._wait = 0.0
+		for i in 200:
+			await physics_frame
+			var to := beast.global_position - ship.global_position
+			player.camera_rig.yaw = atan2(-to.x, -to.z)
+			if beast.state == SeaBeast.State.WINDUP and beast._t > 0.5:
+				break
+		player.camera_rig.pitch = deg_to_rad(-22.0)
+		player.camera_rig._want_length = 6.0
+		player.camera_rig._moving_view = true
+		beast.process_mode = Node.PROCESS_MODE_DISABLED
+		for i in 60:
+			await process_frame
+		await _save(out + "/%d_%s.png" % [n + 8 + k, type.id])
+		beast.queue_free()
+	player.camera_rig.set_view(Sea.CAMERA_LENGTH, Sea.CAMERA_LIFT)
+	# the kraken
+	var kraken: Kraken = sea.spawner.spawn(sea.spawner.camps.kraken, 5, ship.global_position + ShipDrive.bow(ship) * 34.0)
+	player.camera_rig.yaw = ship.rotation.y
+	player.camera_rig.pitch = deg_to_rad(-24.0)
+	for i in 30:
+		await process_frame
+	await _save(out + "/%d_kraken_lair.png" % (n + 10))
+	kraken.home = ship.global_position + ShipDrive.bow(ship) * 20.0
+	kraken.position = kraken.home
+	for i in 400:
+		await physics_frame
+		if kraken.arms.any(func(a: KrakenArm) -> bool: return is_instance_valid(a) and a.state == KrakenArm.State.WINDUP and a._t > 0.9):
+			break
+	await _save(out + "/%d_kraken_arms.png" % (n + 11))
+	for i in 16:
+		await physics_frame
+	await _save(out + "/%d_kraken_slam.png" % (n + 12))
+	for a in kraken.arms.duplicate():
+		if is_instance_valid(a):
+			a.take_hit(99999.0, a.global_position)
+	for i in 200:
+		await physics_frame
+		if kraken.exposed():
+			break
+	for i in 30:
+		await physics_frame
+	var to_head := kraken.global_position - ship.global_position
+	player.camera_rig.yaw = atan2(-to_head.x, -to_head.z)
+	player.camera_rig.pitch = deg_to_rad(-14.0)
+	world.get_node("%TouchControls").show()
+	await _save(out + "/%d_kraken_head.png" % (n + 13))
+	world.get_node("%TouchControls").hide()
+	sea.spawner.clear_all()
+	sea.abandon()
+	world.exploration.reveal(harbor.shore, 500.0)
+	await _place(player, gen, harbor.shore - harbor.dir * 4)
+	world.open_map()
+	for i in 600:
+		await process_frame
+		if world.get_node("%WorldMap").is_built():
+			break
+	for i in 20:
+		await process_frame
+	await _save(out + "/%d_map_harbors.png" % (n + 14))
 
 
 ## Puts the player on a column (on the highest ground nearby) and waits until the land there is built.

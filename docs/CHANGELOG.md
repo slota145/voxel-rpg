@@ -2,6 +2,24 @@
 
 Najnowsze zmiany na górze. Ten plik gra pokazuje w oknie „Co nowego”.
 
+## Okręt, armaty i Kraken
+
+- Na wybrzeżach stoją **przystanie**: drewniany pomost, znak z kotwicą i zacumowany **okręt**. Widać je na minimapie
+  (niebieskie kółko z kotwicą) i, po odkryciu brzegu, na mapie świata. Przycisk **„Na pokład”** i płyniesz!
+- **Pływanie:** góra / dół (W / S) stawia i zwija żagle, a ustawione żagle zostają same. Na boki (A / D) – ster.
+  Mielizna zatrzymuje okręt, ale zawsze da się z niej cofnąć.
+- **Armaty:** spójrz w lewo albo w prawo. Kropki pokazują łuk lotu kul, wyżej uniesiona kamera strzela dalej, a przycisk
+  ataku odpala całą burtę. Każda burta ładuje się osobno. Kule same trochę „przyciągają się” do wroga.
+- **Piraci:** okręty z czarno-czerwonymi żaglami krążą i strzelają burtą. Czerwone kręgi na wodzie pokazują, gdzie spadną
+  kule. Po zatopieniu zostaje pływający łup – wystarczy podpłynąć.
+- **Rekiny** (po 2–3) i **węże morskie** pływają wokół okrętu i rzucają się, żeby ugryźć kadłub.
+- **Kraken**, rzadki boss głębin: szukaj ciemnego wiru daleko od brzegu. Cztery macki wynurzają się wokół okrętu i biją
+  w pokład. Gdy odstrzelisz wszystkie (albo po chwili), pokazuje się głowa – tylko wtedy da się zranić krakena.
+  Zostawia 3 przedmioty (jeden co najmniej rzadki) i enchant.
+- **Na ląd:** blisko brzegu przycisk „Zejdź na ląd” (okręt czeka na kotwicy), w każdej przystani „Zacumuj”.
+- Zatopiony okręt idzie na dno, a ty dopływasz do brzegu wpław albo podróżujesz z mapy. Po minucie okręt czeka naprawiony
+  w swojej przystani. Kadłub i siła armat rosną z poziomem postaci, a kadłub sam się naprawia po chwili spokoju.
+
 ## Cmentarz z Nekropolią – trzeci loch
 
 - Na polanach stoją teraz **cmentarze**: niski kamienny mur z żelaznymi sztachetami i bramą, rzędy grobów
